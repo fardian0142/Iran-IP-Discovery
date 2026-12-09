@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: iran-ip-discovery
@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -35,16 +37,24 @@ jobs:
       - name: Run pipeline
         run: python Arista/main.py
 
-      - name: Upload processing results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: iran-ip-discovery-${{ github.run_number }}
-          path: |
-            Arista/output/cidrs/
-            Arista/output/batches/
-            Arista/output/summary.json
-            Arista/output/invalid_entries.txt
-            Arista/output/run.log
-          if-no-files-found: warn
-          retention-days: 7
+      - name: Prepare protocol output files
+        run: |
+          mkdir -p Arista/output
+          touch Arista/output/http.txt
+          touch Arista/output/https.txt
+          touch Arista/output/socks4.txt
+          touch Arista/output/socks5.txt
+
+      - name: Commit latest output
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -f Arista/output/
+
+          if git diff --cached --quiet; then
+            echo "No output changes to commit."
+          else
+            git commit -m "Update latest discovery output"
+            git push origin HEAD:main
+          fi
