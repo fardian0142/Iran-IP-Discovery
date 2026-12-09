@@ -9,9 +9,9 @@
   "output_dir": "../output",
   "keep_batch_files": true,
   "proxy_scan_enabled": true,
-  "proxy_scan_max_ips": 15000,
+  "proxy_scan_max_ips": 5000,
   "proxy_scan_timeout_seconds": 1.5,
-  "proxy_scan_max_concurrent": 800,
+  "proxy_scan_max_concurrent": 400,
   "proxy_scan_batch_size": 500,
   "proxy_scan_max_file_size_mb": 5,
   "validation_targets": [
