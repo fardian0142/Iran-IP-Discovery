@@ -35,13 +35,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r Arista/requirements.txt
 
-      - name: Prepare output directory
+      - name: Prepare root output directory
         run: |
-          mkdir -p Arista/output
-          touch Arista/output/http.txt
-          touch Arista/output/https.txt
-          touch Arista/output/socks4.txt
-          touch Arista/output/socks5.txt
+          rm -rf Arista/output
+          mkdir -p output
+          touch output/http.txt
+          touch output/https.txt
+          touch output/socks4.txt
+          touch output/socks5.txt
 
       - name: Run pipeline
         run: python Arista/main.py
@@ -52,7 +53,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -f Arista/output/
+          git add -A -f -- output/ Arista/output/
 
           if git diff --cached --quiet; then
             echo "No output changes to commit."
