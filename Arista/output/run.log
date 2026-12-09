@@ -1986,3 +1986,130 @@
 2026-12-09 08:42:41 | INFO | Unique IPv4 addresses: 10229248
 2026-12-09 08:42:41 | INFO | Batch files: 1
 2026-12-09 08:42:41 | INFO | Endpoint scan completed | Sampled IPs: 10000 | Candidates: 1929
+2026-12-09 09:03:09 | INFO | Starting iran-ip-discovery
+2026-12-09 09:03:09 | INFO | Mode: IPv4 CIDR processing
+2026-12-09 09:03:09 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
+2026-12-09 09:03:09 | INFO | Download complete: 135862 bytes
+2026-12-09 09:03:09 | INFO | Stage 1: Source backup completed
+2026-12-09 09:03:09 | INFO | Stage 2: Parsing completed | Valid: 8837 | Invalid: 0 | Duplicates: 0
+2026-12-09 09:03:09 | INFO | Stage 3: Normalization completed | Before: 8837 | After: 2184
+2026-12-09 09:03:09 | INFO | Stage 4: Batch generation completed | Batches: 1
+2026-12-09 09:03:09 | INFO | Source CIDRs: 8837
+2026-12-09 09:03:09 | INFO | Normalized CIDRs: 2184
+2026-12-09 09:03:09 | INFO | Aggregated CIDRs: 6653
+2026-12-09 09:03:09 | INFO | Unique IPv4 addresses: 10229248
+2026-12-09 09:03:09 | INFO | Batches created: 1
+2026-12-09 09:03:09 | INFO | Invalid entries: 0
+2026-12-09 09:03:09 | INFO | CIDR processing completed in 0.155 seconds
+2026-12-09 09:03:10 | INFO | Starting endpoint scan
+2026-12-09 09:03:10 | INFO | Stage 1: IP sampling completed | Selected: 10000
+2026-12-09 09:03:10 | INFO | Queued Batch 1/20 | IPs: 500
+2026-12-09 09:03:10 | INFO | Worker 1 started Batch 1
+2026-12-09 09:03:27 | INFO | Overall progress: 5000/180000 checks
+2026-12-09 09:03:34 | INFO | Queued Batch 2/20 | IPs: 500
+2026-12-09 09:03:40 | INFO | Worker 190 started Batch 2
+2026-12-09 09:03:41 | INFO | Completed Batch 1/20 | Checks: 9000 | Candidates: 116 | Time: 31.59 seconds
+2026-12-09 09:03:44 | INFO | Overall progress: 10000/180000 checks
+2026-12-09 09:04:01 | INFO | Overall progress: 15000/180000 checks
+2026-12-09 09:04:04 | INFO | Queued Batch 3/20 | IPs: 500
+2026-12-09 09:04:10 | INFO | Worker 32 started Batch 3
+2026-12-09 09:04:11 | INFO | Completed Batch 2/20 | Checks: 9000 | Candidates: 113 | Time: 31.69 seconds
+2026-12-09 09:04:18 | INFO | Overall progress: 20000/180000 checks
+2026-12-09 09:04:34 | INFO | Overall progress: 25000/180000 checks
+2026-12-09 09:04:34 | INFO | Queued Batch 4/20 | IPs: 500
+2026-12-09 09:04:40 | INFO | Worker 25 started Batch 4
+2026-12-09 09:04:41 | INFO | Completed Batch 3/20 | Checks: 9000 | Candidates: 112 | Time: 31.4 seconds
+2026-12-09 09:04:51 | INFO | Overall progress: 30000/180000 checks
+2026-12-09 09:05:04 | INFO | Queued Batch 5/20 | IPs: 500
+2026-12-09 09:05:08 | INFO | Overall progress: 35000/180000 checks
+2026-12-09 09:05:10 | INFO | Worker 218 started Batch 5
+2026-12-09 09:05:11 | INFO | Completed Batch 4/20 | Checks: 9000 | Candidates: 103 | Time: 31.75 seconds
+2026-12-09 09:05:25 | INFO | Overall progress: 40000/180000 checks
+2026-12-09 09:05:35 | INFO | Queued Batch 6/20 | IPs: 500
+2026-12-09 09:05:41 | INFO | Worker 294 started Batch 6
+2026-12-09 09:05:42 | INFO | Overall progress: 45000/180000 checks
+2026-12-09 09:05:42 | INFO | Completed Batch 5/20 | Checks: 9000 | Candidates: 85 | Time: 32.49 seconds
+2026-12-09 09:06:00 | INFO | Overall progress: 50000/180000 checks
+2026-12-09 09:06:07 | INFO | Queued Batch 7/20 | IPs: 500
+2026-12-09 09:06:12 | INFO | Worker 374 started Batch 7
+2026-12-09 09:06:14 | INFO | Completed Batch 6/20 | Checks: 9000 | Candidates: 82 | Time: 32.78 seconds
+2026-12-09 09:06:17 | INFO | Overall progress: 55000/180000 checks
+2026-12-09 09:06:33 | INFO | Overall progress: 60000/180000 checks
+2026-12-09 09:06:36 | INFO | Queued Batch 8/20 | IPs: 500
+2026-12-09 09:06:42 | INFO | Worker 43 started Batch 8
+2026-12-09 09:06:44 | INFO | Completed Batch 7/20 | Checks: 9000 | Candidates: 148 | Time: 31.23 seconds
+2026-12-09 09:06:50 | INFO | Overall progress: 65000/180000 checks
+2026-12-09 09:07:07 | INFO | Overall progress: 70000/180000 checks
+2026-12-09 09:07:07 | INFO | Queued Batch 9/20 | IPs: 500
+2026-12-09 09:07:12 | INFO | Worker 323 started Batch 9
+2026-12-09 09:07:14 | INFO | Completed Batch 8/20 | Checks: 9000 | Candidates: 112 | Time: 31.95 seconds
+2026-12-09 09:07:24 | INFO | Overall progress: 75000/180000 checks
+2026-12-09 09:07:37 | INFO | Queued Batch 10/20 | IPs: 500
+2026-12-09 09:07:41 | INFO | Overall progress: 80000/180000 checks
+2026-12-09 09:07:43 | INFO | Worker 198 started Batch 10
+2026-12-09 09:07:45 | INFO | Completed Batch 9/20 | Checks: 9000 | Candidates: 107 | Time: 32.18 seconds
+2026-12-09 09:07:58 | INFO | Overall progress: 85000/180000 checks
+2026-12-09 09:08:08 | INFO | Queued Batch 11/20 | IPs: 500
+2026-12-09 09:08:14 | INFO | Worker 341 started Batch 11
+2026-12-09 09:08:15 | INFO | Overall progress: 90000/180000 checks
+2026-12-09 09:08:15 | INFO | Completed Batch 10/20 | Checks: 9000 | Candidates: 103 | Time: 31.86 seconds
+2026-12-09 09:08:32 | INFO | Overall progress: 95000/180000 checks
+2026-12-09 09:08:39 | INFO | Queued Batch 12/20 | IPs: 500
+2026-12-09 09:08:44 | INFO | Worker 357 started Batch 12
+2026-12-09 09:08:46 | INFO | Completed Batch 11/20 | Checks: 9000 | Candidates: 110 | Time: 32.25 seconds
+2026-12-09 09:08:49 | INFO | Overall progress: 100000/180000 checks
+2026-12-09 09:09:06 | INFO | Overall progress: 105000/180000 checks
+2026-12-09 09:09:09 | INFO | Queued Batch 13/20 | IPs: 500
+2026-12-09 09:09:15 | INFO | Worker 126 started Batch 13
+2026-12-09 09:09:16 | INFO | Completed Batch 12/20 | Checks: 9000 | Candidates: 104 | Time: 31.73 seconds
+2026-12-09 09:09:23 | INFO | Overall progress: 110000/180000 checks
+2026-12-09 09:09:40 | INFO | Overall progress: 115000/180000 checks
+2026-12-09 09:09:40 | INFO | Queued Batch 14/20 | IPs: 500
+2026-12-09 09:09:45 | INFO | Worker 159 started Batch 14
+2026-12-09 09:09:47 | INFO | Completed Batch 13/20 | Checks: 9000 | Candidates: 78 | Time: 32.04 seconds
+2026-12-09 09:09:57 | INFO | Overall progress: 120000/180000 checks
+2026-12-09 09:10:11 | INFO | Queued Batch 15/20 | IPs: 500
+2026-12-09 09:10:14 | INFO | Overall progress: 125000/180000 checks
+2026-12-09 09:10:16 | INFO | Worker 330 started Batch 15
+2026-12-09 09:10:17 | INFO | Completed Batch 14/20 | Checks: 9000 | Candidates: 113 | Time: 32.25 seconds
+2026-12-09 09:10:30 | INFO | Overall progress: 130000/180000 checks
+2026-12-09 09:10:41 | INFO | Queued Batch 16/20 | IPs: 500
+2026-12-09 09:10:46 | INFO | Worker 284 started Batch 16
+2026-12-09 09:10:47 | INFO | Overall progress: 135000/180000 checks
+2026-12-09 09:10:47 | INFO | Completed Batch 15/20 | Checks: 9000 | Candidates: 92 | Time: 31.49 seconds
+2026-12-09 09:11:04 | INFO | Overall progress: 140000/180000 checks
+2026-12-09 09:11:11 | INFO | Queued Batch 17/20 | IPs: 500
+2026-12-09 09:11:16 | INFO | Worker 88 started Batch 17
+2026-12-09 09:11:18 | INFO | Completed Batch 16/20 | Checks: 9000 | Candidates: 84 | Time: 31.79 seconds
+2026-12-09 09:11:21 | INFO | Overall progress: 145000/180000 checks
+2026-12-09 09:11:38 | INFO | Overall progress: 150000/180000 checks
+2026-12-09 09:11:41 | INFO | Queued Batch 18/20 | IPs: 500
+2026-12-09 09:11:47 | INFO | Worker 376 started Batch 18
+2026-12-09 09:11:48 | INFO | Completed Batch 17/20 | Checks: 9000 | Candidates: 98 | Time: 31.98 seconds
+2026-12-09 09:11:55 | INFO | Overall progress: 155000/180000 checks
+2026-12-09 09:12:11 | INFO | Overall progress: 160000/180000 checks
+2026-12-09 09:12:11 | INFO | Queued Batch 19/20 | IPs: 500
+2026-12-09 09:12:17 | INFO | Worker 179 started Batch 19
+2026-12-09 09:12:18 | INFO | Completed Batch 18/20 | Checks: 9000 | Candidates: 105 | Time: 31.48 seconds
+2026-12-09 09:12:28 | INFO | Overall progress: 165000/180000 checks
+2026-12-09 09:12:42 | INFO | Queued Batch 20/20 | IPs: 500
+2026-12-09 09:12:45 | INFO | Overall progress: 170000/180000 checks
+2026-12-09 09:12:47 | INFO | Worker 103 started Batch 20
+2026-12-09 09:12:48 | INFO | Completed Batch 19/20 | Checks: 9000 | Candidates: 93 | Time: 31.53 seconds
+2026-12-09 09:13:01 | INFO | Overall progress: 175000/180000 checks
+2026-12-09 09:13:18 | INFO | Overall progress: 180000/180000 checks
+2026-12-09 09:13:18 | INFO | Completed Batch 20/20 | Checks: 9000 | Candidates: 120 | Time: 31.62 seconds
+2026-12-09 09:13:18 | INFO | TCP scan completed | Checks: 180000/180000 | Batches: 20 | Workers: 400 | Time: 608.873 seconds
+2026-12-09 09:13:18 | INFO | Stage 2: TCP scan completed | Duration: 608.873 seconds
+2026-12-09 09:13:18 | INFO | HTTP | New: 1120 | Stored: 2119 | Removed: 0 | Size: 37979 bytes
+2026-12-09 09:13:18 | INFO | HTTPS | New: 861 | Stored: 1648 | Removed: 0 | Size: 30440 bytes
+2026-12-09 09:13:18 | INFO | SOCKS4 | New: 47 | Stored: 104 | Removed: 0 | Size: 2068 bytes
+2026-12-09 09:13:18 | INFO | SOCKS5 | New: 50 | Stored: 114 | Removed: 0 | Size: 2256 bytes
+2026-12-09 09:13:18 | INFO | Stage 3: Storage completed
+2026-12-09 09:13:18 | INFO | Proxy scan pipeline completed | IPs: 10000 | Checks: 180000 | Candidates: 2078 | Duration: 608.927 seconds
+2026-12-09 09:13:18 | INFO | Finished successfully in 609.646 seconds
+2026-12-09 09:13:18 | INFO | Source CIDRs: 8837
+2026-12-09 09:13:18 | INFO | Normalized CIDRs: 2184
+2026-12-09 09:13:18 | INFO | Unique IPv4 addresses: 10229248
+2026-12-09 09:13:18 | INFO | Batch files: 1
+2026-12-09 09:13:18 | INFO | Endpoint scan completed | Sampled IPs: 10000 | Candidates: 2078

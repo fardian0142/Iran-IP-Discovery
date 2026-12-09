@@ -39,45 +39,244 @@
   "listed_address_count_including_overlaps": 19198208,
   "unique_covered_ipv4_address_count": 10229248,
   "overlap_or_containment_reduction": 8968960,
+  "stage_times": {
+    "source_backup_seconds": 0.0,
+    "parsing_seconds": 0.067,
+    "normalization_seconds": 0.08,
+    "batch_generation_seconds": 0.006,
+    "output_generation_seconds": 0.001
+  },
+  "processing_elapsed_seconds": 0.155,
   "proxy_scan": {
     "sampled_ips": 10000,
     "scan_timeout_seconds": 1.5,
     "max_concurrent": 400,
-    "scan_elapsed_seconds": 610.75,
+    "batch_size": 500,
+    "batch_count": 20,
+    "scan_elapsed_seconds": 608.873,
     "max_file_size_mb": 5,
+    "detection_method": "TCP connection only; protocol not verified",
     "protocols": {
       "http": {
-        "new_candidates": 1012,
-        "added": 1012,
+        "new_candidates": 1120,
+        "added": 1107,
         "removed_oldest": 0,
-        "stored": 1012,
-        "size_bytes": 18172
+        "stored": 2119,
+        "size_bytes": 37979
       },
       "https": {
-        "new_candidates": 796,
-        "added": 796,
+        "new_candidates": 861,
+        "added": 852,
         "removed_oldest": 0,
-        "stored": 796,
-        "size_bytes": 14703
+        "stored": 1648,
+        "size_bytes": 30440
       },
       "socks4": {
-        "new_candidates": 57,
-        "added": 57,
+        "new_candidates": 47,
+        "added": 47,
         "removed_oldest": 0,
-        "stored": 57,
-        "size_bytes": 1142
+        "stored": 104,
+        "size_bytes": 2068
       },
       "socks5": {
-        "new_candidates": 64,
-        "added": 64,
+        "new_candidates": 50,
+        "added": 50,
         "removed_oldest": 0,
-        "stored": 64,
-        "size_bytes": 1277
+        "stored": 114,
+        "size_bytes": 2256
       }
     },
-    "total_found": 1929,
-    "unique_candidates": 1929
+    "total_found": 2078,
+    "unique_candidates": 2040,
+    "batches": [
+      {
+        "batch": 1,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 116,
+        "elapsed_seconds": 31.59,
+        "completed": true
+      },
+      {
+        "batch": 2,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 113,
+        "elapsed_seconds": 31.69,
+        "completed": true
+      },
+      {
+        "batch": 3,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 112,
+        "elapsed_seconds": 31.4,
+        "completed": true
+      },
+      {
+        "batch": 4,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 103,
+        "elapsed_seconds": 31.75,
+        "completed": true
+      },
+      {
+        "batch": 5,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 85,
+        "elapsed_seconds": 32.49,
+        "completed": true
+      },
+      {
+        "batch": 6,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 82,
+        "elapsed_seconds": 32.78,
+        "completed": true
+      },
+      {
+        "batch": 7,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 148,
+        "elapsed_seconds": 31.23,
+        "completed": true
+      },
+      {
+        "batch": 8,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 112,
+        "elapsed_seconds": 31.95,
+        "completed": true
+      },
+      {
+        "batch": 9,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 107,
+        "elapsed_seconds": 32.18,
+        "completed": true
+      },
+      {
+        "batch": 10,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 103,
+        "elapsed_seconds": 31.86,
+        "completed": true
+      },
+      {
+        "batch": 11,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 110,
+        "elapsed_seconds": 32.25,
+        "completed": true
+      },
+      {
+        "batch": 12,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 104,
+        "elapsed_seconds": 31.73,
+        "completed": true
+      },
+      {
+        "batch": 13,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 78,
+        "elapsed_seconds": 32.04,
+        "completed": true
+      },
+      {
+        "batch": 14,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 113,
+        "elapsed_seconds": 32.25,
+        "completed": true
+      },
+      {
+        "batch": 15,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 92,
+        "elapsed_seconds": 31.49,
+        "completed": true
+      },
+      {
+        "batch": 16,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 84,
+        "elapsed_seconds": 31.79,
+        "completed": true
+      },
+      {
+        "batch": 17,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 98,
+        "elapsed_seconds": 31.98,
+        "completed": true
+      },
+      {
+        "batch": 18,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 105,
+        "elapsed_seconds": 31.48,
+        "completed": true
+      },
+      {
+        "batch": 19,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 93,
+        "elapsed_seconds": 31.53,
+        "completed": true
+      },
+      {
+        "batch": 20,
+        "ips": 500,
+        "checks": 9000,
+        "expected_checks": 9000,
+        "candidates": 120,
+        "elapsed_seconds": 31.62,
+        "completed": true
+      }
+    ],
+    "stage_times": {
+      "sampling_seconds": 0.048,
+      "tcp_scan_seconds": 608.874,
+      "storage_seconds": 0.005
+    },
+    "total_elapsed_seconds": 608.927
   },
-  "elapsed_seconds": 611.636,
+  "elapsed_seconds": 609.646,
   "source_url": "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt"
 }
