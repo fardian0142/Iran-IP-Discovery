@@ -1,3 +1,4 @@
+
 name: Iran IP Discovery
 
 on:
@@ -40,7 +41,7 @@ jobs:
         with:
           name: iran-ip-discovery-${{ github.run_number }}
           path: |
-            Arista/output/normalized_cidrs.txt
+            Arista/output/cidrs/
             Arista/output/batches/
             Arista/output/summary.json
             Arista/output/invalid_entries.txt
