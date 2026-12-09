@@ -68,7 +68,7 @@ def main():
     config = load_config(args.config)
 
     output_dir = (
-        BASE_DIR / config["output_dir"]
+        BASE_DIR.parent / "output"
     ).resolve()
 
     output_dir.mkdir(parents=True, exist_ok=True)
