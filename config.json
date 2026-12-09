@@ -1,0 +1,11 @@
+{
+  "source_url": "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
+  "request_timeout_seconds": 30,
+  "download_retries": 4,
+  "retry_backoff_seconds": 2,
+  "batch_size": 5000,
+  "max_prefix_length": 32,
+  "allow_single_ipv4": true,
+  "output_dir": "output",
+  "keep_batch_files": true
+}
