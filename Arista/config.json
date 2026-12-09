@@ -1,3 +1,4 @@
+
 {
   "source_url": "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
   "request_timeout_seconds": 30,
@@ -12,5 +13,6 @@
   "proxy_scan_max_ips": 10000,
   "proxy_scan_timeout_seconds": 1.5,
   "proxy_scan_max_concurrent": 400,
+  "proxy_scan_batch_size": 500,
   "proxy_scan_max_file_size_mb": 5
 }
