@@ -7,5 +7,10 @@
   "max_prefix_length": 32,
   "allow_single_ipv4": true,
   "output_dir": "output",
-  "keep_batch_files": true
+  "keep_batch_files": true,
+  "proxy_scan_enabled": true,
+  "proxy_scan_max_ips": 10000,
+  "proxy_scan_timeout_seconds": 1.5,
+  "proxy_scan_max_concurrent": 400,
+  "proxy_scan_max_file_size_mb": 5
 }
