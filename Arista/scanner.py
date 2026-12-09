@@ -41,7 +41,6 @@ DEFAULT_VALIDATION_TARGETS = [
 ]
 
 MAX_WORKERS = 2000
-MAX_VALIDATION_WORKERS = 400
 MAX_HTTP_HEADER_BYTES = 16384
 
 
@@ -61,7 +60,7 @@ def normalize_validation_targets(targets):
             )
 
         host = str(item.get("host", "")).strip()
-        port = int(item.get("port", 443))
+        port = item.get("port", 443)
         path = str(item.get("path", "/")).strip()
 
         if not host:
@@ -74,18 +73,36 @@ def normalize_validation_targets(targets):
                 f"Invalid validation target host: {host}"
             )
 
-        if not 1 <= port <= 65535:
+        if (
+            not isinstance(port, int)
+            or isinstance(port, bool)
+            or not 1 <= port <= 65535
+        ):
             raise ValueError(
                 f"Invalid validation target port: {port}"
             )
 
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError as exc:
+            raise ValueError(
+                f"Invalid validation target host: {host}"
+            ) from exc
+
         if not path.startswith("/"):
             path = "/" + path
 
-        if "\r" in path or "\n" in path:
+        if any(char in path for char in "\r\n"):
             raise ValueError(
                 "Invalid validation target path"
             )
+
+        try:
+            path.encode("ascii")
+        except UnicodeEncodeError as exc:
+            raise ValueError(
+                "Validation target path must use ASCII characters"
+            ) from exc
 
         key = (host.lower(), port, path)
 
@@ -110,7 +127,9 @@ def normalize_validation_targets(targets):
 
 def sample_ips(normalized_cidrs_file, max_ips=10000):
     if max_ips < 1:
-        raise ValueError("max_ips must be greater than zero")
+        raise ValueError(
+            "max_ips must be greater than zero"
+        )
 
     networks = []
 
@@ -251,15 +270,7 @@ async def check_tcp(ip, port, timeout):
 
     finally:
         if writer is not None:
-            writer.close()
-
-            try:
-                await asyncio.wait_for(
-                    writer.wait_closed(),
-                    timeout=0.2
-                )
-            except Exception:
-                pass
+            await _close_writer(writer)
 
 
 async def _open_proxy(ip, port, use_tls=False):
@@ -301,7 +312,7 @@ async def _close_writer(writer):
 async def _read_status_and_headers(reader):
     status_line = await reader.readline()
 
-    if len(status_line) > 4096:
+    if not status_line or len(status_line) > 4096:
         return None
 
     parts = status_line.decode(
@@ -339,7 +350,12 @@ async def _read_status_and_headers(reader):
     return status
 
 
-async def _establish_tls_tunnel(reader, writer, target, timeout):
+async def _establish_tls_tunnel(
+    reader,
+    writer,
+    target,
+    timeout
+):
     context = ssl.create_default_context()
 
     await writer.start_tls(
@@ -368,7 +384,13 @@ async def _establish_tls_tunnel(reader, writer, target, timeout):
     return 200 <= status < 400
 
 
-async def _probe_http(ip, port, target, timeout, use_tls=False):
+async def _probe_http(
+    ip,
+    port,
+    target,
+    timeout,
+    use_tls=False
+):
     writer = None
 
     try:
@@ -445,7 +467,7 @@ async def _probe_socks5(ip, port, target, timeout):
             port
         )
 
-        writer.write(b"\x05\x01\x00")
+        writer.write(b"\x05\x02\x00\x02")
         await writer.drain()
 
         greeting = await reader.readexactly(2)
@@ -873,7 +895,7 @@ async def _run_validation(
 
     worker_count = min(
         max_concurrent,
-        MAX_VALIDATION_WORKERS,
+        MAX_WORKERS,
         len(jobs)
     )
 
@@ -965,12 +987,14 @@ async def _run_validation(
     if logger:
         logger.info(
             "Protocol validation completed | "
-            "Tested: %s | Valid: %s | Duration: %.3fs",
+            "Tested: %s | Valid: %s | Workers: %s | "
+            "Duration: %.3fs",
             completed,
             sum(
                 len(entries)
                 for entries in results.values()
             ),
+            worker_count,
             elapsed
         )
 
@@ -986,7 +1010,9 @@ async def scan_proxies(
     logger=None
 ):
     if timeout <= 0:
-        raise ValueError("timeout must be greater than zero")
+        raise ValueError(
+            "timeout must be greater than zero"
+        )
 
     if not 1 <= max_concurrent <= MAX_WORKERS:
         raise ValueError(
@@ -994,10 +1020,14 @@ async def scan_proxies(
         )
 
     if batch_size < 1:
-        raise ValueError("batch_size must be greater than zero")
+        raise ValueError(
+            "batch_size must be greater than zero"
+        )
 
     if not ips:
-        raise ValueError("No IP addresses supplied for scanning")
+        raise ValueError(
+            "No IP addresses supplied for scanning"
+        )
 
     targets = normalize_validation_targets(
         validation_targets or DEFAULT_VALIDATION_TARGETS
@@ -1086,7 +1116,9 @@ def update_output_file(path, new_entries, max_bytes):
     path.parent.mkdir(parents=True, exist_ok=True)
 
     if max_bytes < 1:
-        raise ValueError("max_bytes must be greater than zero")
+        raise ValueError(
+            "max_bytes must be greater than zero"
+        )
 
     existing = []
 
@@ -1190,10 +1222,14 @@ def run_proxy_scan(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if max_ips < 1:
-        raise ValueError("max_ips must be greater than zero")
+        raise ValueError(
+            "max_ips must be greater than zero"
+        )
 
     if timeout <= 0:
-        raise ValueError("timeout must be greater than zero")
+        raise ValueError(
+            "timeout must be greater than zero"
+        )
 
     if not 1 <= max_concurrent <= MAX_WORKERS:
         raise ValueError(
@@ -1201,10 +1237,14 @@ def run_proxy_scan(
         )
 
     if batch_size < 1:
-        raise ValueError("batch_size must be greater than zero")
+        raise ValueError(
+            "batch_size must be greater than zero"
+        )
 
     if max_file_size_mb <= 0:
-        raise ValueError("max_file_size_mb must be greater than zero")
+        raise ValueError(
+            "max_file_size_mb must be greater than zero"
+        )
 
     targets = normalize_validation_targets(
         validation_targets or DEFAULT_VALIDATION_TARGETS
