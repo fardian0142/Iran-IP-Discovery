@@ -305,16 +305,28 @@ async def _close_writer(writer):
     if writer is None:
         return
 
-    writer.close()
-
     try:
+        transport = writer.transport
+
+        if transport.is_closing():
+            return
+
+        if writer.get_extra_info("ssl_object") is not None:
+            transport.abort()
+            return
+
+        writer.close()
+
         await asyncio.wait_for(
             writer.wait_closed(),
-            timeout=0.2
+            timeout=0.5
         )
 
     except Exception:
-        pass
+        try:
+            writer.transport.abort()
+        except Exception:
+            pass
 
 
 async def check_tcp(
@@ -1330,6 +1342,12 @@ async def scan_proxies(
         3
     )
 
+    tcp_open_unique_endpoints = len(
+        set().union(
+            *tcp_candidates.values()
+        )
+    )
+
     metrics = {
         "unique_ports": len(ports),
         "tcp_checks": len(ips) * len(ports),
@@ -1337,6 +1355,7 @@ async def scan_proxies(
             protocol: len(entries)
             for protocol, entries in tcp_candidates.items()
         },
+        "tcp_open_unique_endpoints": tcp_open_unique_endpoints,
         "validation": validation_metrics,
         "tcp_scan_seconds": tcp_elapsed,
         "validation_seconds": validation_elapsed,
@@ -1594,14 +1613,9 @@ def run_proxy_scan(
         scan_metrics["tcp_open_candidates"].values()
     )
 
-    tcp_open_unique = len(
-        set().union(*[
-            set(entries)
-            for entries in scan_metrics[
-                "tcp_open_candidates"
-            ].values()
-        ])
-    )
+    tcp_open_unique = scan_metrics[
+        "tcp_open_unique_endpoints"
+    ]
 
     valid_unique = len(
         set().union(*[
