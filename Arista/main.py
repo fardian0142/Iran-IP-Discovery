@@ -42,6 +42,8 @@ def main():
         BASE_DIR / config["output_dir"]
     ).resolve()
 
+    output_dir.mkdir(parents=True, exist_ok=True)
+
     logger = configure_logging(output_dir)
 
     started = time.monotonic()
@@ -50,7 +52,7 @@ def main():
 
     try:
         logger.info("Starting iran-ip-discovery")
-        logger.info("Mode: Offline IPv4 CIDR processing")
+        logger.info("Mode: IPv4 CIDR processing")
 
         download_source(
             config["source_url"],
@@ -83,6 +85,41 @@ def main():
             logger=logger
         )
 
+        if config.get("proxy_scan_enabled", False):
+            from scanner import run_proxy_scan
+
+            logger.info("Starting endpoint scan")
+
+            normalized_cidrs_file = (
+                output_dir / "cidrs" / "normalized_cidrs.txt"
+            )
+
+            if not normalized_cidrs_file.is_file():
+                raise FileNotFoundError(
+                    f"Normalized CIDR file not found: "
+                    f"{normalized_cidrs_file}"
+                )
+
+            proxy_summary = run_proxy_scan(
+                normalized_cidrs_file=normalized_cidrs_file,
+                output_dir=output_dir,
+                max_ips=int(
+                    config.get("proxy_scan_max_ips", 10000)
+                ),
+                timeout=float(
+                    config.get("proxy_scan_timeout_seconds", 1.5)
+                ),
+                max_concurrent=int(
+                    config.get("proxy_scan_max_concurrent", 400)
+                ),
+                max_file_size_mb=int(
+                    config.get("proxy_scan_max_file_size_mb", 5)
+                ),
+                logger=logger
+            )
+
+            summary["proxy_scan"] = proxy_summary
+
         summary["elapsed_seconds"] = round(
             time.monotonic() - started,
             3
@@ -100,6 +137,7 @@ def main():
                 indent=2
             )
             file.write("\n")
+            file.flush()
 
         temporary.replace(output_dir / "summary.json")
 
@@ -127,6 +165,16 @@ def main():
             "Batch files: %s",
             summary["batch_count"]
         )
+
+        if "proxy_scan" in summary:
+            scan_summary = summary["proxy_scan"]
+
+            logger.info(
+                "Endpoint scan completed | Sampled IPs: %s | "
+                "Candidates: %s",
+                scan_summary["sampled_ips"],
+                scan_summary["total_found"]
+            )
 
         return 0
 
