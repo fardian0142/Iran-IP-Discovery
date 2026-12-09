@@ -27,9 +27,85 @@ PROTOCOL_PORTS = {
     ],
 }
 
-VALIDATION_HOST = "example.com"
-VALIDATION_PORT = 443
+DEFAULT_VALIDATION_TARGETS = [
+    {
+        "host": "www.cloudflare.com",
+        "port": 443,
+        "path": "/cdn-cgi/trace"
+    },
+    {
+        "host": "www.google.com",
+        "port": 443,
+        "path": "/generate_204"
+    }
+]
+
 MAX_WORKERS = 2000
+MAX_VALIDATION_WORKERS = 400
+MAX_HTTP_HEADER_BYTES = 16384
+
+
+def normalize_validation_targets(targets):
+    if not isinstance(targets, list) or not targets:
+        raise ValueError(
+            "validation_targets must be a non-empty list"
+        )
+
+    normalized = []
+    seen = set()
+
+    for item in targets:
+        if not isinstance(item, dict):
+            raise ValueError(
+                "Each validation target must be an object"
+            )
+
+        host = str(item.get("host", "")).strip()
+        port = int(item.get("port", 443))
+        path = str(item.get("path", "/")).strip()
+
+        if not host:
+            raise ValueError(
+                "Validation target host cannot be empty"
+            )
+
+        if any(char in host for char in "/:@?#"):
+            raise ValueError(
+                f"Invalid validation target host: {host}"
+            )
+
+        if not 1 <= port <= 65535:
+            raise ValueError(
+                f"Invalid validation target port: {port}"
+            )
+
+        if not path.startswith("/"):
+            path = "/" + path
+
+        if "\r" in path or "\n" in path:
+            raise ValueError(
+                "Invalid validation target path"
+            )
+
+        key = (host.lower(), port, path)
+
+        if key in seen:
+            continue
+
+        seen.add(key)
+
+        normalized.append({
+            "host": host,
+            "port": port,
+            "path": path
+        })
+
+    if not normalized:
+        raise ValueError(
+            "No valid validation targets configured"
+        )
+
+    return normalized
 
 
 def sample_ips(normalized_cidrs_file, max_ips=10000):
@@ -198,7 +274,7 @@ async def _open_proxy(ip, port, use_tls=False):
             ip,
             port,
             ssl=context,
-            server_hostname=None
+            server_hostname=ip
         )
 
     return await asyncio.open_connection(
@@ -222,10 +298,13 @@ async def _close_writer(writer):
         pass
 
 
-async def _read_http_status(reader):
-    line = await reader.readline()
+async def _read_status_and_headers(reader):
+    status_line = await reader.readline()
 
-    parts = line.decode(
+    if len(status_line) > 4096:
+        return None
+
+    parts = status_line.decode(
         "latin-1",
         errors="replace"
     ).strip().split()
@@ -237,12 +316,59 @@ async def _read_http_status(reader):
         return None
 
     try:
-        return int(parts[1])
+        status = int(parts[1])
     except ValueError:
         return None
 
+    total_size = len(status_line)
 
-async def _probe_http(ip, port, use_tls=False):
+    while True:
+        line = await reader.readline()
+
+        total_size += len(line)
+
+        if total_size > MAX_HTTP_HEADER_BYTES:
+            return None
+
+        if not line:
+            return None
+
+        if line in (b"\r\n", b"\n"):
+            break
+
+    return status
+
+
+async def _establish_tls_tunnel(reader, writer, target, timeout):
+    context = ssl.create_default_context()
+
+    await writer.start_tls(
+        context,
+        server_hostname=target["host"],
+        ssl_handshake_timeout=timeout
+    )
+
+    request = (
+        f"GET {target['path']} HTTP/1.1\r\n"
+        f"Host: {target['host']}\r\n"
+        "Connection: close\r\n"
+        "User-Agent: Arista-Discovery/2.0\r\n"
+        "Accept: */*\r\n"
+        "\r\n"
+    )
+
+    writer.write(request.encode("ascii"))
+    await writer.drain()
+
+    status = await _read_status_and_headers(reader)
+
+    if status is None:
+        return False
+
+    return 200 <= status < 400
+
+
+async def _probe_http(ip, port, target, timeout, use_tls=False):
     writer = None
 
     try:
@@ -252,9 +378,13 @@ async def _probe_http(ip, port, use_tls=False):
             use_tls=use_tls
         )
 
+        destination = (
+            f"{target['host']}:{target['port']}"
+        )
+
         request = (
-            f"CONNECT {VALIDATION_HOST}:{VALIDATION_PORT} HTTP/1.1\r\n"
-            f"Host: {VALIDATION_HOST}:{VALIDATION_PORT}\r\n"
+            f"CONNECT {destination} HTTP/1.1\r\n"
+            f"Host: {destination}\r\n"
             "Proxy-Connection: Keep-Alive\r\n"
             "User-Agent: Arista-Discovery/2.0\r\n"
             "\r\n"
@@ -263,73 +393,28 @@ async def _probe_http(ip, port, use_tls=False):
         writer.write(request.encode("ascii"))
         await writer.drain()
 
-        await reader.readuntil(b"\r\n\r\n")
-
-        status = await _read_http_status_from_buffer(
-            reader,
-            None
-        )
+        status = await _read_status_and_headers(reader)
 
         if status is None:
             return "rejected"
 
-        if status == 200:
-            return "valid"
-
         if status == 407:
             return "auth_required"
 
-        if use_tls or status not in (403, 405, 501):
+        if status != 200:
             return "rejected"
 
-        await _close_writer(writer)
-        writer = None
-
-        reader, writer = await _open_proxy(
-            ip,
-            port
+        valid = await _establish_tls_tunnel(
+            reader,
+            writer,
+            target,
+            timeout
         )
 
-        request = (
-            f"GET http://{VALIDATION_HOST}/ HTTP/1.1\r\n"
-            f"Host: {VALIDATION_HOST}\r\n"
-            "Connection: close\r\n"
-            "User-Agent: Arista-Discovery/2.0\r\n"
-            "\r\n"
-        )
-
-        writer.write(request.encode("ascii"))
-        await writer.drain()
-
-        status_line = await reader.readline()
-
-        parts = status_line.decode(
-            "latin-1",
-            errors="replace"
-        ).strip().split()
-
-        if len(parts) < 2 or not parts[0].startswith("HTTP/"):
-            return "rejected"
-
-        try:
-            status = int(parts[1])
-        except ValueError:
-            return "rejected"
-
-        if status == 407:
-            return "auth_required"
-
-        if 200 <= status < 400:
-            return "valid"
-
-        return "rejected"
+        return "valid" if valid else "rejected"
 
     finally:
         await _close_writer(writer)
-
-
-async def _read_http_status_from_buffer(reader, unused):
-    return None
 
 
 async def _consume_socks5_address(reader, address_type):
@@ -344,12 +429,14 @@ async def _consume_socks5_address(reader, address_type):
         await reader.readexactly(16)
 
     else:
-        raise ValueError("Unsupported SOCKS5 address type")
+        raise ValueError(
+            "Unsupported SOCKS5 address type"
+        )
 
     await reader.readexactly(2)
 
 
-async def _probe_socks5(ip, port):
+async def _probe_socks5(ip, port, target, timeout):
     writer = None
 
     try:
@@ -372,13 +459,16 @@ async def _probe_socks5(ip, port):
         if greeting[1] != 0:
             return "rejected"
 
-        domain = VALIDATION_HOST.encode("ascii")
+        domain = target["host"].encode("idna")
+
+        if len(domain) > 255:
+            return "rejected"
 
         request = (
             b"\x05\x01\x00\x03"
             + bytes([len(domain)])
             + domain
-            + VALIDATION_PORT.to_bytes(2, "big")
+            + target["port"].to_bytes(2, "big")
         )
 
         writer.write(request)
@@ -389,6 +479,9 @@ async def _probe_socks5(ip, port):
         if response[0] != 5:
             return "rejected"
 
+        if response[1] == 2:
+            return "auth_required"
+
         if response[1] != 0:
             return "rejected"
 
@@ -397,13 +490,20 @@ async def _probe_socks5(ip, port):
             response[3]
         )
 
-        return "valid"
+        valid = await _establish_tls_tunnel(
+            reader,
+            writer,
+            target,
+            timeout
+        )
+
+        return "valid" if valid else "rejected"
 
     finally:
         await _close_writer(writer)
 
 
-async def _probe_socks4(ip, port):
+async def _probe_socks4(ip, port, target, timeout):
     writer = None
 
     try:
@@ -412,11 +512,14 @@ async def _probe_socks4(ip, port):
             port
         )
 
-        domain = VALIDATION_HOST.encode("ascii")
+        domain = target["host"].encode("idna")
+
+        if len(domain) > 255:
+            return "rejected"
 
         request = (
             b"\x04\x01"
-            + VALIDATION_PORT.to_bytes(2, "big")
+            + target["port"].to_bytes(2, "big")
             + b"\x00\x00\x00\x01"
             + b"\x00"
             + domain
@@ -431,59 +534,105 @@ async def _probe_socks4(ip, port):
         if response[0] != 0:
             return "rejected"
 
-        if response[1] == 90:
-            return "valid"
+        if response[1] != 90:
+            return "rejected"
 
-        return "rejected"
+        valid = await _establish_tls_tunnel(
+            reader,
+            writer,
+            target,
+            timeout
+        )
+
+        return "valid" if valid else "rejected"
 
     finally:
         await _close_writer(writer)
 
 
-async def validate_proxy(ip, port, protocol, timeout):
-    try:
-        if protocol == "http":
-            operation = _probe_http(
-                ip,
-                port,
-                use_tls=False
+async def validate_proxy(
+    ip,
+    port,
+    protocol,
+    timeout,
+    validation_targets
+):
+    statuses = set()
+
+    for target in validation_targets:
+        try:
+            if protocol == "http":
+                operation = _probe_http(
+                    ip,
+                    port,
+                    target,
+                    timeout,
+                    use_tls=False
+                )
+
+            elif protocol == "https":
+                operation = _probe_http(
+                    ip,
+                    port,
+                    target,
+                    timeout,
+                    use_tls=True
+                )
+
+            elif protocol == "socks4":
+                operation = _probe_socks4(
+                    ip,
+                    port,
+                    target,
+                    timeout
+                )
+
+            elif protocol == "socks5":
+                operation = _probe_socks5(
+                    ip,
+                    port,
+                    target,
+                    timeout
+                )
+
+            else:
+                return "rejected"
+
+            status = await asyncio.wait_for(
+                operation,
+                timeout=timeout
             )
 
-        elif protocol == "https":
-            operation = _probe_http(
-                ip,
-                port,
-                use_tls=True
-            )
+            if status == "valid":
+                return "valid"
 
-        elif protocol == "socks4":
-            operation = _probe_socks4(
-                ip,
-                port
-            )
+            statuses.add(status)
 
-        elif protocol == "socks5":
-            operation = _probe_socks5(
-                ip,
-                port
-            )
+        except asyncio.TimeoutError:
+            statuses.add("timeout")
 
-        else:
-            return "rejected"
+        except (
+            OSError,
+            ssl.SSLError,
+            asyncio.IncompleteReadError,
+            asyncio.LimitOverrunError,
+            ValueError
+        ):
+            statuses.add("rejected")
 
-        return await asyncio.wait_for(
-            operation,
-            timeout=timeout
-        )
+        except Exception:
+            statuses.add("error")
 
-    except asyncio.TimeoutError:
+    if "auth_required" in statuses:
+        return "auth_required"
+
+    if "timeout" in statuses:
         return "timeout"
 
-    except (OSError, asyncio.IncompleteReadError, ValueError):
-        return "rejected"
-
-    except Exception:
+    if "error" in statuses:
         return "error"
+
+    return "rejected"
 
 
 async def _run_tcp_scan(
@@ -549,7 +698,7 @@ async def _run_tcp_scan(
         for _ in range(max_concurrent):
             await queue.put(None)
 
-    async def worker(worker_id):
+    async def worker():
         nonlocal completed
 
         while True:
@@ -602,7 +751,7 @@ async def _run_tcp_scan(
 
                         logger.info(
                             "TCP Batch %s/%s completed | "
-                            "Checks: %s | Open candidates: %s | "
+                            "Checks: %s | Candidates: %s | "
                             "Elapsed: %.2fs",
                             batch_number,
                             len(batches),
@@ -617,8 +766,8 @@ async def _run_tcp_scan(
     started = time.monotonic()
 
     workers = [
-        asyncio.create_task(worker(worker_id))
-        for worker_id in range(max_concurrent)
+        asyncio.create_task(worker())
+        for _ in range(max_concurrent)
     ]
 
     producer_task = asyncio.create_task(producer())
@@ -686,6 +835,7 @@ async def _run_validation(
     tcp_candidates,
     timeout,
     max_concurrent,
+    validation_targets,
     logger
 ):
     jobs = []
@@ -723,7 +873,7 @@ async def _run_validation(
 
     worker_count = min(
         max_concurrent,
-        400,
+        MAX_VALIDATION_WORKERS,
         len(jobs)
     )
 
@@ -757,7 +907,8 @@ async def _run_validation(
                     ip,
                     port,
                     protocol,
-                    timeout
+                    timeout,
+                    validation_targets
                 )
 
                 metrics[protocol]["tested"] += 1
@@ -831,6 +982,7 @@ async def scan_proxies(
     timeout=1.5,
     max_concurrent=400,
     batch_size=500,
+    validation_targets=None,
     logger=None
 ):
     if timeout <= 0:
@@ -847,6 +999,10 @@ async def scan_proxies(
     if not ips:
         raise ValueError("No IP addresses supplied for scanning")
 
+    targets = normalize_validation_targets(
+        validation_targets or DEFAULT_VALIDATION_TARGETS
+    )
+
     port_protocols = {}
 
     for protocol, protocol_ports in PROTOCOL_PORTS.items():
@@ -860,13 +1016,15 @@ async def scan_proxies(
 
     if logger:
         logger.info(
-            "Discovery configuration | IPs: %s | Unique ports: %s | "
-            "TCP checks: %s | Workers: %s | Timeout: %ss",
+            "Discovery configuration | IPs: %s | "
+            "Unique ports: %s | TCP checks: %s | "
+            "Workers: %s | Timeout: %ss | Targets: %s",
             len(ips),
             len(ports),
             len(ips) * len(ports),
             max_concurrent,
-            timeout
+            timeout,
+            len(targets)
         )
 
     started = time.monotonic()
@@ -886,6 +1044,7 @@ async def scan_proxies(
             tcp_candidates=tcp_candidates,
             timeout=timeout,
             max_concurrent=max_concurrent,
+            validation_targets=targets,
             logger=logger
         )
     )
@@ -905,7 +1064,8 @@ async def scan_proxies(
         "validation": validation_metrics,
         "tcp_scan_seconds": tcp_elapsed,
         "validation_seconds": validation_elapsed,
-        "total_scan_seconds": total_elapsed
+        "total_scan_seconds": total_elapsed,
+        "validation_targets": targets
     }
 
     final_results = {
@@ -1021,6 +1181,7 @@ def run_proxy_scan(
     max_concurrent=400,
     max_file_size_mb=5,
     batch_size=500,
+    validation_targets=None,
     logger=None
 ):
     started = time.monotonic()
@@ -1044,6 +1205,10 @@ def run_proxy_scan(
 
     if max_file_size_mb <= 0:
         raise ValueError("max_file_size_mb must be greater than zero")
+
+    targets = normalize_validation_targets(
+        validation_targets or DEFAULT_VALIDATION_TARGETS
+    )
 
     stage_times = {}
 
@@ -1083,6 +1248,7 @@ def run_proxy_scan(
             timeout=timeout,
             max_concurrent=max_concurrent,
             batch_size=batch_size,
+            validation_targets=targets,
             logger=logger
         )
     )
@@ -1136,12 +1302,10 @@ def run_proxy_scan(
         "validated_unique_proxies": valid_unique,
         "scan_elapsed_seconds": scan_elapsed,
         "max_file_size_mb": max_file_size_mb,
-        "validation_target": (
-            f"{VALIDATION_HOST}:{VALIDATION_PORT}"
-        ),
+        "validation_targets": targets,
         "detection_method": (
-            "TCP discovery followed by protocol handshake "
-            "and outbound CONNECT validation"
+            "TCP discovery, protocol handshake, TLS tunnel "
+            "and HTTP response validation"
         ),
         "protocols": {},
         "total_found": 0,
