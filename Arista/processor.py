@@ -2,9 +2,10 @@
 import ipaddress
 import json
 import os
+import shutil
+import time
 from collections import Counter
 from pathlib import Path
-import shutil
 
 
 class ProcessingError(Exception):
@@ -65,10 +66,18 @@ def atomic_write_lines(path, lines):
 
 def atomic_write_json(path, data):
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
     temporary = path.with_suffix(path.suffix + ".tmp")
 
     with open(temporary, "w", encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=2)
+        json.dump(
+            data,
+            file,
+            ensure_ascii=False,
+            indent=2
+        )
+
         file.write("\n")
         file.flush()
         os.fsync(file.fileno())
@@ -90,22 +99,28 @@ def save_source(source_file, output_dir):
 
 
 def create_batches(networks, batch_dir, batch_size):
+    batch_dir = Path(batch_dir)
     batch_dir.mkdir(parents=True, exist_ok=True)
 
-    for old_file in batch_dir.glob("batch_*.txt"):
-        old_file.unlink()
-
+    active_files = set()
     batch_count = 0
 
     for start in range(0, len(networks), batch_size):
         batch_count += 1
 
+        filename = f"batch_{batch_count:05d}.txt"
+        active_files.add(filename)
+
         chunk = networks[start:start + batch_size]
 
         atomic_write_lines(
-            batch_dir / f"batch_{batch_count:05d}.txt",
+            batch_dir / filename,
             (str(network) for network in chunk)
         )
+
+    for old_file in batch_dir.glob("batch_*.txt"):
+        if old_file.name not in active_files:
+            old_file.unlink()
 
     return batch_count
 
@@ -119,16 +134,41 @@ def process_cidrs(
     keep_batch_files=True,
     logger=None
 ):
+    started = time.monotonic()
+
     if batch_size < 1:
         raise ValueError("batch_size must be greater than zero")
 
+    if not 0 <= max_prefix_length <= 32:
+        raise ValueError("max_prefix_length must be between 0 and 32")
+
+    source_file = Path(source_file)
     output_dir = Path(output_dir)
     cidrs_dir = output_dir / "cidrs"
     batch_dir = output_dir / "batches"
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    save_source(Path(source_file), output_dir)
+    if not source_file.is_file():
+        raise ProcessingError(
+            f"Source file does not exist: {source_file}"
+        )
+
+    stage_times = {}
+
+    stage_started = time.monotonic()
+
+    save_source(source_file, output_dir)
+
+    stage_times["source_backup_seconds"] = round(
+        time.monotonic() - stage_started,
+        3
+    )
+
+    if logger:
+        logger.info("Stage 1: Source backup completed")
+
+    stage_started = time.monotonic()
 
     networks = []
     seen = set()
@@ -179,7 +219,7 @@ def process_cidrs(
 
             if logger and input_lines % 10000 == 0:
                 logger.info(
-                    "Read %s lines | Unique CIDRs: %s | Invalid: %s",
+                    "Parsing progress: %s lines | Unique CIDRs: %s | Invalid: %s",
                     input_lines,
                     len(networks),
                     len(invalid)
@@ -193,6 +233,21 @@ def process_cidrs(
     listed_addresses = sum(
         network.num_addresses for network in networks
     )
+
+    stage_times["parsing_seconds"] = round(
+        time.monotonic() - stage_started,
+        3
+    )
+
+    if logger:
+        logger.info(
+            "Stage 2: Parsing completed | Valid: %s | Invalid: %s | Duplicates: %s",
+            len(networks),
+            len(invalid),
+            duplicate_count
+        )
+
+    stage_started = time.monotonic()
 
     normalized = list(
         ipaddress.collapse_addresses(networks)
@@ -214,6 +269,20 @@ def process_cidrs(
         (str(network) for network in normalized)
     )
 
+    stage_times["normalization_seconds"] = round(
+        time.monotonic() - stage_started,
+        3
+    )
+
+    if logger:
+        logger.info(
+            "Stage 3: Normalization completed | Before: %s | After: %s",
+            len(networks),
+            len(normalized)
+        )
+
+    stage_started = time.monotonic()
+
     if keep_batch_files:
         batch_count = create_batches(
             normalized,
@@ -226,6 +295,19 @@ def process_cidrs(
 
         batch_count = 0
 
+    stage_times["batch_generation_seconds"] = round(
+        time.monotonic() - stage_started,
+        3
+    )
+
+    if logger:
+        logger.info(
+            "Stage 4: Batch generation completed | Batches: %s",
+            batch_count
+        )
+
+    stage_started = time.monotonic()
+
     atomic_write_lines(
         output_dir / "invalid_entries.txt",
         invalid
@@ -233,6 +315,11 @@ def process_cidrs(
 
     normalized_prefix_counts = Counter(
         str(network.prefixlen) for network in normalized
+    )
+
+    stage_times["output_generation_seconds"] = round(
+        time.monotonic() - stage_started,
+        3
     )
 
     summary = {
@@ -261,6 +348,11 @@ def process_cidrs(
         "unique_covered_ipv4_address_count": unique_addresses,
         "overlap_or_containment_reduction": (
             listed_addresses - unique_addresses
+        ),
+        "stage_times": stage_times,
+        "processing_elapsed_seconds": round(
+            time.monotonic() - started,
+            3
         )
     }
 
@@ -272,9 +364,16 @@ def process_cidrs(
     if logger:
         logger.info("Source CIDRs: %s", len(networks))
         logger.info("Normalized CIDRs: %s", len(normalized))
-        logger.info("Aggregated CIDRs: %s", len(networks) - len(normalized))
+        logger.info(
+            "Aggregated CIDRs: %s",
+            len(networks) - len(normalized)
+        )
         logger.info("Unique IPv4 addresses: %s", unique_addresses)
         logger.info("Batches created: %s", batch_count)
         logger.info("Invalid entries: %s", len(invalid))
+        logger.info(
+            "CIDR processing completed in %s seconds",
+            summary["processing_elapsed_seconds"]
+        )
 
     return summary
