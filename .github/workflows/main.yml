@@ -1,0 +1,49 @@
+name: Iran IP Discovery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iran-ip-discovery
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: Arista/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r Arista/requirements.txt
+
+      - name: Run pipeline
+        run: python Arista/main.py
+
+      - name: Upload processing results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iran-ip-discovery-${{ github.run_number }}
+          path: |
+            Arista/output/normalized_cidrs.txt
+            Arista/output/batches/
+            Arista/output/summary.json
+            Arista/output/invalid_entries.txt
+            Arista/output/run.log
+          if-no-files-found: warn
+          retention-days: 7
