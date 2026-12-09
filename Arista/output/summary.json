@@ -1,0 +1,83 @@
+{
+  "input_lines": 8837,
+  "blank_or_comment_lines": 0,
+  "valid_unique_source_cidrs": 8837,
+  "duplicate_cidrs_removed": 0,
+  "invalid_entries": 0,
+  "normalized_cidrs": 2184,
+  "cidrs_aggregated": 6653,
+  "batch_count": 1,
+  "batch_size": 5000,
+  "source_prefix_distribution": {
+    "12": 1,
+    "15": 4,
+    "16": 44,
+    "17": 89,
+    "18": 157,
+    "19": 146,
+    "20": 1111,
+    "21": 433,
+    "22": 877,
+    "23": 750,
+    "24": 5225
+  },
+  "normalized_prefix_distribution": {
+    "12": 1,
+    "13": 2,
+    "14": 3,
+    "15": 10,
+    "16": 25,
+    "17": 27,
+    "18": 49,
+    "19": 90,
+    "20": 144,
+    "21": 189,
+    "22": 628,
+    "23": 358,
+    "24": 658
+  },
+  "listed_address_count_including_overlaps": 19198208,
+  "unique_covered_ipv4_address_count": 10229248,
+  "overlap_or_containment_reduction": 8968960,
+  "proxy_scan": {
+    "sampled_ips": 10000,
+    "scan_timeout_seconds": 1.5,
+    "max_concurrent": 400,
+    "scan_elapsed_seconds": 610.75,
+    "max_file_size_mb": 5,
+    "protocols": {
+      "http": {
+        "new_candidates": 1012,
+        "added": 1012,
+        "removed_oldest": 0,
+        "stored": 1012,
+        "size_bytes": 18172
+      },
+      "https": {
+        "new_candidates": 796,
+        "added": 796,
+        "removed_oldest": 0,
+        "stored": 796,
+        "size_bytes": 14703
+      },
+      "socks4": {
+        "new_candidates": 57,
+        "added": 57,
+        "removed_oldest": 0,
+        "stored": 57,
+        "size_bytes": 1142
+      },
+      "socks5": {
+        "new_candidates": 64,
+        "added": 64,
+        "removed_oldest": 0,
+        "stored": 64,
+        "size_bytes": 1277
+      }
+    },
+    "total_found": 1929,
+    "unique_candidates": 1929
+  },
+  "elapsed_seconds": 611.636,
+  "source_url": "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt"
+}

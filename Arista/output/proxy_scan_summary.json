@@ -1,0 +1,39 @@
+{
+  "sampled_ips": 10000,
+  "scan_timeout_seconds": 1.5,
+  "max_concurrent": 400,
+  "scan_elapsed_seconds": 610.75,
+  "max_file_size_mb": 5,
+  "protocols": {
+    "http": {
+      "new_candidates": 1012,
+      "added": 1012,
+      "removed_oldest": 0,
+      "stored": 1012,
+      "size_bytes": 18172
+    },
+    "https": {
+      "new_candidates": 796,
+      "added": 796,
+      "removed_oldest": 0,
+      "stored": 796,
+      "size_bytes": 14703
+    },
+    "socks4": {
+      "new_candidates": 57,
+      "added": 57,
+      "removed_oldest": 0,
+      "stored": 57,
+      "size_bytes": 1142
+    },
+    "socks5": {
+      "new_candidates": 64,
+      "added": 64,
+      "removed_oldest": 0,
+      "stored": 64,
+      "size_bytes": 1277
+    }
+  },
+  "total_found": 1929,
+  "unique_candidates": 1929
+}
