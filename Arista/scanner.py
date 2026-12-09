@@ -3,6 +3,7 @@ import ipaddress
 import json
 import os
 import random
+import socket
 import ssl
 import time
 from collections import deque
@@ -41,6 +42,7 @@ DEFAULT_VALIDATION_TARGETS = [
 
 MAX_WORKERS = 2000
 MAX_HTTP_HEADER_BYTES = 16384
+MAX_STATUS_LINE_BYTES = 4096
 
 
 def normalize_validation_targets(targets):
@@ -361,7 +363,8 @@ async def check_tcp(
 async def _open_proxy(
     ip,
     port,
-    use_tls=False
+    use_tls=False,
+    tls_server_hostname=None
 ):
     if use_tls:
         context = ssl.SSLContext(
@@ -371,11 +374,17 @@ async def _open_proxy(
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
 
+        server_hostname = (
+            tls_server_hostname
+            if tls_server_hostname is not None
+            else ""
+        )
+
         return await asyncio.open_connection(
             ip,
             port,
             ssl=context,
-            server_hostname=ip
+            server_hostname=server_hostname
         )
 
     return await asyncio.open_connection(
@@ -385,51 +394,62 @@ async def _open_proxy(
 
 
 async def _read_status_and_headers(reader):
-    status_line = await reader.readline()
+    try:
+        status_line = await reader.readline()
 
-    if (
-        not status_line
-        or len(status_line) > 4096
+        if (
+            not status_line
+            or len(status_line) > MAX_STATUS_LINE_BYTES
+        ):
+            return None
+
+        parts = status_line.decode(
+            "latin-1",
+            errors="replace"
+        ).strip().split()
+
+        if len(parts) < 2:
+            return None
+
+        if not parts[0].startswith("HTTP/"):
+            return None
+
+        try:
+            status = int(parts[1])
+
+        except ValueError:
+            return None
+
+        if not 100 <= status <= 599:
+            return None
+
+        total_size = len(status_line)
+
+        while True:
+            line = await reader.readline()
+
+            if not line:
+                return None
+
+            total_size += len(line)
+
+            if total_size > MAX_HTTP_HEADER_BYTES:
+                return None
+
+            if line in (
+                b"\r\n",
+                b"\n"
+            ):
+                break
+
+        return status
+
+    except (
+        asyncio.IncompleteReadError,
+        asyncio.LimitOverrunError,
+        ValueError
     ):
         return None
-
-    parts = status_line.decode(
-        "latin-1",
-        errors="replace"
-    ).strip().split()
-
-    if len(parts) < 2:
-        return None
-
-    if not parts[0].startswith("HTTP/"):
-        return None
-
-    try:
-        status = int(parts[1])
-
-    except ValueError:
-        return None
-
-    total_size = len(status_line)
-
-    while True:
-        line = await reader.readline()
-
-        total_size += len(line)
-
-        if total_size > MAX_HTTP_HEADER_BYTES:
-            return None
-
-        if not line:
-            return None
-
-        if line in (
-            b"\r\n",
-            b"\n"
-        ):
-            break
-
-    return status
 
 
 async def _establish_tls_tunnel(
@@ -450,7 +470,7 @@ async def _establish_tls_tunnel(
         f"GET {target['path']} HTTP/1.1\r\n"
         f"Host: {target['host']}\r\n"
         "Connection: close\r\n"
-        "User-Agent: Arista-Discovery/2.0\r\n"
+        "User-Agent: Arista-Discovery/2.1\r\n"
         "Accept: */*\r\n"
         "\r\n"
     )
@@ -476,7 +496,8 @@ async def _probe_http(
     port,
     target,
     timeout,
-    use_tls=False
+    use_tls=False,
+    tls_server_hostname=None
 ):
     writer = None
 
@@ -484,7 +505,8 @@ async def _probe_http(
         reader, writer = await _open_proxy(
             ip,
             port,
-            use_tls=use_tls
+            use_tls=use_tls,
+            tls_server_hostname=tls_server_hostname
         )
 
         destination = (
@@ -495,7 +517,7 @@ async def _probe_http(
             f"CONNECT {destination} HTTP/1.1\r\n"
             f"Host: {destination}\r\n"
             "Proxy-Connection: Keep-Alive\r\n"
-            "User-Agent: Arista-Discovery/2.0\r\n"
+            "User-Agent: Arista-Discovery/2.1\r\n"
             "\r\n"
         )
 
@@ -535,6 +557,51 @@ async def _probe_http(
         await _close_writer(writer)
 
 
+async def _probe_https(
+    ip,
+    port,
+    target,
+    timeout
+):
+    try:
+        status = await asyncio.wait_for(
+            _probe_http(
+                ip,
+                port,
+                target,
+                timeout,
+                use_tls=True,
+                tls_server_hostname=""
+            ),
+            timeout=timeout
+        )
+
+        if status == "valid":
+            return "valid"
+
+        if status == "auth_required":
+            return "auth_required"
+
+        return status
+
+    except asyncio.TimeoutError:
+        return "timeout"
+
+    except ssl.SSLError:
+        return "error"
+
+    except (
+        OSError,
+        asyncio.IncompleteReadError,
+        asyncio.LimitOverrunError,
+        ValueError
+    ):
+        return "rejected"
+
+    except Exception:
+        return "error"
+
+
 async def _probe_http_forward(
     ip,
     port,
@@ -556,7 +623,7 @@ async def _probe_http_forward(
             f"GET {destination} HTTP/1.1\r\n"
             f"Host: {target['host']}\r\n"
             "Connection: close\r\n"
-            "User-Agent: Arista-Discovery/2.0\r\n"
+            "User-Agent: Arista-Discovery/2.1\r\n"
             "Accept: */*\r\n"
             "\r\n"
         )
@@ -595,6 +662,11 @@ async def _consume_socks5_address(
         length = (
             await reader.readexactly(1)
         )[0]
+
+        if length == 0:
+            raise ValueError(
+                "Empty SOCKS5 domain address"
+            )
 
         await reader.readexactly(length)
 
@@ -642,7 +714,7 @@ async def _probe_socks5(
 
         domain = target["host"].encode("idna")
 
-        if len(domain) > 255:
+        if not 1 <= len(domain) <= 255:
             return "rejected"
 
         request = (
@@ -661,10 +733,10 @@ async def _probe_socks5(
         if response[0] != 5:
             return "rejected"
 
-        if response[1] == 2:
-            return "auth_required"
-
         if response[1] != 0:
+            return "rejected"
+
+        if response[2] != 0:
             return "rejected"
 
         await _consume_socks5_address(
@@ -689,10 +761,11 @@ async def _probe_socks5(
         await _close_writer(writer)
 
 
-async def _probe_socks4(
+async def _socks4_handshake(
     ip,
     port,
     target,
+    use_domain,
     timeout
 ):
     writer = None
@@ -703,18 +776,45 @@ async def _probe_socks4(
             port
         )
 
-        domain = target["host"].encode("idna")
+        if use_domain:
+            domain = target["host"].encode("idna")
 
-        if len(domain) > 255:
-            return "rejected"
+            if not 1 <= len(domain) <= 255:
+                return "rejected"
+
+            destination = (
+                b"\x00\x00\x00\x01"
+                + b"\x00"
+                + domain
+                + b"\x00"
+            )
+
+        else:
+            loop = asyncio.get_running_loop()
+
+            addresses = await loop.getaddrinfo(
+                target["host"],
+                target["port"],
+                family=socket.AF_INET,
+                type=socket.SOCK_STREAM
+            )
+
+            if not addresses:
+                return "rejected"
+
+            destination_ip = ipaddress.IPv4Address(
+                addresses[0][4][0]
+            )
+
+            destination = (
+                destination_ip.packed
+                + b"\x00"
+            )
 
         request = (
             b"\x04\x01"
             + target["port"].to_bytes(2, "big")
-            + b"\x00\x00\x00\x01"
-            + b"\x00"
-            + domain
-            + b"\x00"
+            + destination
         )
 
         writer.write(request)
@@ -744,6 +844,58 @@ async def _probe_socks4(
 
     finally:
         await _close_writer(writer)
+
+
+async def _probe_socks4(
+    ip,
+    port,
+    target,
+    timeout
+):
+    statuses = set()
+
+    for use_domain in (True, False):
+        try:
+            status = await asyncio.wait_for(
+                _socks4_handshake(
+                    ip,
+                    port,
+                    target,
+                    use_domain,
+                    timeout
+                ),
+                timeout=timeout
+            )
+
+            if status == "valid":
+                return "valid"
+
+            statuses.add(status)
+
+        except asyncio.TimeoutError:
+            statuses.add("timeout")
+
+        except ssl.SSLError:
+            statuses.add("error")
+
+        except (
+            OSError,
+            asyncio.IncompleteReadError,
+            asyncio.LimitOverrunError,
+            ValueError
+        ):
+            statuses.add("rejected")
+
+        except Exception:
+            statuses.add("error")
+
+    if "timeout" in statuses:
+        return "timeout"
+
+    if "error" in statuses:
+        return "error"
+
+    return "rejected"
 
 
 async def validate_proxy(
@@ -780,26 +932,19 @@ async def validate_proxy(
                     )
 
             elif protocol == "https":
-                status = await asyncio.wait_for(
-                    _probe_http(
-                        ip,
-                        port,
-                        target,
-                        timeout,
-                        use_tls=True
-                    ),
-                    timeout=timeout
+                status = await _probe_https(
+                    ip,
+                    port,
+                    target,
+                    timeout
                 )
 
             elif protocol == "socks4":
-                status = await asyncio.wait_for(
-                    _probe_socks4(
-                        ip,
-                        port,
-                        target,
-                        timeout
-                    ),
-                    timeout=timeout
+                status = await _probe_socks4(
+                    ip,
+                    port,
+                    target,
+                    timeout
                 )
 
             elif protocol == "socks5":
@@ -824,9 +969,11 @@ async def validate_proxy(
         except asyncio.TimeoutError:
             statuses.add("timeout")
 
+        except ssl.SSLError:
+            statuses.add("error")
+
         except (
             OSError,
-            ssl.SSLError,
             asyncio.IncompleteReadError,
             asyncio.LimitOverrunError,
             ValueError
