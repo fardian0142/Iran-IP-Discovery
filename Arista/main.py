@@ -21,6 +21,35 @@ def load_config(path):
         if key not in config:
             raise ValueError(f"Missing config key: {key}")
 
+    if config.get("proxy_scan_enabled", False):
+        targets = config.get("validation_targets")
+
+        if not isinstance(targets, list) or not targets:
+            raise ValueError(
+                "validation_targets must be a non-empty list"
+            )
+
+        for target in targets:
+            if not isinstance(target, dict):
+                raise ValueError("Invalid validation target")
+
+            host = target.get("host")
+            port = target.get("port")
+            path = target.get("path", "/")
+
+            if (
+                not isinstance(host, str)
+                or not host.strip()
+                or not isinstance(port, int)
+                or isinstance(port, bool)
+                or not 1 <= port <= 65535
+                or not isinstance(path, str)
+                or not path.startswith("/")
+            ):
+                raise ValueError(
+                    f"Invalid validation target: {target}"
+                )
+
     return config
 
 
@@ -112,8 +141,14 @@ def main():
                 max_concurrent=int(
                     config.get("proxy_scan_max_concurrent", 400)
                 ),
+                batch_size=int(
+                    config.get("proxy_scan_batch_size", 500)
+                ),
                 max_file_size_mb=int(
                     config.get("proxy_scan_max_file_size_mb", 5)
+                ),
+                validation_targets=config.get(
+                    "validation_targets", []
                 ),
                 logger=logger
             )
