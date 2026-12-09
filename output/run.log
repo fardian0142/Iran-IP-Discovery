@@ -1,99 +1,98 @@
-2026-12-09 17:22:45 | INFO | Starting iran-ip-discovery
-2026-12-09 17:22:45 | INFO | Mode: IPv4 CIDR processing
-2026-12-09 17:22:45 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
-2026-12-09 17:22:45 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
-2026-12-09 17:22:45 | INFO | Download complete: 135895 bytes
-2026-12-09 17:22:45 | INFO | Stage 1: Source backup completed
-2026-12-09 17:22:45 | INFO | Stage 2: Parsing completed | Valid: 8839 | Invalid: 0 | Duplicates: 0
-2026-12-09 17:22:45 | INFO | Stage 3: Normalization completed | Before: 8839 | After: 2184
-2026-12-09 17:22:45 | INFO | Stage 4: Batch generation completed | Batches: 1
-2026-12-09 17:22:45 | INFO | Source CIDRs: 8839
-2026-12-09 17:22:45 | INFO | Normalized CIDRs: 2184
-2026-12-09 17:22:45 | INFO | Aggregated CIDRs: 6655
-2026-12-09 17:22:45 | INFO | Unique IPv4 addresses: 10229248
-2026-12-09 17:22:45 | INFO | Batches created: 1
-2026-12-09 17:22:45 | INFO | Invalid entries: 0
-2026-12-09 17:22:45 | INFO | CIDR processing completed in 0.156 seconds
-2026-12-09 17:22:45 | INFO | Starting endpoint scan
-2026-12-09 17:22:45 | INFO | Stage 1: IP sampling completed | Selected: 5000
-2026-12-09 17:22:45 | INFO | Discovery configuration | IPs: 5000 | Unique ports: 39 | TCP checks: 195000 | Workers: 400 | Timeout: 1.5s | Targets: 3
-2026-12-09 17:22:45 | INFO | TCP queue | Batch 1/10 | IPs: 500
-2026-12-09 17:23:02 | INFO | TCP progress: 5000/195000 | 2.6%
-2026-12-09 17:23:20 | INFO | TCP progress: 10000/195000 | 5.1%
-2026-12-09 17:23:37 | INFO | TCP progress: 15000/195000 | 7.7%
-2026-12-09 17:23:40 | INFO | TCP queue | Batch 2/10 | IPs: 500
-2026-12-09 17:23:52 | INFO | TCP Batch 1/10 completed | Checks: 19500 | Candidates: 146 | Elapsed: 66.70s
-2026-12-09 17:23:54 | INFO | TCP progress: 20000/195000 | 10.3%
-2026-12-09 17:24:11 | INFO | TCP progress: 25000/195000 | 12.8%
-2026-12-09 17:24:27 | INFO | TCP progress: 30000/195000 | 15.4%
-2026-12-09 17:24:44 | INFO | TCP progress: 35000/195000 | 17.9%
-2026-12-09 17:24:45 | INFO | TCP queue | Batch 3/10 | IPs: 500
-2026-12-09 17:24:57 | INFO | TCP Batch 2/10 completed | Checks: 19500 | Candidates: 149 | Elapsed: 66.80s
-2026-12-09 17:25:01 | INFO | TCP progress: 40000/195000 | 20.5%
-2026-12-09 17:25:17 | INFO | TCP progress: 45000/195000 | 23.1%
-2026-12-09 17:25:34 | INFO | TCP progress: 50000/195000 | 25.6%
-2026-12-09 17:25:51 | INFO | TCP queue | Batch 4/10 | IPs: 500
-2026-12-09 17:25:51 | INFO | TCP progress: 55000/195000 | 28.2%
-2026-12-09 17:26:03 | INFO | TCP Batch 3/10 completed | Checks: 19500 | Candidates: 172 | Elapsed: 67.13s
-2026-12-09 17:26:08 | INFO | TCP progress: 60000/195000 | 30.8%
-2026-12-09 17:26:25 | INFO | TCP progress: 65000/195000 | 33.3%
-2026-12-09 17:26:42 | INFO | TCP progress: 70000/195000 | 35.9%
-2026-12-09 17:26:57 | INFO | TCP queue | Batch 5/10 | IPs: 500
-2026-12-09 17:26:59 | INFO | TCP progress: 75000/195000 | 38.5%
-2026-12-09 17:27:09 | INFO | TCP Batch 4/10 completed | Checks: 19500 | Candidates: 110 | Elapsed: 67.89s
-2026-12-09 17:27:16 | INFO | TCP progress: 80000/195000 | 41.0%
-2026-12-09 17:27:33 | INFO | TCP progress: 85000/195000 | 43.6%
-2026-12-09 17:27:50 | INFO | TCP progress: 90000/195000 | 46.2%
-2026-12-09 17:28:04 | INFO | TCP queue | Batch 6/10 | IPs: 500
-2026-12-09 17:28:08 | INFO | TCP progress: 95000/195000 | 48.7%
-2026-12-09 17:28:16 | INFO | TCP Batch 5/10 completed | Checks: 19500 | Candidates: 121 | Elapsed: 68.30s
-2026-12-09 17:28:25 | INFO | TCP progress: 100000/195000 | 51.3%
-2026-12-09 17:28:42 | INFO | TCP progress: 105000/195000 | 53.8%
-2026-12-09 17:28:59 | INFO | TCP progress: 110000/195000 | 56.4%
-2026-12-09 17:29:10 | INFO | TCP queue | Batch 7/10 | IPs: 500
-2026-12-09 17:29:15 | INFO | TCP progress: 115000/195000 | 59.0%
-2026-12-09 17:29:21 | INFO | TCP Batch 6/10 completed | Checks: 19500 | Candidates: 182 | Elapsed: 66.80s
-2026-12-09 17:29:31 | INFO | TCP progress: 120000/195000 | 61.5%
-2026-12-09 17:29:48 | INFO | TCP progress: 125000/195000 | 64.1%
-2026-12-09 17:30:05 | INFO | TCP progress: 130000/195000 | 66.7%
-2026-12-09 17:30:16 | INFO | TCP queue | Batch 8/10 | IPs: 500
-2026-12-09 17:30:23 | INFO | TCP progress: 135000/195000 | 69.2%
-2026-12-09 17:30:28 | INFO | TCP Batch 7/10 completed | Checks: 19500 | Candidates: 127 | Elapsed: 68.04s
-2026-12-09 17:30:40 | INFO | TCP progress: 140000/195000 | 71.8%
-2026-12-09 17:30:57 | INFO | TCP progress: 145000/195000 | 74.4%
-2026-12-09 17:31:13 | INFO | TCP progress: 150000/195000 | 76.9%
-2026-12-09 17:31:21 | INFO | TCP queue | Batch 9/10 | IPs: 500
-2026-12-09 17:31:29 | INFO | TCP progress: 155000/195000 | 79.5%
-2026-12-09 17:31:33 | INFO | TCP Batch 8/10 completed | Checks: 19500 | Candidates: 198 | Elapsed: 66.37s
-2026-12-09 17:31:46 | INFO | TCP progress: 160000/195000 | 82.1%
-2026-12-09 17:32:03 | INFO | TCP progress: 165000/195000 | 84.6%
-2026-12-09 17:32:20 | INFO | TCP progress: 170000/195000 | 87.2%
-2026-12-09 17:32:26 | INFO | TCP queue | Batch 10/10 | IPs: 500
-2026-12-09 17:32:37 | INFO | TCP progress: 175000/195000 | 89.7%
-2026-12-09 17:32:38 | INFO | TCP Batch 9/10 completed | Checks: 19500 | Candidates: 143 | Elapsed: 67.14s
-2026-12-09 17:32:54 | INFO | TCP progress: 180000/195000 | 92.3%
-2026-12-09 17:33:11 | INFO | TCP progress: 185000/195000 | 94.9%
-2026-12-09 17:33:27 | INFO | TCP progress: 190000/195000 | 97.4%
-2026-12-09 17:33:44 | INFO | TCP progress: 195000/195000 | 100.0%
-2026-12-09 17:33:44 | INFO | TCP Batch 10/10 completed | Checks: 19500 | Candidates: 146 | Elapsed: 66.93s
-2026-12-09 17:33:44 | INFO | TCP discovery completed | Checks: 195000/195000 | Workers: 400 | Duration: 658.615s
-2026-12-09 17:33:47 | INFO | Validation progress: 250/1554 | 16.1%
-2026-12-09 17:33:48 | INFO | Validation progress: 500/1554 | 32.2%
-2026-12-09 17:33:50 | INFO | Validation progress: 750/1554 | 48.3%
-2026-12-09 17:33:51 | INFO | Validation progress: 1000/1554 | 64.4%
-2026-12-09 17:33:53 | INFO | Validation progress: 1250/1554 | 80.4%
-2026-12-09 17:33:56 | INFO | Validation progress: 1500/1554 | 96.5%
-2026-12-09 17:33:57 | INFO | Protocol validation completed | Tested: 1554 | Valid protocol matches: 285 | Workers: 400 | Duration: 12.899s
-2026-12-09 17:33:57 | INFO | Stage 2: Discovery and validation completed | Duration: 671.516s
-2026-12-09 17:33:57 | INFO | HTTP | TCP candidates: 726 | Validated: 285 | Added: 284 | Stored: 532 | Removed: 0
-2026-12-09 17:33:57 | INFO | HTTPS | TCP candidates: 676 | Validated: 0 | Added: 0 | Stored: 0 | Removed: 0
-2026-12-09 17:33:57 | INFO | SOCKS4 | TCP candidates: 70 | Validated: 0 | Added: 0 | Stored: 0 | Removed: 0
-2026-12-09 17:33:57 | INFO | SOCKS5 | TCP candidates: 82 | Validated: 0 | Added: 0 | Stored: 0 | Removed: 0
-2026-12-09 17:33:57 | INFO | Stage 3: Storage completed
-2026-12-09 17:33:57 | INFO | Proxy discovery completed | IPs: 5000 | TCP checks: 195000 | TCP candidates: 1554 | Unique TCP endpoints: 1494 | Validated unique proxies: 285 | Protocol matches: 285 | Duration: 671.554s
-2026-12-09 17:33:57 | INFO | Finished successfully in 672.14 seconds
-2026-12-09 17:33:57 | INFO | Source CIDRs: 8839
-2026-12-09 17:33:57 | INFO | Normalized CIDRs: 2184
-2026-12-09 17:33:57 | INFO | Unique IPv4 addresses: 10229248
-2026-12-09 17:33:57 | INFO | Batch files: 1
-2026-12-09 17:33:57 | INFO | Endpoint scan completed | Sampled IPs: 5000 | Validated unique proxies: 285
+2026-12-09 17:34:10 | INFO | Starting iran-ip-discovery
+2026-12-09 17:34:10 | INFO | Mode: IPv4 CIDR processing
+2026-12-09 17:34:10 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
+2026-12-09 17:34:10 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
+2026-12-09 17:34:10 | INFO | Download complete: 135895 bytes
+2026-12-09 17:34:10 | INFO | Stage 1: Source backup completed
+2026-12-09 17:34:10 | INFO | Stage 2: Parsing completed | Valid: 8839 | Invalid: 0 | Duplicates: 0
+2026-12-09 17:34:10 | INFO | Stage 3: Normalization completed | Before: 8839 | After: 2184
+2026-12-09 17:34:11 | INFO | Stage 4: Batch generation completed | Batches: 1
+2026-12-09 17:34:11 | INFO | Source CIDRs: 8839
+2026-12-09 17:34:11 | INFO | Normalized CIDRs: 2184
+2026-12-09 17:34:11 | INFO | Aggregated CIDRs: 6655
+2026-12-09 17:34:11 | INFO | Unique IPv4 addresses: 10229248
+2026-12-09 17:34:11 | INFO | Batches created: 1
+2026-12-09 17:34:11 | INFO | Invalid entries: 0
+2026-12-09 17:34:11 | INFO | CIDR processing completed in 0.371 seconds
+2026-12-09 17:34:11 | INFO | Starting endpoint scan
+2026-12-09 17:34:11 | INFO | Stage 1: IP sampling completed | Selected: 5000
+2026-12-09 17:34:11 | INFO | Discovery configuration | IPs: 5000 | Unique ports: 39 | TCP checks: 195000 | Workers: 400 | Timeout: 1.5s | Targets: 3
+2026-12-09 17:34:11 | INFO | TCP queue | Batch 1/10 | IPs: 500
+2026-12-09 17:34:29 | INFO | TCP progress: 5000/195000 | 2.6%
+2026-12-09 17:34:45 | INFO | TCP progress: 10000/195000 | 5.1%
+2026-12-09 17:35:02 | INFO | TCP progress: 15000/195000 | 7.7%
+2026-12-09 17:35:05 | INFO | TCP queue | Batch 2/10 | IPs: 500
+2026-12-09 17:35:17 | INFO | TCP Batch 1/10 completed | Checks: 19500 | Candidates: 130 | Elapsed: 65.26s
+2026-12-09 17:35:18 | INFO | TCP progress: 20000/195000 | 10.3%
+2026-12-09 17:35:36 | INFO | TCP progress: 25000/195000 | 12.8%
+2026-12-09 17:35:53 | INFO | TCP progress: 30000/195000 | 15.4%
+2026-12-09 17:36:10 | INFO | TCP progress: 35000/195000 | 17.9%
+2026-12-09 17:36:11 | INFO | TCP queue | Batch 3/10 | IPs: 500
+2026-12-09 17:36:24 | INFO | TCP Batch 2/10 completed | Checks: 19500 | Candidates: 104 | Elapsed: 68.90s
+2026-12-09 17:36:27 | INFO | TCP progress: 40000/195000 | 20.5%
+2026-12-09 17:36:44 | INFO | TCP progress: 45000/195000 | 23.1%
+2026-12-09 17:37:00 | INFO | TCP progress: 50000/195000 | 25.6%
+2026-12-09 17:37:17 | INFO | TCP queue | Batch 4/10 | IPs: 500
+2026-12-09 17:37:17 | INFO | TCP progress: 55000/195000 | 28.2%
+2026-12-09 17:37:29 | INFO | TCP Batch 3/10 completed | Checks: 19500 | Candidates: 156 | Elapsed: 66.32s
+2026-12-09 17:37:34 | INFO | TCP progress: 60000/195000 | 30.8%
+2026-12-09 17:37:50 | INFO | TCP progress: 65000/195000 | 33.3%
+2026-12-09 17:38:07 | INFO | TCP progress: 70000/195000 | 35.9%
+2026-12-09 17:38:22 | INFO | TCP queue | Batch 5/10 | IPs: 500
+2026-12-09 17:38:25 | INFO | TCP progress: 75000/195000 | 38.5%
+2026-12-09 17:38:35 | INFO | TCP Batch 4/10 completed | Checks: 19500 | Candidates: 114 | Elapsed: 67.38s
+2026-12-09 17:38:41 | INFO | TCP progress: 80000/195000 | 41.0%
+2026-12-09 17:38:58 | INFO | TCP progress: 85000/195000 | 43.6%
+2026-12-09 17:39:14 | INFO | TCP progress: 90000/195000 | 46.2%
+2026-12-09 17:39:28 | INFO | TCP queue | Batch 6/10 | IPs: 500
+2026-12-09 17:39:31 | INFO | TCP progress: 95000/195000 | 48.7%
+2026-12-09 17:39:39 | INFO | TCP Batch 5/10 completed | Checks: 19500 | Candidates: 120 | Elapsed: 66.25s
+2026-12-09 17:39:49 | INFO | TCP progress: 100000/195000 | 51.3%
+2026-12-09 17:40:06 | INFO | TCP progress: 105000/195000 | 53.8%
+2026-12-09 17:40:22 | INFO | TCP progress: 110000/195000 | 56.4%
+2026-12-09 17:40:34 | INFO | TCP queue | Batch 7/10 | IPs: 500
+2026-12-09 17:40:39 | INFO | TCP progress: 115000/195000 | 59.0%
+2026-12-09 17:40:46 | INFO | TCP Batch 6/10 completed | Checks: 19500 | Candidates: 105 | Elapsed: 67.81s
+2026-12-09 17:40:56 | INFO | TCP progress: 120000/195000 | 61.5%
+2026-12-09 17:41:13 | INFO | TCP progress: 125000/195000 | 64.1%
+2026-12-09 17:41:31 | INFO | TCP progress: 130000/195000 | 66.7%
+2026-12-09 17:41:41 | INFO | TCP queue | Batch 8/10 | IPs: 500
+2026-12-09 17:41:48 | INFO | TCP progress: 135000/195000 | 69.2%
+2026-12-09 17:41:53 | INFO | TCP Batch 7/10 completed | Checks: 19500 | Candidates: 185 | Elapsed: 69.03s
+2026-12-09 17:42:05 | INFO | TCP progress: 140000/195000 | 71.8%
+2026-12-09 17:42:22 | INFO | TCP progress: 145000/195000 | 74.4%
+2026-12-09 17:42:39 | INFO | TCP progress: 150000/195000 | 76.9%
+2026-12-09 17:42:48 | INFO | TCP queue | Batch 9/10 | IPs: 500
+2026-12-09 17:42:55 | INFO | TCP progress: 155000/195000 | 79.5%
+2026-12-09 17:42:59 | INFO | TCP Batch 8/10 completed | Checks: 19500 | Candidates: 94 | Elapsed: 67.62s
+2026-12-09 17:43:12 | INFO | TCP progress: 160000/195000 | 82.1%
+2026-12-09 17:43:29 | INFO | TCP progress: 165000/195000 | 84.6%
+2026-12-09 17:43:47 | INFO | TCP progress: 170000/195000 | 87.2%
+2026-12-09 17:43:53 | INFO | TCP queue | Batch 10/10 | IPs: 500
+2026-12-09 17:44:03 | INFO | TCP progress: 175000/195000 | 89.7%
+2026-12-09 17:44:05 | INFO | TCP Batch 9/10 completed | Checks: 19500 | Candidates: 124 | Elapsed: 67.26s
+2026-12-09 17:44:20 | INFO | TCP progress: 180000/195000 | 92.3%
+2026-12-09 17:44:37 | INFO | TCP progress: 185000/195000 | 94.9%
+2026-12-09 17:44:55 | INFO | TCP progress: 190000/195000 | 97.4%
+2026-12-09 17:45:13 | INFO | TCP progress: 195000/195000 | 100.0%
+2026-12-09 17:45:13 | INFO | TCP Batch 10/10 completed | Checks: 19500 | Candidates: 91 | Elapsed: 68.79s
+2026-12-09 17:45:13 | INFO | TCP discovery completed | Checks: 195000/195000 | Workers: 400 | Duration: 661.271s
+2026-12-09 17:45:15 | INFO | Validation progress: 250/1252 | 20.0%
+2026-12-09 17:45:17 | INFO | Validation progress: 500/1252 | 39.9%
+2026-12-09 17:45:19 | INFO | Validation progress: 750/1252 | 59.9%
+2026-12-09 17:45:20 | INFO | Validation progress: 1000/1252 | 79.9%
+2026-12-09 17:45:24 | INFO | Validation progress: 1250/1252 | 99.8%
+2026-12-09 17:45:24 | INFO | Protocol validation completed | Tested: 1252 | Valid protocol matches: 273 | Workers: 400 | Duration: 11.147s
+2026-12-09 17:45:24 | INFO | Stage 2: Discovery and validation completed | Duration: 672.420s
+2026-12-09 17:45:24 | INFO | HTTP | TCP candidates: 641 | Validated: 273 | Added: 270 | Stored: 802 | Removed: 0
+2026-12-09 17:45:24 | INFO | HTTPS | TCP candidates: 543 | Validated: 0 | Added: 0 | Stored: 0 | Removed: 0
+2026-12-09 17:45:24 | INFO | SOCKS4 | TCP candidates: 31 | Validated: 0 | Added: 0 | Stored: 0 | Removed: 0
+2026-12-09 17:45:24 | INFO | SOCKS5 | TCP candidates: 37 | Validated: 0 | Added: 0 | Stored: 0 | Removed: 0
+2026-12-09 17:45:24 | INFO | Stage 3: Storage completed
+2026-12-09 17:45:24 | INFO | Proxy discovery completed | IPs: 5000 | TCP checks: 195000 | TCP candidates: 1252 | Unique TCP endpoints: 1223 | Validated unique proxies: 273 | Protocol matches: 273 | Duration: 672.457s
+2026-12-09 17:45:24 | INFO | Finished successfully in 673.854 seconds
+2026-12-09 17:45:24 | INFO | Source CIDRs: 8839
+2026-12-09 17:45:24 | INFO | Normalized CIDRs: 2184
+2026-12-09 17:45:24 | INFO | Unique IPv4 addresses: 10229248
+2026-12-09 17:45:24 | INFO | Batch files: 1
+2026-12-09 17:45:24 | INFO | Endpoint scan completed | Sampled IPs: 5000 | Validated unique proxies: 273
