@@ -1,4 +1,3 @@
-
 import asyncio
 import ipaddress
 import json
@@ -59,16 +58,28 @@ def normalize_validation_targets(targets):
                 "Each validation target must be an object"
             )
 
-        host = str(item.get("host", "")).strip()
-        port = item.get("port", 443)
-        path = str(item.get("path", "/")).strip()
+        host = str(
+            item.get("host", "")
+        ).strip()
+
+        port = item.get(
+            "port",
+            443
+        )
+
+        path = str(
+            item.get("path", "/")
+        ).strip()
 
         if not host:
             raise ValueError(
                 "Validation target host cannot be empty"
             )
 
-        if any(char in host for char in "/:@?#"):
+        if any(
+            char in host
+            for char in "/:@?#"
+        ):
             raise ValueError(
                 f"Invalid validation target host: {host}"
             )
@@ -83,7 +94,10 @@ def normalize_validation_targets(targets):
             )
 
         try:
-            host = host.encode("idna").decode("ascii")
+            host = host.encode(
+                "idna"
+            ).decode("ascii")
+
         except UnicodeError as exc:
             raise ValueError(
                 f"Invalid validation target host: {host}"
@@ -92,19 +106,27 @@ def normalize_validation_targets(targets):
         if not path.startswith("/"):
             path = "/" + path
 
-        if any(char in path for char in "\r\n"):
+        if any(
+            char in path
+            for char in "\r\n"
+        ):
             raise ValueError(
                 "Invalid validation target path"
             )
 
         try:
             path.encode("ascii")
+
         except UnicodeEncodeError as exc:
             raise ValueError(
                 "Validation target path must use ASCII characters"
             ) from exc
 
-        key = (host.lower(), port, path)
+        key = (
+            host.lower(),
+            port,
+            path
+        )
 
         if key in seen:
             continue
@@ -125,7 +147,10 @@ def normalize_validation_targets(targets):
     return normalized
 
 
-def sample_ips(normalized_cidrs_file, max_ips=10000):
+def sample_ips(
+    normalized_cidrs_file,
+    max_ips=10000
+):
     if max_ips < 1:
         raise ValueError(
             "max_ips must be greater than zero"
@@ -138,6 +163,7 @@ def sample_ips(normalized_cidrs_file, max_ips=10000):
         "r",
         encoding="utf-8"
     ) as file:
+
         for line in file:
             value = line.strip()
 
@@ -149,6 +175,7 @@ def sample_ips(normalized_cidrs_file, max_ips=10000):
                     value,
                     strict=True
                 )
+
             except ValueError:
                 continue
 
@@ -162,7 +189,10 @@ def sample_ips(normalized_cidrs_file, max_ips=10000):
             )
 
             if usable > 0:
-                networks.append((network, usable))
+                networks.append((
+                    network,
+                    usable
+                ))
 
     if not networks:
         return []
@@ -171,12 +201,20 @@ def sample_ips(normalized_cidrs_file, max_ips=10000):
     rng.shuffle(networks)
 
     total_available = sum(
-        capacity for _, capacity in networks
+        capacity
+        for _, capacity in networks
     )
 
-    target = min(max_ips, total_available)
+    target = min(
+        max_ips,
+        total_available
+    )
 
-    quotas = [0] * len(networks)
+    quotas = [
+        0
+        for _ in networks
+    ]
+
     remaining = target
 
     while remaining > 0:
@@ -225,7 +263,14 @@ def sample_ips(normalized_cidrs_file, max_ips=10000):
 
     selected = []
 
-    for (network, usable), quota in zip(networks, quotas):
+    for (
+        network,
+        usable
+    ), quota in zip(
+        networks,
+        quotas
+    ):
+
         if quota <= 0:
             continue
 
@@ -239,6 +284,7 @@ def sample_ips(normalized_cidrs_file, max_ips=10000):
                 network.network_address + offset
                 for offset in offsets
             )
+
         else:
             addresses = (
                 network.network_address + offset + 1
@@ -246,7 +292,8 @@ def sample_ips(normalized_cidrs_file, max_ips=10000):
             )
 
         selected.extend(
-            str(address) for address in addresses
+            str(address)
+            for address in addresses
         )
 
     rng.shuffle(selected)
@@ -254,18 +301,44 @@ def sample_ips(normalized_cidrs_file, max_ips=10000):
     return selected[:target]
 
 
-async def check_tcp(ip, port, timeout):
+async def _close_writer(writer):
+    if writer is None:
+        return
+
+    writer.close()
+
+    try:
+        await asyncio.wait_for(
+            writer.wait_closed(),
+            timeout=0.2
+        )
+
+    except Exception:
+        pass
+
+
+async def check_tcp(
+    ip,
+    port,
+    timeout
+):
     writer = None
 
     try:
         _, writer = await asyncio.wait_for(
-            asyncio.open_connection(ip, port),
+            asyncio.open_connection(
+                ip,
+                port
+            ),
             timeout=timeout
         )
 
         return True
 
-    except (OSError, asyncio.TimeoutError):
+    except (
+        OSError,
+        asyncio.TimeoutError
+    ):
         return False
 
     finally:
@@ -273,11 +346,16 @@ async def check_tcp(ip, port, timeout):
             await _close_writer(writer)
 
 
-async def _open_proxy(ip, port, use_tls=False):
+async def _open_proxy(
+    ip,
+    port,
+    use_tls=False
+):
     if use_tls:
         context = ssl.SSLContext(
             ssl.PROTOCOL_TLS_CLIENT
         )
+
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
 
@@ -294,25 +372,13 @@ async def _open_proxy(ip, port, use_tls=False):
     )
 
 
-async def _close_writer(writer):
-    if writer is None:
-        return
-
-    writer.close()
-
-    try:
-        await asyncio.wait_for(
-            writer.wait_closed(),
-            timeout=0.2
-        )
-    except Exception:
-        pass
-
-
 async def _read_status_and_headers(reader):
     status_line = await reader.readline()
 
-    if not status_line or len(status_line) > 4096:
+    if (
+        not status_line
+        or len(status_line) > 4096
+    ):
         return None
 
     parts = status_line.decode(
@@ -328,6 +394,7 @@ async def _read_status_and_headers(reader):
 
     try:
         status = int(parts[1])
+
     except ValueError:
         return None
 
@@ -344,7 +411,10 @@ async def _read_status_and_headers(reader):
         if not line:
             return None
 
-        if line in (b"\r\n", b"\n"):
+        if line in (
+            b"\r\n",
+            b"\n"
+        ):
             break
 
     return status
@@ -373,10 +443,15 @@ async def _establish_tls_tunnel(
         "\r\n"
     )
 
-    writer.write(request.encode("ascii"))
+    writer.write(
+        request.encode("ascii")
+    )
+
     await writer.drain()
 
-    status = await _read_status_and_headers(reader)
+    status = await _read_status_and_headers(
+        reader
+    )
 
     if status is None:
         return False
@@ -412,10 +487,15 @@ async def _probe_http(
             "\r\n"
         )
 
-        writer.write(request.encode("ascii"))
+        writer.write(
+            request.encode("ascii")
+        )
+
         await writer.drain()
 
-        status = await _read_status_and_headers(reader)
+        status = await _read_status_and_headers(
+            reader
+        )
 
         if status is None:
             return "rejected"
@@ -433,18 +513,77 @@ async def _probe_http(
             timeout
         )
 
-        return "valid" if valid else "rejected"
+        return (
+            "valid"
+            if valid
+            else "rejected"
+        )
 
     finally:
         await _close_writer(writer)
 
 
-async def _consume_socks5_address(reader, address_type):
+async def _probe_http_forward(
+    ip,
+    port,
+    target
+):
+    writer = None
+
+    try:
+        reader, writer = await asyncio.open_connection(
+            ip,
+            port
+        )
+
+        destination = (
+            f"http://{target['host']}{target['path']}"
+        )
+
+        request = (
+            f"GET {destination} HTTP/1.1\r\n"
+            f"Host: {target['host']}\r\n"
+            "Connection: close\r\n"
+            "User-Agent: Arista-Discovery/2.0\r\n"
+            "Accept: */*\r\n"
+            "\r\n"
+        )
+
+        writer.write(
+            request.encode("ascii")
+        )
+
+        await writer.drain()
+
+        status = await _read_status_and_headers(
+            reader
+        )
+
+        if status is None:
+            return "rejected"
+
+        return (
+            "valid"
+            if 200 <= status < 400
+            else "rejected"
+        )
+
+    finally:
+        await _close_writer(writer)
+
+
+async def _consume_socks5_address(
+    reader,
+    address_type
+):
     if address_type == 1:
         await reader.readexactly(4)
 
     elif address_type == 3:
-        length = (await reader.readexactly(1))[0]
+        length = (
+            await reader.readexactly(1)
+        )[0]
+
         await reader.readexactly(length)
 
     elif address_type == 4:
@@ -458,7 +597,12 @@ async def _consume_socks5_address(reader, address_type):
     await reader.readexactly(2)
 
 
-async def _probe_socks5(ip, port, target, timeout):
+async def _probe_socks5(
+    ip,
+    port,
+    target,
+    timeout
+):
     writer = None
 
     try:
@@ -467,7 +611,10 @@ async def _probe_socks5(ip, port, target, timeout):
             port
         )
 
-        writer.write(b"\x05\x02\x00\x02")
+        writer.write(
+            b"\x05\x02\x00\x02"
+        )
+
         await writer.drain()
 
         greeting = await reader.readexactly(2)
@@ -494,6 +641,7 @@ async def _probe_socks5(ip, port, target, timeout):
         )
 
         writer.write(request)
+
         await writer.drain()
 
         response = await reader.readexactly(4)
@@ -519,13 +667,22 @@ async def _probe_socks5(ip, port, target, timeout):
             timeout
         )
 
-        return "valid" if valid else "rejected"
+        return (
+            "valid"
+            if valid
+            else "rejected"
+        )
 
     finally:
         await _close_writer(writer)
 
 
-async def _probe_socks4(ip, port, target, timeout):
+async def _probe_socks4(
+    ip,
+    port,
+    target,
+    timeout
+):
     writer = None
 
     try:
@@ -549,6 +706,7 @@ async def _probe_socks4(ip, port, target, timeout):
         )
 
         writer.write(request)
+
         await writer.drain()
 
         response = await reader.readexactly(8)
@@ -566,7 +724,11 @@ async def _probe_socks4(ip, port, target, timeout):
             timeout
         )
 
-        return "valid" if valid else "rejected"
+        return (
+            "valid"
+            if valid
+            else "rejected"
+        )
 
     finally:
         await _close_writer(writer)
@@ -584,46 +746,63 @@ async def validate_proxy(
     for target in validation_targets:
         try:
             if protocol == "http":
-                operation = _probe_http(
-                    ip,
-                    port,
-                    target,
-                    timeout,
-                    use_tls=False
+                status = await asyncio.wait_for(
+                    _probe_http(
+                        ip,
+                        port,
+                        target,
+                        timeout,
+                        use_tls=False
+                    ),
+                    timeout=timeout
                 )
 
+                if status == "rejected":
+                    status = await asyncio.wait_for(
+                        _probe_http_forward(
+                            ip,
+                            port,
+                            target
+                        ),
+                        timeout=timeout
+                    )
+
             elif protocol == "https":
-                operation = _probe_http(
-                    ip,
-                    port,
-                    target,
-                    timeout,
-                    use_tls=True
+                status = await asyncio.wait_for(
+                    _probe_http(
+                        ip,
+                        port,
+                        target,
+                        timeout,
+                        use_tls=True
+                    ),
+                    timeout=timeout
                 )
 
             elif protocol == "socks4":
-                operation = _probe_socks4(
-                    ip,
-                    port,
-                    target,
-                    timeout
+                status = await asyncio.wait_for(
+                    _probe_socks4(
+                        ip,
+                        port,
+                        target,
+                        timeout
+                    ),
+                    timeout=timeout
                 )
 
             elif protocol == "socks5":
-                operation = _probe_socks5(
-                    ip,
-                    port,
-                    target,
-                    timeout
+                status = await asyncio.wait_for(
+                    _probe_socks5(
+                        ip,
+                        port,
+                        target,
+                        timeout
+                    ),
+                    timeout=timeout
                 )
 
             else:
                 return "rejected"
-
-            status = await asyncio.wait_for(
-                operation,
-                timeout=timeout
-            )
 
             if status == "valid":
                 return "valid"
@@ -668,7 +847,11 @@ async def _run_tcp_scan(
 ):
     batches = [
         ips[start:start + batch_size]
-        for start in range(0, len(ips), batch_size)
+        for start in range(
+            0,
+            len(ips),
+            batch_size
+        )
     ]
 
     queue = asyncio.Queue(
@@ -685,7 +868,10 @@ async def _run_tcp_scan(
 
     batch_expected = {
         index: len(batch) * len(ports)
-        for index, batch in enumerate(batches, start=1)
+        for index, batch in enumerate(
+            batches,
+            start=1
+        )
     }
 
     batch_completed = {
@@ -702,7 +888,10 @@ async def _run_tcp_scan(
     batch_finished = {}
 
     async def producer():
-        for batch_number, batch in enumerate(batches, start=1):
+        for batch_number, batch in enumerate(
+            batches,
+            start=1
+        ):
             if logger:
                 logger.info(
                     "TCP queue | Batch %s/%s | IPs: %s",
@@ -713,9 +902,11 @@ async def _run_tcp_scan(
 
             for ip in batch:
                 for port in ports:
-                    await queue.put(
-                        (batch_number, ip, port)
-                    )
+                    await queue.put((
+                        batch_number,
+                        ip,
+                        port
+                    ))
 
         for _ in range(max_concurrent):
             await queue.put(None)
@@ -733,7 +924,9 @@ async def _run_tcp_scan(
                 batch_number, ip, port = job
 
                 if batch_number not in batch_started:
-                    batch_started[batch_number] = time.monotonic()
+                    batch_started[batch_number] = (
+                        time.monotonic()
+                    )
 
                 is_open = await check_tcp(
                     ip,
@@ -744,9 +937,12 @@ async def _run_tcp_scan(
                 if is_open:
                     entry = f"{ip}:{port}"
 
+                    batch_found[batch_number] += 1
+
                     for protocol in port_protocols[port]:
-                        tcp_candidates[protocol].add(entry)
-                        batch_found[batch_number] += 1
+                        tcp_candidates[protocol].add(
+                            entry
+                        )
 
                 completed += 1
                 batch_completed[batch_number] += 1
@@ -763,7 +959,9 @@ async def _run_tcp_scan(
                     batch_completed[batch_number]
                     == batch_expected[batch_number]
                 ):
-                    batch_finished[batch_number] = time.monotonic()
+                    batch_finished[batch_number] = (
+                        time.monotonic()
+                    )
 
                     if logger:
                         elapsed = (
@@ -792,11 +990,16 @@ async def _run_tcp_scan(
         for _ in range(max_concurrent)
     ]
 
-    producer_task = asyncio.create_task(producer())
+    producer_task = asyncio.create_task(
+        producer()
+    )
 
     try:
         await producer_task
-        await asyncio.gather(*workers)
+
+        await asyncio.gather(
+            *workers
+        )
 
     except Exception:
         producer_task.cancel()
@@ -819,9 +1022,17 @@ async def _run_tcp_scan(
 
     batch_summaries = []
 
-    for batch_number, batch in enumerate(batches, start=1):
-        batch_start = batch_started.get(batch_number)
-        batch_end = batch_finished.get(batch_number)
+    for batch_number, batch in enumerate(
+        batches,
+        start=1
+    ):
+        batch_start = batch_started.get(
+            batch_number
+        )
+
+        batch_end = batch_finished.get(
+            batch_number
+        )
 
         batch_summaries.append({
             "batch": batch_number,
@@ -830,8 +1041,14 @@ async def _run_tcp_scan(
             "expected_checks": batch_expected[batch_number],
             "tcp_open_candidates": batch_found[batch_number],
             "elapsed_seconds": (
-                round(batch_end - batch_start, 3)
-                if batch_start is not None and batch_end is not None
+                round(
+                    batch_end - batch_start,
+                    3
+                )
+                if (
+                    batch_start is not None
+                    and batch_end is not None
+                )
                 else None
             ),
             "completed": (
@@ -850,7 +1067,11 @@ async def _run_tcp_scan(
             elapsed
         )
 
-    return tcp_candidates, elapsed, batch_summaries
+    return (
+        tcp_candidates,
+        elapsed,
+        batch_summaries
+    )
 
 
 async def _run_validation(
@@ -864,7 +1085,10 @@ async def _run_validation(
 
     for protocol, entries in tcp_candidates.items():
         for entry in entries:
-            ip, port = entry.rsplit(":", 1)
+            ip, port = entry.rsplit(
+                ":",
+                1
+            )
 
             jobs.append((
                 protocol,
@@ -900,7 +1124,10 @@ async def _run_validation(
     )
 
     queue = asyncio.Queue(
-        maxsize=max(100, worker_count * 8)
+        maxsize=max(
+            100,
+            worker_count * 8
+        )
     )
 
     completed = 0
@@ -937,7 +1164,9 @@ async def _run_validation(
                 metrics[protocol][status] += 1
 
                 if status == "valid":
-                    results[protocol].add(entry)
+                    results[protocol].add(
+                        entry
+                    )
 
                 completed += 1
 
@@ -959,11 +1188,16 @@ async def _run_validation(
         for _ in range(worker_count)
     ]
 
-    producer_task = asyncio.create_task(producer())
+    producer_task = asyncio.create_task(
+        producer()
+    )
 
     try:
         await producer_task
-        await asyncio.gather(*workers)
+
+        await asyncio.gather(
+            *workers
+        )
 
     except Exception:
         producer_task.cancel()
@@ -987,8 +1221,8 @@ async def _run_validation(
     if logger:
         logger.info(
             "Protocol validation completed | "
-            "Tested: %s | Valid: %s | Workers: %s | "
-            "Duration: %.3fs",
+            "Tested: %s | Valid protocol matches: %s | "
+            "Workers: %s | Duration: %.3fs",
             completed,
             sum(
                 len(entries)
@@ -998,7 +1232,11 @@ async def _run_validation(
             elapsed
         )
 
-    return results, metrics, elapsed
+    return (
+        results,
+        metrics,
+        elapsed
+    )
 
 
 async def scan_proxies(
@@ -1042,7 +1280,9 @@ async def scan_proxies(
                 []
             ).append(protocol)
 
-    ports = sorted(port_protocols)
+    ports = sorted(
+        port_protocols
+    )
 
     if logger:
         logger.info(
@@ -1059,7 +1299,11 @@ async def scan_proxies(
 
     started = time.monotonic()
 
-    tcp_candidates, tcp_elapsed, batch_summaries = await _run_tcp_scan(
+    (
+        tcp_candidates,
+        tcp_elapsed,
+        batch_summaries
+    ) = await _run_tcp_scan(
         ips=ips,
         ports=ports,
         port_protocols=port_protocols,
@@ -1069,14 +1313,16 @@ async def scan_proxies(
         logger=logger
     )
 
-    validation_results, validation_metrics, validation_elapsed = (
-        await _run_validation(
-            tcp_candidates=tcp_candidates,
-            timeout=timeout,
-            max_concurrent=max_concurrent,
-            validation_targets=targets,
-            logger=logger
-        )
+    (
+        validation_results,
+        validation_metrics,
+        validation_elapsed
+    ) = await _run_validation(
+        tcp_candidates=tcp_candidates,
+        timeout=timeout,
+        max_concurrent=max_concurrent,
+        validation_targets=targets,
+        logger=logger
     )
 
     total_elapsed = round(
@@ -1111,9 +1357,17 @@ async def scan_proxies(
     )
 
 
-def update_output_file(path, new_entries, max_bytes):
+def update_output_file(
+    path,
+    new_entries,
+    max_bytes
+):
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     if max_bytes < 1:
         raise ValueError(
@@ -1140,7 +1394,9 @@ def update_output_file(path, new_entries, max_bytes):
         if entry in seen:
             continue
 
-        entry_size = len(entry.encode("utf-8")) + 1
+        entry_size = (
+            len(entry.encode("utf-8")) + 1
+        )
 
         if entry_size > max_bytes:
             continue
@@ -1157,7 +1413,9 @@ def update_output_file(path, new_entries, max_bytes):
         if not entry or entry in seen:
             continue
 
-        entry_size = len(entry.encode("utf-8")) + 1
+        entry_size = (
+            len(entry.encode("utf-8")) + 1
+        )
 
         if entry_size > max_bytes:
             continue
@@ -1169,7 +1427,10 @@ def update_output_file(path, new_entries, max_bytes):
 
     removed = 0
 
-    while entries and current_size > max_bytes:
+    while (
+        entries
+        and current_size > max_bytes
+    ):
         oldest = entries.popleft()
 
         current_size -= (
@@ -1189,13 +1450,19 @@ def update_output_file(path, new_entries, max_bytes):
         encoding="utf-8",
         newline="\n"
     ) as file:
+
         for entry in entries:
-            file.write(entry + "\n")
+            file.write(
+                entry + "\n"
+            )
 
         file.flush()
         os.fsync(file.fileno())
 
-    os.replace(temporary, path)
+    os.replace(
+        temporary,
+        path
+    )
 
     return {
         "total": len(entries),
@@ -1219,7 +1486,11 @@ def run_proxy_scan(
     started = time.monotonic()
 
     output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+
+    output_dir.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     if max_ips < 1:
         raise ValueError(
@@ -1298,13 +1569,13 @@ def run_proxy_scan(
         3
     )
 
-    stage_times["tcp_scan_seconds"] = scan_metrics[
-        "tcp_scan_seconds"
-    ]
+    stage_times["tcp_scan_seconds"] = (
+        scan_metrics["tcp_scan_seconds"]
+    )
 
-    stage_times["validation_seconds"] = scan_metrics[
-        "validation_seconds"
-    ]
+    stage_times["validation_seconds"] = (
+        scan_metrics["validation_seconds"]
+    )
 
     if logger:
         logger.info(
@@ -1323,11 +1594,25 @@ def run_proxy_scan(
         scan_metrics["tcp_open_candidates"].values()
     )
 
+    tcp_open_unique = len(
+        set().union(*[
+            set(entries)
+            for entries in scan_metrics[
+                "tcp_open_candidates"
+            ].values()
+        ])
+    )
+
     valid_unique = len(
         set().union(*[
             set(entries)
             for entries in results.values()
         ])
+    )
+
+    total_protocol_matches = sum(
+        len(entries)
+        for entries in results.values()
     )
 
     summary = {
@@ -1339,7 +1624,9 @@ def run_proxy_scan(
         "unique_ports": scan_metrics["unique_ports"],
         "tcp_checks": scan_metrics["tcp_checks"],
         "tcp_open_candidates": tcp_open_total,
+        "tcp_open_unique_endpoints": tcp_open_unique,
         "validated_unique_proxies": valid_unique,
+        "total_protocol_matches": total_protocol_matches,
         "scan_elapsed_seconds": scan_elapsed,
         "max_file_size_mb": max_file_size_mb,
         "validation_targets": targets,
@@ -1348,17 +1635,21 @@ def run_proxy_scan(
             "and HTTP response validation"
         ),
         "protocols": {},
-        "total_found": 0,
+        "total_found": valid_unique,
         "unique_candidates": valid_unique,
         "tcp_candidate_details": (
             scan_metrics["tcp_open_candidates"]
         ),
-        "validation_details": scan_metrics["validation"],
+        "validation_details": (
+            scan_metrics["validation"]
+        ),
         "batches": batch_summaries
     }
 
     for protocol in PROTOCOL_PORTS:
-        output_file = output_dir / f"{protocol}.txt"
+        output_file = (
+            output_dir / f"{protocol}.txt"
+        )
 
         storage = update_output_file(
             output_file,
@@ -1366,32 +1657,43 @@ def run_proxy_scan(
             max_bytes
         )
 
-        protocol_metrics = scan_metrics["validation"][protocol]
+        protocol_metrics = (
+            scan_metrics["validation"][protocol]
+        )
 
         summary["protocols"][protocol] = {
             "tcp_open_candidates": (
                 scan_metrics["tcp_open_candidates"][protocol]
             ),
-            "validation_tested": protocol_metrics["tested"],
-            "validated": len(results[protocol]),
-            "auth_required": protocol_metrics["auth_required"],
-            "rejected": protocol_metrics["rejected"],
-            "timeouts": protocol_metrics["timeout"],
-            "errors": protocol_metrics["error"],
+            "validation_tested": (
+                protocol_metrics["tested"]
+            ),
+            "validated": len(
+                results[protocol]
+            ),
+            "auth_required": (
+                protocol_metrics["auth_required"]
+            ),
+            "rejected": (
+                protocol_metrics["rejected"]
+            ),
+            "timeouts": (
+                protocol_metrics["timeout"]
+            ),
+            "errors": (
+                protocol_metrics["error"]
+            ),
             "added": storage["added"],
             "removed_oldest": storage["removed"],
             "stored": storage["total"],
             "size_bytes": storage["size_bytes"]
         }
 
-        summary["total_found"] += len(
-            results[protocol]
-        )
-
         if logger:
             logger.info(
-                "%s | TCP candidates: %s | Validated: %s | "
-                "Added: %s | Stored: %s | Removed: %s",
+                "%s | TCP candidates: %s | "
+                "Validated: %s | Added: %s | "
+                "Stored: %s | Removed: %s",
                 protocol.upper(),
                 scan_metrics["tcp_open_candidates"][protocol],
                 len(results[protocol]),
@@ -1443,13 +1745,18 @@ def run_proxy_scan(
         )
 
         logger.info(
-            "Proxy discovery completed | IPs: %s | "
-            "TCP checks: %s | TCP candidates: %s | "
-            "Validated proxies: %s | Duration: %.3fs",
+            "Proxy discovery completed | "
+            "IPs: %s | TCP checks: %s | "
+            "TCP candidates: %s | "
+            "Unique TCP endpoints: %s | "
+            "Validated unique proxies: %s | "
+            "Protocol matches: %s | Duration: %.3fs",
             len(ips),
             scan_metrics["tcp_checks"],
             tcp_open_total,
+            tcp_open_unique,
             valid_unique,
+            total_protocol_matches,
             summary["total_elapsed_seconds"]
         )
 
