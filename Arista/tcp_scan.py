@@ -54,13 +54,16 @@ async def run_tcp_scan(
     timeout=1.5,
     max_concurrent=400,
     batch_size=500,
-    logger=None
+    logger=None,
+    cache=None
 ):
     if not ips:
         return {
             "candidates": [],
             "protocol_candidates": {},
             "total_checks": 0,
+            "actual_checks": 0,
+            "skipped_cached": 0,
             "open_endpoints": 0,
             "elapsed_seconds": 0
         }
@@ -87,6 +90,8 @@ async def run_tcp_scan(
 
     total_checks = len(ips) * len(ports)
     completed = 0
+    actual_checks = 0
+    skipped_cached = 0
     opened = 0
     started = time.monotonic()
 
@@ -113,7 +118,7 @@ async def run_tcp_scan(
             await queue.put(None)
 
     async def worker():
-        nonlocal completed, opened
+        nonlocal completed, actual_checks, skipped_cached, opened
 
         while True:
             job = await queue.get()
@@ -123,23 +128,41 @@ async def run_tcp_scan(
                     return
 
                 ip, port = job
-                is_open = await check_tcp(ip, port, timeout)
 
-                if is_open:
-                    endpoint = f"{ip}:{port}"
-                    candidates.add(endpoint)
-                    opened += 1
+                if cache and cache.is_blocked(
+                    scope="tcp",
+                    ip=ip,
+                    port=port
+                ):
+                    skipped_cached += 1
+                else:
+                    actual_checks += 1
+                    is_open = await check_tcp(ip, port, timeout)
 
-                    for protocol in port_protocols[port]:
-                        protocol_candidates[protocol].add(endpoint)
+                    if is_open:
+                        endpoint = f"{ip}:{port}"
+                        candidates.add(endpoint)
+                        opened += 1
+
+                        for protocol in port_protocols[port]:
+                            protocol_candidates[protocol].add(endpoint)
+                    elif cache:
+                        cache.mark_failed(
+                            scope="tcp",
+                            ip=ip,
+                            port=port,
+                            reason="tcp_connection_failed"
+                        )
 
                 completed += 1
 
                 if logger and completed % 5000 == 0:
                     logger.info(
-                        "TCP progress | Completed: %s/%s | Open: %s",
+                        "TCP progress | Processed: %s/%s | Actual checks: %s | Cached skips: %s | Open: %s",
                         completed,
                         total_checks,
+                        actual_checks,
+                        skipped_cached,
                         opened
                     )
 
@@ -166,14 +189,18 @@ async def run_tcp_scan(
             for protocol, values in protocol_candidates.items()
         },
         "total_checks": total_checks,
+        "actual_checks": actual_checks,
+        "skipped_cached": skipped_cached,
         "open_endpoints": len(candidates),
         "elapsed_seconds": elapsed
     }
 
     if logger:
         logger.info(
-            "TCP completed | Checks: %s | Unique open endpoints: %s | Duration: %ss",
+            "TCP completed | Planned: %s | Actual checks: %s | Cached skips: %s | Unique open endpoints: %s | Duration: %ss",
             total_checks,
+            actual_checks,
+            skipped_cached,
             len(candidates),
             elapsed
         )
