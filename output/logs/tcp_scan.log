@@ -1,52 +1,52 @@
-2026-12-10 18:30:36 | INFO | Stage 2 started: TCP discovery
-2026-12-10 18:30:36 | INFO | TCP batch started | Batch: 1/10 | IPs: 500
-2026-12-10 18:30:55 | INFO | TCP progress | Processed: 5000/195000 | Actual checks: 5399 | Cached skips: 0 | Open: 40
-2026-12-10 18:31:12 | INFO | TCP progress | Processed: 10000/195000 | Actual checks: 10360 | Cached skips: 39 | Open: 59
-2026-12-10 18:31:29 | INFO | TCP progress | Processed: 15000/195000 | Actual checks: 15282 | Cached skips: 117 | Open: 99
-2026-12-10 18:31:32 | INFO | TCP batch started | Batch: 2/10 | IPs: 500
-2026-12-10 18:31:46 | INFO | TCP progress | Processed: 20000/195000 | Actual checks: 20282 | Cached skips: 117 | Open: 120
-2026-12-10 18:32:03 | INFO | TCP progress | Processed: 25000/195000 | Actual checks: 25282 | Cached skips: 117 | Open: 164
-2026-12-10 18:32:20 | INFO | TCP progress | Processed: 30000/195000 | Actual checks: 30243 | Cached skips: 156 | Open: 198
-2026-12-10 18:32:36 | INFO | TCP progress | Processed: 35000/195000 | Actual checks: 35205 | Cached skips: 194 | Open: 283
-2026-12-10 18:32:38 | INFO | TCP batch started | Batch: 3/10 | IPs: 500
-2026-12-10 18:32:53 | INFO | TCP progress | Processed: 40000/195000 | Actual checks: 40205 | Cached skips: 194 | Open: 316
-2026-12-10 18:33:10 | INFO | TCP progress | Processed: 45000/195000 | Actual checks: 45205 | Cached skips: 194 | Open: 371
-2026-12-10 18:33:27 | INFO | TCP progress | Processed: 50000/195000 | Actual checks: 50205 | Cached skips: 194 | Open: 401
-2026-12-10 18:33:45 | INFO | TCP batch started | Batch: 4/10 | IPs: 500
-2026-12-10 18:33:45 | INFO | TCP progress | Processed: 55000/195000 | Actual checks: 55205 | Cached skips: 194 | Open: 431
-2026-12-10 18:34:02 | INFO | TCP progress | Processed: 60000/195000 | Actual checks: 60166 | Cached skips: 233 | Open: 455
-2026-12-10 18:34:20 | INFO | TCP progress | Processed: 65000/195000 | Actual checks: 65166 | Cached skips: 233 | Open: 468
-2026-12-10 18:34:37 | INFO | TCP progress | Processed: 70000/195000 | Actual checks: 70127 | Cached skips: 272 | Open: 500
-2026-12-10 18:34:52 | INFO | TCP batch started | Batch: 5/10 | IPs: 500
-2026-12-10 18:34:54 | INFO | TCP progress | Processed: 75000/195000 | Actual checks: 75127 | Cached skips: 272 | Open: 532
-2026-12-10 18:35:12 | INFO | TCP progress | Processed: 80000/195000 | Actual checks: 80088 | Cached skips: 311 | Open: 558
-2026-12-10 18:35:28 | INFO | TCP progress | Processed: 85000/195000 | Actual checks: 85088 | Cached skips: 311 | Open: 590
-2026-12-10 18:35:46 | INFO | TCP progress | Processed: 90000/195000 | Actual checks: 90088 | Cached skips: 311 | Open: 629
-2026-12-10 18:35:58 | INFO | TCP batch started | Batch: 6/10 | IPs: 500
-2026-12-10 18:36:02 | INFO | TCP progress | Processed: 95000/195000 | Actual checks: 95088 | Cached skips: 311 | Open: 657
-2026-12-10 18:36:19 | INFO | TCP progress | Processed: 100000/195000 | Actual checks: 100088 | Cached skips: 311 | Open: 684
-2026-12-10 18:36:36 | INFO | TCP progress | Processed: 105000/195000 | Actual checks: 105088 | Cached skips: 311 | Open: 709
-2026-12-10 18:36:53 | INFO | TCP progress | Processed: 110000/195000 | Actual checks: 110088 | Cached skips: 311 | Open: 731
-2026-12-10 18:37:05 | INFO | TCP batch started | Batch: 7/10 | IPs: 500
-2026-12-10 18:37:10 | INFO | TCP progress | Processed: 115000/195000 | Actual checks: 115088 | Cached skips: 311 | Open: 757
-2026-12-10 18:37:27 | INFO | TCP progress | Processed: 120000/195000 | Actual checks: 120088 | Cached skips: 311 | Open: 778
-2026-12-10 18:37:45 | INFO | TCP progress | Processed: 125000/195000 | Actual checks: 125088 | Cached skips: 311 | Open: 810
-2026-12-10 18:38:02 | INFO | TCP progress | Processed: 130000/195000 | Actual checks: 130088 | Cached skips: 311 | Open: 839
-2026-12-10 18:38:12 | INFO | TCP batch started | Batch: 8/10 | IPs: 500
-2026-12-10 18:38:20 | INFO | TCP progress | Processed: 135000/195000 | Actual checks: 135088 | Cached skips: 311 | Open: 875
-2026-12-10 18:38:36 | INFO | TCP progress | Processed: 140000/195000 | Actual checks: 140088 | Cached skips: 311 | Open: 915
-2026-12-10 18:38:53 | INFO | TCP progress | Processed: 145000/195000 | Actual checks: 145088 | Cached skips: 311 | Open: 930
-2026-12-10 18:39:11 | INFO | TCP progress | Processed: 150000/195000 | Actual checks: 150049 | Cached skips: 350 | Open: 989
-2026-12-10 18:39:19 | INFO | TCP batch started | Batch: 9/10 | IPs: 500
-2026-12-10 18:39:28 | INFO | TCP progress | Processed: 155000/195000 | Actual checks: 155049 | Cached skips: 350 | Open: 1022
-2026-12-10 18:39:46 | INFO | TCP progress | Processed: 160000/195000 | Actual checks: 160049 | Cached skips: 350 | Open: 1060
-2026-12-10 18:40:03 | INFO | TCP progress | Processed: 165000/195000 | Actual checks: 165049 | Cached skips: 350 | Open: 1084
-2026-12-10 18:40:20 | INFO | TCP progress | Processed: 170000/195000 | Actual checks: 170049 | Cached skips: 350 | Open: 1144
-2026-12-10 18:40:27 | INFO | TCP batch started | Batch: 10/10 | IPs: 500
-2026-12-10 18:40:38 | INFO | TCP progress | Processed: 175000/195000 | Actual checks: 175049 | Cached skips: 350 | Open: 1169
-2026-12-10 18:40:54 | INFO | TCP progress | Processed: 180000/195000 | Actual checks: 180049 | Cached skips: 350 | Open: 1214
-2026-12-10 18:41:11 | INFO | TCP progress | Processed: 185000/195000 | Actual checks: 185049 | Cached skips: 350 | Open: 1248
-2026-12-10 18:41:28 | INFO | TCP progress | Processed: 190000/195000 | Actual checks: 190049 | Cached skips: 350 | Open: 1277
-2026-12-10 18:41:45 | INFO | TCP progress | Processed: 195000/195000 | Actual checks: 194650 | Cached skips: 350 | Open: 1298
-2026-12-10 18:41:45 | INFO | TCP completed | Planned: 195000 | Actual checks: 194650 | Cached skips: 350 | Unique open endpoints: 1298 | Duration: 669.239s
-2026-12-10 18:41:45 | INFO | Stage 2 completed | Planned: 195000 | Actual: 194650 | Cached skips: 350 | Open endpoints: 1298
+2026-12-10 18:45:34 | INFO | Stage 2 started: TCP discovery
+2026-12-10 18:45:34 | INFO | TCP batch started | Batch: 1/10 | IPs: 500
+2026-12-10 18:45:52 | INFO | TCP progress | Processed: 5000/195000 | Actual checks: 5399 | Cached skips: 0 | Open: 39
+2026-12-10 18:46:09 | INFO | TCP progress | Processed: 10000/195000 | Actual checks: 10399 | Cached skips: 0 | Open: 53
+2026-12-10 18:46:26 | INFO | TCP progress | Processed: 15000/195000 | Actual checks: 15360 | Cached skips: 39 | Open: 78
+2026-12-10 18:46:29 | INFO | TCP batch started | Batch: 2/10 | IPs: 500
+2026-12-10 18:46:43 | INFO | TCP progress | Processed: 20000/195000 | Actual checks: 20360 | Cached skips: 39 | Open: 162
+2026-12-10 18:47:00 | INFO | TCP progress | Processed: 25000/195000 | Actual checks: 25321 | Cached skips: 78 | Open: 204
+2026-12-10 18:47:16 | INFO | TCP progress | Processed: 30000/195000 | Actual checks: 30321 | Cached skips: 78 | Open: 238
+2026-12-10 18:47:33 | INFO | TCP progress | Processed: 35000/195000 | Actual checks: 35243 | Cached skips: 156 | Open: 259
+2026-12-10 18:47:34 | INFO | TCP batch started | Batch: 3/10 | IPs: 500
+2026-12-10 18:47:49 | INFO | TCP progress | Processed: 40000/195000 | Actual checks: 40204 | Cached skips: 195 | Open: 317
+2026-12-10 18:48:05 | INFO | TCP progress | Processed: 45000/195000 | Actual checks: 45165 | Cached skips: 234 | Open: 355
+2026-12-10 18:48:23 | INFO | TCP progress | Processed: 50000/195000 | Actual checks: 50165 | Cached skips: 234 | Open: 374
+2026-12-10 18:48:40 | INFO | TCP batch started | Batch: 4/10 | IPs: 500
+2026-12-10 18:48:40 | INFO | TCP progress | Processed: 55000/195000 | Actual checks: 55089 | Cached skips: 310 | Open: 401
+2026-12-10 18:48:57 | INFO | TCP progress | Processed: 60000/195000 | Actual checks: 60089 | Cached skips: 310 | Open: 451
+2026-12-10 18:49:14 | INFO | TCP progress | Processed: 65000/195000 | Actual checks: 65089 | Cached skips: 310 | Open: 477
+2026-12-10 18:49:31 | INFO | TCP progress | Processed: 70000/195000 | Actual checks: 70050 | Cached skips: 349 | Open: 499
+2026-12-10 18:49:46 | INFO | TCP batch started | Batch: 5/10 | IPs: 500
+2026-12-10 18:49:49 | INFO | TCP progress | Processed: 75000/195000 | Actual checks: 75050 | Cached skips: 349 | Open: 520
+2026-12-10 18:50:05 | INFO | TCP progress | Processed: 80000/195000 | Actual checks: 80050 | Cached skips: 349 | Open: 546
+2026-12-10 18:50:22 | INFO | TCP progress | Processed: 85000/195000 | Actual checks: 85050 | Cached skips: 349 | Open: 580
+2026-12-10 18:50:39 | INFO | TCP progress | Processed: 90000/195000 | Actual checks: 90050 | Cached skips: 349 | Open: 600
+2026-12-10 18:50:53 | INFO | TCP batch started | Batch: 6/10 | IPs: 500
+2026-12-10 18:50:57 | INFO | TCP progress | Processed: 95000/195000 | Actual checks: 95050 | Cached skips: 349 | Open: 668
+2026-12-10 18:51:13 | INFO | TCP progress | Processed: 100000/195000 | Actual checks: 100050 | Cached skips: 349 | Open: 695
+2026-12-10 18:51:30 | INFO | TCP progress | Processed: 105000/195000 | Actual checks: 105011 | Cached skips: 388 | Open: 719
+2026-12-10 18:51:48 | INFO | TCP progress | Processed: 110000/195000 | Actual checks: 110011 | Cached skips: 388 | Open: 743
+2026-12-10 18:51:59 | INFO | TCP batch started | Batch: 7/10 | IPs: 500
+2026-12-10 18:52:04 | INFO | TCP progress | Processed: 115000/195000 | Actual checks: 115011 | Cached skips: 388 | Open: 780
+2026-12-10 18:52:22 | INFO | TCP progress | Processed: 120000/195000 | Actual checks: 120011 | Cached skips: 388 | Open: 805
+2026-12-10 18:52:39 | INFO | TCP progress | Processed: 125000/195000 | Actual checks: 125011 | Cached skips: 388 | Open: 842
+2026-12-10 18:52:56 | INFO | TCP progress | Processed: 130000/195000 | Actual checks: 130011 | Cached skips: 388 | Open: 868
+2026-12-10 18:53:06 | INFO | TCP batch started | Batch: 8/10 | IPs: 500
+2026-12-10 18:53:13 | INFO | TCP progress | Processed: 135000/195000 | Actual checks: 134972 | Cached skips: 427 | Open: 902
+2026-12-10 18:53:30 | INFO | TCP progress | Processed: 140000/195000 | Actual checks: 139933 | Cached skips: 466 | Open: 925
+2026-12-10 18:53:47 | INFO | TCP progress | Processed: 145000/195000 | Actual checks: 144894 | Cached skips: 505 | Open: 945
+2026-12-10 18:54:04 | INFO | TCP progress | Processed: 150000/195000 | Actual checks: 149894 | Cached skips: 505 | Open: 960
+2026-12-10 18:54:13 | INFO | TCP batch started | Batch: 9/10 | IPs: 500
+2026-12-10 18:54:22 | INFO | TCP progress | Processed: 155000/195000 | Actual checks: 154894 | Cached skips: 505 | Open: 993
+2026-12-10 18:54:40 | INFO | TCP progress | Processed: 160000/195000 | Actual checks: 159894 | Cached skips: 505 | Open: 1005
+2026-12-10 18:54:57 | INFO | TCP progress | Processed: 165000/195000 | Actual checks: 164894 | Cached skips: 505 | Open: 1025
+2026-12-10 18:55:14 | INFO | TCP progress | Processed: 170000/195000 | Actual checks: 169894 | Cached skips: 505 | Open: 1046
+2026-12-10 18:55:21 | INFO | TCP batch started | Batch: 10/10 | IPs: 500
+2026-12-10 18:55:31 | INFO | TCP progress | Processed: 175000/195000 | Actual checks: 174894 | Cached skips: 505 | Open: 1062
+2026-12-10 18:55:49 | INFO | TCP progress | Processed: 180000/195000 | Actual checks: 179894 | Cached skips: 505 | Open: 1085
+2026-12-10 18:56:06 | INFO | TCP progress | Processed: 185000/195000 | Actual checks: 184894 | Cached skips: 505 | Open: 1109
+2026-12-10 18:56:23 | INFO | TCP progress | Processed: 190000/195000 | Actual checks: 189894 | Cached skips: 505 | Open: 1151
+2026-12-10 18:56:40 | INFO | TCP progress | Processed: 195000/195000 | Actual checks: 194495 | Cached skips: 505 | Open: 1191
+2026-12-10 18:56:40 | INFO | TCP completed | Planned: 195000 | Actual checks: 194495 | Cached skips: 505 | Unique open endpoints: 1191 | Duration: 665.249s
+2026-12-10 18:56:40 | INFO | Stage 2 completed | Planned: 195000 | Actual: 194495 | Cached skips: 505 | Open endpoints: 1191
