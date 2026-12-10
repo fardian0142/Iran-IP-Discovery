@@ -57,10 +57,34 @@ async def run_tcp_scan(
     logger=None,
     cache=None
 ):
+    if (
+        not isinstance(max_concurrent, int)
+        or isinstance(max_concurrent, bool)
+        or max_concurrent < 1
+    ):
+        raise ValueError("max_concurrent must be a positive integer")
+
+    if (
+        not isinstance(batch_size, int)
+        or isinstance(batch_size, bool)
+        or batch_size < 1
+    ):
+        raise ValueError("batch_size must be a positive integer")
+
+    if (
+        not isinstance(timeout, (int, float))
+        or isinstance(timeout, bool)
+        or timeout <= 0
+    ):
+        raise ValueError("timeout must be a positive number")
+
     if not ips:
         return {
             "candidates": [],
-            "protocol_candidates": {},
+            "protocol_candidates": {
+                protocol: []
+                for protocol in PROTOCOL_PORTS
+            },
             "total_checks": 0,
             "actual_checks": 0,
             "skipped_cached": 0,
@@ -135,9 +159,15 @@ async def run_tcp_scan(
                     port=port
                 ):
                     skipped_cached += 1
+
                 else:
                     actual_checks += 1
-                    is_open = await check_tcp(ip, port, timeout)
+
+                    is_open = await check_tcp(
+                        ip,
+                        port,
+                        timeout
+                    )
 
                     if is_open:
                         endpoint = f"{ip}:{port}"
@@ -146,6 +176,7 @@ async def run_tcp_scan(
 
                         for protocol in port_protocols[port]:
                             protocol_candidates[protocol].add(endpoint)
+
                     elif cache:
                         cache.mark_failed(
                             scope="tcp",
@@ -176,11 +207,29 @@ async def run_tcp_scan(
 
     producer_task = asyncio.create_task(producer())
 
-    await producer_task
-    await queue.join()
-    await asyncio.gather(*workers)
+    try:
+        await producer_task
+        await queue.join()
+        await asyncio.gather(*workers)
 
-    elapsed = round(time.monotonic() - started, 3)
+    except BaseException:
+        producer_task.cancel()
+
+        for worker_task in workers:
+            worker_task.cancel()
+
+        await asyncio.gather(
+            producer_task,
+            *workers,
+            return_exceptions=True
+        )
+
+        raise
+
+    elapsed = round(
+        time.monotonic() - started,
+        3
+    )
 
     result = {
         "candidates": sorted(candidates),
