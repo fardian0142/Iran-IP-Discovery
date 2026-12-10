@@ -309,24 +309,41 @@ async def _close_writer(writer):
 
     try:
         transport = writer.transport
+    except Exception:
+        return
 
-        if transport.is_closing():
-            return
+    if transport is None:
+        return
 
-        if writer.get_extra_info("ssl_object") is not None:
-            transport.abort()
-            return
-
-        writer.close()
+    try:
+        if not transport.is_closing():
+            writer.close()
 
         await asyncio.wait_for(
             writer.wait_closed(),
             timeout=0.5
         )
 
+    except asyncio.TimeoutError:
+        try:
+            if not transport.is_closing():
+                transport.abort()
+        except Exception:
+            pass
+
+    except asyncio.CancelledError:
+        try:
+            if not transport.is_closing():
+                transport.abort()
+        except Exception:
+            pass
+
+        raise
+
     except Exception:
         try:
-            writer.transport.abort()
+            if not transport.is_closing():
+                transport.abort()
         except Exception:
             pass
 
