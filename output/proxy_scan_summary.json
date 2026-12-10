@@ -2,32 +2,32 @@
   "sampled_ips": 5000,
   "tcp": {
     "total_checks": 195000,
-    "open_endpoints": 1179,
-    "elapsed_seconds": 659.982
+    "open_endpoints": 1161,
+    "elapsed_seconds": 661.787
   },
   "tls": {
-    "total_checks": 3537,
-    "tls_open": 440,
+    "total_checks": 3483,
+    "tls_open": 383,
     "sni_hosts": [
       "www.cloudflare.com",
       "www.google.com",
       "www.wikipedia.org"
     ],
-    "elapsed_seconds": 24.614
+    "elapsed_seconds": 25.136
   },
   "protocol_check": {
-    "total_endpoints": 1179,
+    "total_endpoints": 1161,
     "total_targets": 3,
-    "total_jobs": 1198,
-    "total_checks": 3594,
+    "total_jobs": 1181,
+    "total_checks": 3543,
     "protocols": {
       "http": 0,
       "https": 0,
       "socks4": 0,
       "socks5": 0
     },
-    "elapsed_seconds": 28.468
+    "elapsed_seconds": 28.876
   },
-  "sampling_elapsed_seconds": 0.032,
-  "total_elapsed_seconds": 713.106
+  "sampling_elapsed_seconds": 0.025,
+  "total_elapsed_seconds": 715.831
 }
