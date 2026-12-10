@@ -1,13 +1,11 @@
-2026-12-10 19:11:44 | INFO | Stage 3 started: TLS discovery
-2026-12-10 19:11:45 | INFO | TLS progress | Processed: 250/3774 | Actual checks: 399 | Cached skips: 0 | TLS endpoints: 66
-2026-12-10 19:11:47 | INFO | TLS progress | Processed: 500/3774 | Actual checks: 646 | Cached skips: 3 | TLS endpoints: 104
-2026-12-10 19:11:48 | INFO | TLS progress | Processed: 750/3774 | Actual checks: 896 | Cached skips: 3 | TLS endpoints: 147
-2026-12-10 19:11:50 | INFO | TLS progress | Processed: 1000/3774 | Actual checks: 1146 | Cached skips: 3 | TLS endpoints: 183
-2026-12-10 19:11:54 | INFO | TLS progress | Processed: 1500/3774 | Actual checks: 1646 | Cached skips: 3 | TLS endpoints: 261
-2026-12-10 19:11:56 | INFO | TLS progress | Processed: 1750/3774 | Actual checks: 1893 | Cached skips: 6 | TLS endpoints: 287
-2026-12-10 19:11:58 | INFO | TLS progress | Processed: 2000/3774 | Actual checks: 2143 | Cached skips: 6 | TLS endpoints: 330
-2026-12-10 19:12:00 | INFO | TLS progress | Processed: 2250/3774 | Actual checks: 2384 | Cached skips: 15 | TLS endpoints: 359
-2026-12-10 19:12:01 | INFO | TLS progress | Processed: 2500/3774 | Actual checks: 2634 | Cached skips: 15 | TLS endpoints: 386
-2026-12-10 19:12:04 | INFO | TLS progress | Processed: 2750/3774 | Actual checks: 2846 | Cached skips: 15 | TLS endpoints: 410
-2026-12-10 19:12:12 | INFO | TLS completed | Planned: 3774 | Processed: 2961 | Actual checks: 2946 | Cached skips: 15 | TLS endpoints: 410 | Duration: 27.616s
-2026-12-10 19:12:12 | INFO | Stage 3 completed | Planned: 3774 | Actual: 2946 | Cached skips: 15 | TLS endpoints: 410
+2026-12-10 19:26:44 | INFO | Stage 3 started: TLS discovery
+2026-12-10 19:26:47 | INFO | TLS progress | Processed: 500/3594 | Actual checks: 649 | Cached skips: 0 | TLS endpoints: 85
+2026-12-10 19:26:49 | INFO | TLS progress | Processed: 750/3594 | Actual checks: 896 | Cached skips: 3 | TLS endpoints: 135
+2026-12-10 19:26:51 | INFO | TLS progress | Processed: 1000/3594 | Actual checks: 1146 | Cached skips: 3 | TLS endpoints: 170
+2026-12-10 19:26:53 | INFO | TLS progress | Processed: 1250/3594 | Actual checks: 1393 | Cached skips: 6 | TLS endpoints: 200
+2026-12-10 19:26:54 | INFO | TLS progress | Processed: 1500/3594 | Actual checks: 1640 | Cached skips: 9 | TLS endpoints: 240
+2026-12-10 19:26:57 | INFO | TLS progress | Processed: 1750/3594 | Actual checks: 1887 | Cached skips: 12 | TLS endpoints: 283
+2026-12-10 19:26:58 | INFO | TLS progress | Processed: 2000/3594 | Actual checks: 2137 | Cached skips: 12 | TLS endpoints: 323
+2026-12-10 19:27:08 | INFO | TLS progress | Processed: 2750/3594 | Actual checks: 2766 | Cached skips: 12 | TLS endpoints: 408
+2026-12-10 19:27:11 | INFO | TLS completed | Planned: 3594 | Processed: 2781 | Actual checks: 2769 | Cached skips: 12 | TLS endpoints: 408 | Duration: 27.1s
+2026-12-10 19:27:11 | INFO | Stage 3 completed | Planned: 3594 | Actual: 2769 | Cached skips: 12 | TLS endpoints: 408

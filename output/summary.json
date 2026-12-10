@@ -1,15 +1,15 @@
 {
-  "input_lines": 12670,
+  "input_lines": 12669,
   "blank_or_comment_lines": 50,
-  "parsed_source_entries": 12620,
+  "parsed_source_entries": 12619,
   "single_ipv4_entries": 0,
   "ipv4_range_entries": 3,
   "ipv4_range_generated_cidrs": 6,
-  "valid_unique_source_cidrs": 9793,
+  "valid_unique_source_cidrs": 9792,
   "duplicate_cidrs_removed": 2830,
   "invalid_entries": 0,
   "normalized_cidrs": 1813,
-  "cidrs_aggregated": 7980,
+  "cidrs_aggregated": 7979,
   "batch_count": 1,
   "batch_size": 5000,
   "source_prefix_distribution": {
@@ -19,13 +19,13 @@
     "15": 14,
     "16": 61,
     "17": 109,
-    "18": 181,
+    "18": 182,
     "19": 204,
-    "20": 1181,
+    "20": 1180,
     "21": 503,
     "22": 1270,
-    "23": 893,
-    "24": 5369
+    "23": 894,
+    "24": 5367
   },
   "normalized_prefix_distribution": {
     "12": 2,
@@ -34,76 +34,76 @@
     "15": 8,
     "16": 25,
     "17": 31,
-    "18": 44,
-    "19": 93,
+    "18": 45,
+    "19": 92,
     "20": 124,
     "21": 137,
     "22": 617,
     "23": 199,
     "24": 527
   },
-  "listed_address_count_including_overlaps": 27235072,
-  "unique_covered_ipv4_address_count": 11036928,
-  "overlap_or_containment_reduction": 16198144,
+  "listed_address_count_including_overlaps": 27247360,
+  "unique_covered_ipv4_address_count": 11045120,
+  "overlap_or_containment_reduction": 16202240,
   "stage_times": {
     "source_backup_seconds": 0.0,
-    "parsing_seconds": 0.099,
-    "normalization_seconds": 0.085,
-    "batch_generation_seconds": 0.004,
-    "output_generation_seconds": 0.001
+    "parsing_seconds": 0.151,
+    "normalization_seconds": 0.107,
+    "batch_generation_seconds": 0.005,
+    "output_generation_seconds": 0.002
   },
-  "processing_elapsed_seconds": 0.19,
+  "processing_elapsed_seconds": 0.266,
   "proxy_scan": {
     "sampled_ips": 5000,
     "tcp": {
       "total_checks": 195000,
-      "actual_checks": 194459,
-      "skipped_cached": 541,
-      "open_endpoints": 1258,
-      "elapsed_seconds": 668.077
+      "actual_checks": 194576,
+      "skipped_cached": 424,
+      "open_endpoints": 1198,
+      "elapsed_seconds": 667.922
     },
     "tls": {
-      "total_checks": 2946,
-      "planned_checks": 3774,
-      "actual_checks": 2946,
-      "skipped_cached": 15,
-      "tls_open": 410,
+      "total_checks": 2769,
+      "planned_checks": 3594,
+      "actual_checks": 2769,
+      "skipped_cached": 12,
+      "tls_open": 408,
       "sni_hosts": [
         "www.cloudflare.com",
         "www.google.com",
         "www.wikipedia.org"
       ],
-      "elapsed_seconds": 27.616
+      "elapsed_seconds": 27.1
     },
     "protocol_check": {
-      "total_endpoints": 1258,
+      "total_endpoints": 1198,
       "total_targets": 3,
-      "total_jobs": 1286,
-      "total_checks": 3837,
-      "actual_checks": 3837,
-      "skipped_cached": 7,
+      "total_jobs": 1217,
+      "total_checks": 3626,
+      "actual_checks": 3626,
+      "skipped_cached": 8,
       "protocols": {
-        "http": 0,
+        "http": 2,
         "https": 0,
         "socks4": 0,
         "socks5": 0
       },
-      "elapsed_seconds": 32.989
+      "elapsed_seconds": 34.459
     },
     "cache": {
       "enabled": true,
       "stats": {
-        "entries": 200016,
-        "tcp": 193201,
-        "tls": 4308,
-        "protocol": 2507,
+        "entries": 200446,
+        "tcp": 193378,
+        "tls": 4582,
+        "protocol": 2486,
         "ttl_days": 60,
         "max_entries": 200000,
         "path": "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output/cache/proxy_scan_cache.sqlite"
       }
     },
-    "sampling_elapsed_seconds": 0.035,
-    "total_elapsed_seconds": 728.894
+    "sampling_elapsed_seconds": 0.045,
+    "total_elapsed_seconds": 729.583
   },
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
@@ -113,7 +113,7 @@
   "successful_sources": [
     {
       "url": "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
-      "downloaded_bytes": 135936
+      "downloaded_bytes": 135924
     },
     {
       "url": "https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt",
@@ -130,5 +130,5 @@
     "successful": 3,
     "failed": 0
   },
-  "elapsed_seconds": 731.856
+  "elapsed_seconds": 732.379
 }
