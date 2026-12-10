@@ -1,4 +1,3 @@
-
 import asyncio
 import json
 import logging
@@ -139,7 +138,7 @@ async def run_pipeline(
     )
 
     protocol_result = await run_protocol_check(
-        tcp_candidates=tcp_result["candidates"],
+        tcp_candidates=tcp_result["protocol_candidates"],
         validation_targets=validation_targets,
         timeout=max(timeout, 2.5),
         max_concurrent=max(1, min(max_concurrent, 150)),
