@@ -1,6 +1,8 @@
+
 import ipaddress
 import json
 import os
+import re
 import shutil
 import time
 from collections import Counter
@@ -11,7 +13,7 @@ class ProcessingError(Exception):
     pass
 
 
-def parse_network(
+def parse_networks(
     raw_line,
     line_number,
     allow_single_ipv4,
@@ -20,25 +22,46 @@ def parse_network(
     value = raw_line.split("#", 1)[0].strip()
 
     if not value:
-        return None
+        return []
 
     try:
-        if "/" not in value:
-            if not allow_single_ipv4:
-                raise ValueError(
-                    "Single IP entries are disabled"
+        if "-" in value and "/" not in value:
+            parts = value.split("-")
+
+            if len(parts) != 2:
+                raise ValueError("Invalid IPv4 range format")
+
+            start_address = ipaddress.ip_address(parts[0].strip())
+            end_address = ipaddress.ip_address(parts[1].strip())
+
+            if (
+                start_address.version != 4
+                or end_address.version != 4
+            ):
+                raise ValueError("Only IPv4 ranges are supported")
+
+            if int(start_address) > int(end_address):
+                raise ValueError("IPv4 range start exceeds its end")
+
+            networks = list(
+                ipaddress.summarize_address_range(
+                    start_address,
+                    end_address
                 )
+            )
+
+        elif "/" not in value:
+            if not allow_single_ipv4:
+                raise ValueError("Single IP entries are disabled")
 
             address = ipaddress.ip_address(value)
 
             if address.version != 4:
-                raise ValueError(
-                    "Only IPv4 is supported"
-                )
+                raise ValueError("Only IPv4 is supported")
 
-            network = ipaddress.ip_network(
-                f"{address}/32"
-            )
+            networks = [
+                ipaddress.ip_network(f"{address}/32")
+            ]
 
         else:
             network = ipaddress.ip_network(
@@ -47,21 +70,47 @@ def parse_network(
             )
 
             if network.version != 4:
+                raise ValueError("Only IPv4 networks are supported")
+
+            networks = [network]
+
+        for network in networks:
+            if network.prefixlen > max_prefix_length:
                 raise ValueError(
-                    "Only IPv4 networks are supported"
+                    f"Prefix /{network.prefixlen} exceeds maximum "
+                    f"/{max_prefix_length}"
                 )
 
-        if network.prefixlen > max_prefix_length:
-            raise ValueError(
-                f"Prefix /{network.prefixlen} exceeds maximum /{max_prefix_length}"
-            )
-
-        return network
+        return networks
 
     except ValueError as exc:
         raise ProcessingError(
             f"Line {line_number}: {exc}; value={value!r}"
         ) from exc
+
+
+def parse_network(
+    raw_line,
+    line_number,
+    allow_single_ipv4,
+    max_prefix_length
+):
+    networks = parse_networks(
+        raw_line,
+        line_number,
+        allow_single_ipv4,
+        max_prefix_length
+    )
+
+    if not networks:
+        return None
+
+    if len(networks) != 1:
+        raise ProcessingError(
+            f"Line {line_number}: IPv4 range expands into multiple CIDRs"
+        )
+
+    return networks[0]
 
 
 def atomic_write_lines(path, lines):
@@ -75,24 +124,26 @@ def atomic_write_lines(path, lines):
         path.suffix + ".tmp"
     )
 
-    with open(
-        temporary,
-        "w",
-        encoding="utf-8",
-        newline="\n"
-    ) as file:
-        for line in lines:
-            file.write(
-                f"{line}\n"
-            )
+    try:
+        with open(
+            temporary,
+            "w",
+            encoding="utf-8",
+            newline="\n"
+        ) as file:
+            for line in lines:
+                file.write(f"{line}\n")
 
-        file.flush()
-        os.fsync(file.fileno())
+            file.flush()
+            os.fsync(file.fileno())
 
-    os.replace(
-        temporary,
-        path
-    )
+        os.replace(
+            temporary,
+            path
+        )
+
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def atomic_write_json(path, data):
@@ -106,26 +157,30 @@ def atomic_write_json(path, data):
         path.suffix + ".tmp"
     )
 
-    with open(
-        temporary,
-        "w",
-        encoding="utf-8"
-    ) as file:
-        json.dump(
-            data,
-            file,
-            ensure_ascii=False,
-            indent=2
+    try:
+        with open(
+            temporary,
+            "w",
+            encoding="utf-8"
+        ) as file:
+            json.dump(
+                data,
+                file,
+                ensure_ascii=False,
+                indent=2
+            )
+
+            file.write("\n")
+            file.flush()
+            os.fsync(file.fileno())
+
+        os.replace(
+            temporary,
+            path
         )
 
-        file.write("\n")
-        file.flush()
-        os.fsync(file.fileno())
-
-    os.replace(
-        temporary,
-        path
-    )
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def save_source(source_file, output_dir):
@@ -136,23 +191,22 @@ def save_source(source_file, output_dir):
         exist_ok=True
     )
 
-    destination = (
-        source_dir / "source_cidrs.txt"
-    )
+    destination = source_dir / "source_cidrs.txt"
+    temporary = destination.with_suffix(".txt.tmp")
 
-    temporary = destination.with_suffix(
-        ".txt.tmp"
-    )
+    try:
+        shutil.copyfile(
+            source_file,
+            temporary
+        )
 
-    shutil.copyfile(
-        source_file,
-        temporary
-    )
+        os.replace(
+            temporary,
+            destination
+        )
 
-    os.replace(
-        temporary,
-        destination
-    )
+    finally:
+        temporary.unlink(missing_ok=True)
 
     return destination
 
@@ -175,10 +229,7 @@ def create_batches(networks, batch_dir, batch_size):
     ):
         batch_count += 1
 
-        filename = (
-            f"batch_{batch_count:05d}.txt"
-        )
-
+        filename = f"batch_{batch_count:05d}.txt"
         active_files.add(filename)
 
         chunk = networks[
@@ -193,9 +244,7 @@ def create_batches(networks, batch_dir, batch_size):
             )
         )
 
-    for old_file in batch_dir.glob(
-        "batch_*.txt"
-    ):
+    for old_file in batch_dir.glob("batch_*.txt"):
         if old_file.name not in active_files:
             old_file.unlink()
 
@@ -213,14 +262,32 @@ def process_cidrs(
 ):
     started = time.monotonic()
 
-    if batch_size < 1:
+    if (
+        not isinstance(batch_size, int)
+        or isinstance(batch_size, bool)
+        or batch_size < 1
+    ):
         raise ValueError(
-            "batch_size must be greater than zero"
+            "batch_size must be a positive integer"
         )
 
-    if not 0 <= max_prefix_length <= 32:
+    if (
+        not isinstance(max_prefix_length, int)
+        or isinstance(max_prefix_length, bool)
+        or not 0 <= max_prefix_length <= 32
+    ):
         raise ValueError(
             "max_prefix_length must be between 0 and 32"
+        )
+
+    if not isinstance(allow_single_ipv4, bool):
+        raise ValueError(
+            "allow_single_ipv4 must be a boolean"
+        )
+
+    if not isinstance(keep_batch_files, bool):
+        raise ValueError(
+            "keep_batch_files must be a boolean"
         )
 
     source_file = Path(source_file)
@@ -237,6 +304,11 @@ def process_cidrs(
     if not source_file.is_file():
         raise ProcessingError(
             f"Source file does not exist: {source_file}"
+        )
+
+    if source_file.stat().st_size == 0:
+        raise ProcessingError(
+            "Source file is empty"
         )
 
     stage_times = {}
@@ -269,6 +341,10 @@ def process_cidrs(
     input_lines = 0
     blank_lines = 0
     duplicate_count = 0
+    parsed_network_count = 0
+    single_ip_count = 0
+    range_entry_count = 0
+    range_network_count = 0
 
     with open(
         source_file,
@@ -283,15 +359,17 @@ def process_cidrs(
         ):
             input_lines += 1
 
-            if not raw_line.split(
+            value = raw_line.split(
                 "#",
                 1
-            )[0].strip():
+            )[0].strip()
+
+            if not value:
                 blank_lines += 1
                 continue
 
             try:
-                network = parse_network(
+                parsed_networks = parse_networks(
                     raw_line,
                     line_number,
                     allow_single_ipv4,
@@ -299,23 +377,35 @@ def process_cidrs(
                 )
 
             except ProcessingError as exc:
-                invalid.append(
-                    str(exc)
-                )
+                invalid.append(str(exc))
                 continue
 
-            canonical = str(network)
-
-            if canonical in seen:
-                duplicate_count += 1
+            if not parsed_networks:
+                blank_lines += 1
                 continue
 
-            seen.add(canonical)
-            networks.append(network)
+            parsed_network_count += 1
 
-            prefix_counts[
-                str(network.prefixlen)
-            ] += 1
+            if "-" in value and "/" not in value:
+                range_entry_count += 1
+                range_network_count += len(parsed_networks)
+
+            elif "/" not in value:
+                single_ip_count += 1
+
+            for network in parsed_networks:
+                canonical = str(network)
+
+                if canonical in seen:
+                    duplicate_count += 1
+                    continue
+
+                seen.add(canonical)
+                networks.append(network)
+
+                prefix_counts[
+                    str(network.prefixlen)
+                ] += 1
 
             if logger and input_lines % 10000 == 0:
                 logger.info(
@@ -344,10 +434,13 @@ def process_cidrs(
     if logger:
         logger.info(
             "Stage 2: Parsing completed | "
-            "Valid: %s | Invalid: %s | Duplicates: %s",
+            "Valid CIDRs: %s | Invalid: %s | Duplicates: %s | "
+            "Single IPs: %s | Ranges: %s",
             len(networks),
             len(invalid),
-            duplicate_count
+            duplicate_count,
+            single_ip_count,
+            range_entry_count
         )
 
     stage_started = time.monotonic()
@@ -436,6 +529,10 @@ def process_cidrs(
     summary = {
         "input_lines": input_lines,
         "blank_or_comment_lines": blank_lines,
+        "parsed_source_entries": parsed_network_count,
+        "single_ipv4_entries": single_ip_count,
+        "ipv4_range_entries": range_entry_count,
+        "ipv4_range_generated_cidrs": range_network_count,
         "valid_unique_source_cidrs": len(networks),
         "duplicate_cidrs_removed": duplicate_count,
         "invalid_entries": len(invalid),
@@ -457,12 +554,8 @@ def process_cidrs(
                 key=lambda item: int(item[0])
             )
         ),
-        "listed_address_count_including_overlaps": (
-            listed_addresses
-        ),
-        "unique_covered_ipv4_address_count": (
-            unique_addresses
-        ),
+        "listed_address_count_including_overlaps": listed_addresses,
+        "unique_covered_ipv4_address_count": unique_addresses,
         "overlap_or_containment_reduction": (
             listed_addresses - unique_addresses
         ),
