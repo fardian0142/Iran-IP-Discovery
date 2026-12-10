@@ -1,8 +1,8 @@
 {
-  "total_endpoints": 1158,
+  "total_endpoints": 1361,
   "total_targets": 3,
-  "total_jobs": 1171,
-  "total_checks": 3513,
+  "total_jobs": 1393,
+  "total_checks": 4179,
   "protocols": {
     "http": 0,
     "https": 0,
@@ -12,85 +12,86 @@
   "failures": {
     "http": {
       "stages": {
-        "connect_tunnel": 1764,
-        "target_tls": 24,
-        "tcp_connect": 15
+        "tcp_connect": 108,
+        "connect_tunnel": 1977,
+        "target_tls": 27
       },
       "reasons": {
-        "CONNECT status 405": 228,
-        "CONNECT status 404": 152,
-        "CONNECT status 400": 661,
-        "Incomplete HTTP response": 203,
-        "CONNECT status 502": 18,
-        "CONNECT status 302": 6,
-        "CONNECT status 301": 36,
-        "CONNECT status 303": 3,
-        "CONNECT status 307": 3,
-        "CONNECT status 503": 55,
-        "ConnectionResetError": 106,
-        "SSLError": 21,
-        "CONNECT status 403": 8,
-        "CONNECT status 501": 36,
-        "CONNECT status 308": 63,
-        "CONNECT status 407": 15,
-        "TCP connection timeout": 15,
-        "HTTP header read timeout": 150,
-        "CONNECT status 599": 3,
-        "CONNECT status 500": 9,
-        "CONNECT status 401": 6,
-        "Connection closed during TLS handshake": 3,
-        "Invalid HTTP status line": 3
+        "ConnectionRefusedError": 87,
+        "CONNECT status 405": 259,
+        "CONNECT status 404": 123,
+        "CONNECT status 400": 780,
+        "CONNECT status 308": 60,
+        "SSLError": 27,
+        "ConnectionResetError": 101,
+        "CONNECT status 501": 53,
+        "CONNECT status 500": 12,
+        "Incomplete HTTP response": 219,
+        "CONNECT status 301": 21,
+        "CONNECT status 302": 24,
+        "CONNECT status 403": 14,
+        "CONNECT status 503": 50,
+        "CONNECT status 407": 3,
+        "TCP connection timeout": 21,
+        "HTTP header read timeout": 249,
+        "CONNECT status 307": 9
       }
     },
     "https": {
       "stages": {
-        "connect_tunnel": 1084,
-        "proxy_tls_handshake": 482,
-        "target_tls": 33,
-        "tcp_connect": 21
+        "proxy_tls_handshake": 518,
+        "connect_tunnel": 1181,
+        "target_tls": 56,
+        "tcp_connect": 60
       },
       "reasons": {
-        "CONNECT status 400": 484,
-        "SSLError": 316,
-        "CONNECT status 404": 326,
-        "Incomplete HTTP response": 55,
-        "CONNECT status 502": 3,
-        "CONNECT status 302": 6,
-        "CONNECT status 500": 6,
-        "CONNECT status 403": 21,
-        "CONNECT status 405": 110,
-        "ConnectionResetError": 98,
-        "CONNECT status 503": 12,
-        "CONNECT status 303": 3,
-        "HTTP header read timeout": 8,
-        "ConnectionAbortedError": 106,
-        "CONNECT status 501": 18,
-        "TCP connection timeout": 21,
-        "CONNECT status 301": 12,
-        "CONNECT status 599": 3,
-        "Connection closed during TLS handshake": 3,
+        "SSLError": 352,
+        "CONNECT status 400": 531,
+        "CONNECT status 404": 350,
+        "CONNECT status 501": 39,
+        "CONNECT status 405": 145,
+        "ConnectionResetError": 138,
+        "ConnectionRefusedError": 24,
+        "Incomplete HTTP response": 42,
+        "CONNECT status 403": 24,
+        "ConnectionAbortedError": 87,
+        "Connection closed during TLS handshake": 5,
         "CONNECT status 401": 6,
-        "CONNECT status 406": 3
+        "HTTP header read timeout": 6,
+        "TCP connection timeout": 36,
+        "CONNECT status 301": 8,
+        "CONNECT status 303": 3,
+        "CONNECT status 302": 6,
+        "CONNECT status 503": 3,
+        "CONNECT status 500": 10
       }
     },
     "socks4": {
       "stages": {
-        "proxy_handshake": 42
+        "tcp_connect": 28,
+        "proxy_handshake": 86
       },
       "reasons": {
-        "IncompleteReadError": 9,
-        "ConnectionResetError": 3,
-        "Operation timeout": 30
+        "ConnectionRefusedError": 6,
+        "IncompleteReadError": 21,
+        "ConnectionResetError": 1,
+        "Operation timeout": 62,
+        "TCP connection timeout": 22,
+        "SOCKS4 reply 91": 2
       }
     },
     "socks5": {
       "stages": {
-        "proxy_handshake": 48
+        "tcp_connect": 39,
+        "proxy_handshake": 99
       },
       "reasons": {
-        "IncompleteReadError": 11,
-        "ConnectionResetError": 1,
-        "Operation timeout": 36
+        "ConnectionRefusedError": 18,
+        "IncompleteReadError": 9,
+        "Operation timeout": 85,
+        "SOCKS5 no-auth method rejected": 3,
+        "TCP connection timeout": 21,
+        "ConnectionResetError": 2
       }
     }
   },
@@ -117,5 +118,5 @@
       "path": "/"
     }
   ],
-  "elapsed_seconds": 29.672
+  "elapsed_seconds": 32.948
 }
