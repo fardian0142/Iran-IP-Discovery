@@ -11,6 +11,17 @@ from tls_scan import run_tls_scan, save_tls_results
 from protocol_check import run_protocol_check, save_protocol_results
 
 
+def clean_logs(output_dir):
+    log_dir = Path(output_dir) / "logs"
+
+    if log_dir.exists():
+        for log_file in log_dir.glob("*.log"):
+            if log_file.is_file():
+                log_file.unlink()
+
+    log_dir.mkdir(parents=True, exist_ok=True)
+
+
 def create_stage_logger(name, output_dir):
     log_dir = Path(output_dir) / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -54,6 +65,7 @@ async def run_pipeline(
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+
     clean_logs(output_dir)
 
     sampler_logger = create_stage_logger("sampler", output_dir)
@@ -170,6 +182,7 @@ async def run_pipeline(
         "protocol_check": {
             "total_endpoints": protocol_result["total_endpoints"],
             "total_targets": protocol_result["total_targets"],
+            "total_jobs": protocol_result["total_jobs"],
             "total_checks": protocol_result["total_checks"],
             "protocols": protocol_counts,
             "elapsed_seconds": protocol_result["elapsed_seconds"]
