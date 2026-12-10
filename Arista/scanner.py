@@ -1,4 +1,5 @@
 import asyncio
+import contextvars
 import ipaddress
 import json
 import os
@@ -43,6 +44,21 @@ DEFAULT_VALIDATION_TARGETS = [
 MAX_WORKERS = 2000
 MAX_HTTP_HEADER_BYTES = 16384
 MAX_STATUS_LINE_BYTES = 4096
+
+DIAG_CONTEXT = contextvars.ContextVar(
+    "diag_context",
+    default="unknown"
+)
+
+DIAG_STAGE = contextvars.ContextVar(
+    "diag_stage",
+    default="idle"
+)
+
+DIAG_LOGGER = contextvars.ContextVar(
+    "diag_logger",
+    default=None
+)
 
 
 def normalize_validation_targets(targets):
@@ -309,41 +325,33 @@ async def _close_writer(writer):
 
     try:
         transport = writer.transport
-    except Exception:
-        return
 
-    if transport is None:
-        return
+        if transport.is_closing():
+            return
 
-    try:
-        if not transport.is_closing():
-            writer.close()
+        if writer.get_extra_info("ssl_object") is not None:
+            transport.abort()
+            return
+
+        writer.close()
 
         await asyncio.wait_for(
             writer.wait_closed(),
             timeout=0.5
         )
 
-    except asyncio.TimeoutError:
-        try:
-            if not transport.is_closing():
-                transport.abort()
-        except Exception:
-            pass
-
-    except asyncio.CancelledError:
-        try:
-            if not transport.is_closing():
-                transport.abort()
-        except Exception:
-            pass
-
-        raise
-
     except Exception:
+        logger = DIAG_LOGGER.get()
+
+        if logger:
+            logger.exception(
+                "Writer close failed | Endpoint: %s | Stage: %s",
+                DIAG_CONTEXT.get(),
+                DIAG_STAGE.get()
+            )
+
         try:
-            if not transport.is_closing():
-                transport.abort()
+            writer.transport.abort()
         except Exception:
             pass
 
@@ -475,50 +483,78 @@ async def _establish_tls_tunnel(
     target,
     timeout
 ):
-    context = ssl.create_default_context()
+    logger = DIAG_LOGGER.get()
+    context = DIAG_CONTEXT.get()
 
-    tls_task = asyncio.create_task(
-        writer.start_tls(
-            context,
+    stage_token = DIAG_STAGE.set("tls_handshake")
+
+    try:
+        context_ssl = ssl.create_default_context()
+
+        await writer.start_tls(
+            context_ssl,
             server_hostname=target["host"],
             ssl_handshake_timeout=timeout
         )
-    )
 
-    try:
-        await asyncio.shield(tls_task)
+        DIAG_STAGE.set("tls_request")
+
+        request = (
+            f"GET {target['path']} HTTP/1.1\r\n"
+            f"Host: {target['host']}\r\n"
+            "Connection: close\r\n"
+            "User-Agent: Arista-Discovery/2.1\r\n"
+            "Accept: */*\r\n"
+            "\r\n"
+        )
+
+        writer.write(
+            request.encode("ascii")
+        )
+
+        await writer.drain()
+
+        DIAG_STAGE.set("http_response")
+
+        status = await _read_status_and_headers(
+            reader
+        )
+
+        if status is None:
+            if logger:
+                logger.warning(
+                    "TLS validation failed | Endpoint: %s | "
+                    "Stage: %s | Reason: Invalid HTTP response",
+                    context,
+                    DIAG_STAGE.get()
+                )
+
+            return False
+
+        return 200 <= status < 400
 
     except asyncio.CancelledError:
-        try:
-            await tls_task
-        except Exception:
-            pass
+        if logger:
+            logger.warning(
+                "TLS validation cancelled | Endpoint: %s | Stage: %s",
+                context,
+                DIAG_STAGE.get()
+            )
 
         raise
 
-    request = (
-        f"GET {target['path']} HTTP/1.1\r\n"
-        f"Host: {target['host']}\r\n"
-        "Connection: keep-alive\r\n"
-        "User-Agent: Arista-Discovery/2.1\r\n"
-        "Accept: */*\r\n"
-        "\r\n"
-    )
+    except Exception:
+        if logger:
+            logger.exception(
+                "TLS validation exception | Endpoint: %s | Stage: %s",
+                context,
+                DIAG_STAGE.get()
+            )
 
-    writer.write(
-        request.encode("ascii")
-    )
+        raise
 
-    await writer.drain()
-
-    status = await _read_status_and_headers(
-        reader
-    )
-
-    if status is None:
-        return False
-
-    return 200 <= status < 400
+    finally:
+        DIAG_STAGE.reset(stage_token)
 
 
 async def _probe_http(
@@ -1341,13 +1377,21 @@ async def _run_validation(
 
                 protocol, ip, port, entry = job
 
-                status = await validate_proxy(
-                    ip,
-                    port,
-                    protocol,
-                    timeout,
-                    validation_targets
+                context_token = DIAG_CONTEXT.set(
+                    f"{protocol.upper()} {ip}:{port}"
                 )
+
+                try:
+                    status = await validate_proxy(
+                        ip,
+                        port,
+                        protocol,
+                        timeout,
+                        validation_targets
+                    )
+
+                finally:
+                    DIAG_CONTEXT.reset(context_token)
 
                 metrics[protocol]["tested"] += 1
                 metrics[protocol][status] += 1
@@ -1472,6 +1516,33 @@ async def scan_proxies(
     ports = sorted(
         port_protocols
     )
+
+    DIAG_LOGGER.set(logger)
+
+    if logger:
+        loop = asyncio.get_running_loop()
+
+        def diagnostic_exception_handler(loop, context):
+            exception = context.get("exception")
+
+            logger.error(
+                "ASYNCIO CALLBACK ERROR | Endpoint: %s | "
+                "Stage: %s | Message: %s | Protocol: %r | Transport: %r",
+                DIAG_CONTEXT.get(),
+                DIAG_STAGE.get(),
+                context.get("message", "Unknown asyncio error"),
+                context.get("protocol"),
+                context.get("transport"),
+                exc_info=(
+                    type(exception),
+                    exception,
+                    exception.__traceback__
+                ) if exception else None
+            )
+
+        loop.set_exception_handler(
+            diagnostic_exception_handler
+        )
 
     if logger:
         logger.info(
