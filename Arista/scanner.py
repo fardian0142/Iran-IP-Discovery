@@ -8,6 +8,7 @@ from pathlib import Path
 from sampler import sample_ips
 from tcp_scan import run_tcp_scan, save_tcp_results
 from tls_scan import run_tls_scan, save_tls_results
+from protocol_check import run_protocol_check, save_protocol_results
 
 
 def create_stage_logger(name, output_dir):
@@ -57,7 +58,7 @@ async def run_pipeline(
     sampler_logger = create_stage_logger("sampler", output_dir)
     tcp_logger = create_stage_logger("tcp_scan", output_dir)
     tls_logger = create_stage_logger("tls_scan", output_dir)
-
+    protocol_logger = create_stage_logger("protocol_check", output_dir)
     pipeline_logger = create_stage_logger("pipeline", output_dir)
 
     pipeline_logger.info("Pipeline started")
@@ -120,7 +121,37 @@ async def run_pipeline(
         tls_result["tls_open"]
     )
 
-    elapsed = round(time.monotonic() - started, 3)
+    protocol_logger.info(
+        "Stage 4 started: Proxy protocol validation"
+    )
+
+    protocol_result = await run_protocol_check(
+        tcp_candidates=tcp_result["candidates"],
+        validation_targets=validation_targets,
+        timeout=max(timeout, 2.5),
+        max_concurrent=max(1, min(max_concurrent, 150)),
+        logger=protocol_logger
+    )
+
+    save_protocol_results(
+        protocol_result,
+        output_dir
+    )
+
+    protocol_counts = protocol_result["protocols"]
+
+    protocol_logger.info(
+        "Stage 4 completed | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s",
+        protocol_counts["http"],
+        protocol_counts["https"],
+        protocol_counts["socks4"],
+        protocol_counts["socks5"]
+    )
+
+    elapsed = round(
+        time.monotonic() - started,
+        3
+    )
 
     summary = {
         "sampled_ips": len(ips),
@@ -134,6 +165,13 @@ async def run_pipeline(
             "tls_open": tls_result["tls_open"],
             "sni_hosts": tls_result["sni_hosts"],
             "elapsed_seconds": tls_result["elapsed_seconds"]
+        },
+        "protocol_check": {
+            "total_endpoints": protocol_result["total_endpoints"],
+            "total_targets": protocol_result["total_targets"],
+            "total_checks": protocol_result["total_checks"],
+            "protocols": protocol_counts,
+            "elapsed_seconds": protocol_result["elapsed_seconds"]
         },
         "sampling_elapsed_seconds": sampling_elapsed,
         "total_elapsed_seconds": elapsed
@@ -154,10 +192,14 @@ async def run_pipeline(
     temporary.replace(summary_path)
 
     pipeline_logger.info(
-        "Pipeline completed | Sampled: %s | TCP open: %s | TLS open: %s | Duration: %ss",
+        "Pipeline completed | Sampled: %s | TCP open: %s | TLS open: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
         len(ips),
         tcp_result["open_endpoints"],
         tls_result["tls_open"],
+        protocol_counts["http"],
+        protocol_counts["https"],
+        protocol_counts["socks4"],
+        protocol_counts["socks5"],
         elapsed
     )
 
