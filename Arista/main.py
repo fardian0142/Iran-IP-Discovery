@@ -1,5 +1,7 @@
+
 import argparse
 import json
+import logging
 import sys
 import time
 from pathlib import Path
@@ -10,59 +12,100 @@ from report import configure_logging
 
 
 BASE_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = BASE_DIR.parent
+DEFAULT_CONFIG = BASE_DIR / "config.json"
+OUTPUT_DIR = PROJECT_DIR / "output"
 
 
 def load_config(path):
-    with open(
-        path,
-        "r",
-        encoding="utf-8"
-    ) as file:
+    with open(path, "r", encoding="utf-8") as file:
         config = json.load(file)
 
     if not isinstance(config, dict):
-        raise ValueError(
-            "Configuration must be a JSON object"
-        )
+        raise ValueError("Configuration must be a JSON object")
 
-    for key in ("source_url", "batch_size"):
+    required_keys = ("source_url", "batch_size")
+
+    for key in required_keys:
         if key not in config:
-            raise ValueError(
-                f"Missing config key: {key}"
-            )
+            raise ValueError(f"Missing config key: {key}")
 
     if (
         not isinstance(config["source_url"], str)
         or not config["source_url"].strip()
     ):
-        raise ValueError(
-            "source_url must be a non-empty string"
-        )
+        raise ValueError("source_url must be a non-empty string")
+
+    integer_settings = {
+        "batch_size": (1, None),
+        "max_prefix_length": (0, 32),
+        "request_timeout_seconds": (1, 300),
+        "download_retries": (0, 20),
+        "retry_backoff_seconds": (0, 60),
+        "proxy_scan_max_ips": (1, 10_000_000),
+        "proxy_scan_max_concurrent": (1, 2000),
+        "proxy_scan_batch_size": (1, 100_000),
+        "proxy_scan_max_file_size_mb": (1, 1024)
+    }
+
+    defaults = {
+        "max_prefix_length": 32,
+        "request_timeout_seconds": 30,
+        "download_retries": 4,
+        "retry_backoff_seconds": 2,
+        "proxy_scan_max_ips": 10000,
+        "proxy_scan_max_concurrent": 400,
+        "proxy_scan_batch_size": 500,
+        "proxy_scan_max_file_size_mb": 5
+    }
+
+    for key, default in defaults.items():
+        config.setdefault(key, default)
+
+    for key, (minimum, maximum) in integer_settings.items():
+        value = config.get(key)
+
+        if (
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or value < minimum
+            or (maximum is not None and value > maximum)
+        ):
+            if maximum is None:
+                expected = f"at least {minimum}"
+            else:
+                expected = f"between {minimum} and {maximum}"
+
+            raise ValueError(f"{key} must be an integer {expected}")
+
+    timeout = config.get("proxy_scan_timeout_seconds", 1.5)
 
     if (
-        not isinstance(config["batch_size"], int)
-        or isinstance(config["batch_size"], bool)
-        or config["batch_size"] < 1
+        not isinstance(timeout, (int, float))
+        or isinstance(timeout, bool)
+        or not 0.1 <= timeout <= 60
     ):
         raise ValueError(
-            "batch_size must be a positive integer"
+            "proxy_scan_timeout_seconds must be between 0.1 and 60"
         )
 
-    max_prefix_length = config.get(
-        "max_prefix_length",
-        32
+    config["proxy_scan_timeout_seconds"] = float(timeout)
+
+    boolean_settings = (
+        "allow_single_ipv4",
+        "keep_batch_files",
+        "proxy_scan_enabled"
     )
 
-    if (
-        not isinstance(max_prefix_length, int)
-        or isinstance(max_prefix_length, bool)
-        or not 0 <= max_prefix_length <= 32
-    ):
-        raise ValueError(
-            "max_prefix_length must be between 0 and 32"
-        )
+    for key in boolean_settings:
+        if key in config and not isinstance(config[key], bool):
+            raise ValueError(f"{key} must be a boolean")
 
-    if config.get("proxy_scan_enabled", False):
+    config.setdefault("allow_single_ipv4", True)
+    config.setdefault("keep_batch_files", True)
+    config.setdefault("proxy_scan_enabled", False)
+
+    if config["proxy_scan_enabled"]:
         targets = config.get("validation_targets")
 
         if not isinstance(targets, list) or not targets:
@@ -72,9 +115,7 @@ def load_config(path):
 
         for target in targets:
             if not isinstance(target, dict):
-                raise ValueError(
-                    "Invalid validation target"
-                )
+                raise ValueError("Invalid validation target")
 
             host = target.get("host")
             port = target.get("port")
@@ -83,6 +124,7 @@ def load_config(path):
             if (
                 not isinstance(host, str)
                 or not host.strip()
+                or any(char in host for char in "/:@?#")
                 or not isinstance(port, int)
                 or isinstance(port, bool)
                 or not 1 <= port <= 65535
@@ -95,7 +137,70 @@ def load_config(path):
                     f"Invalid validation target: {target}"
                 )
 
+            target["host"] = host.strip()
+            target["path"] = path
+
     return config
+
+
+def save_summary(summary, output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    summary_path = output_dir / "summary.json"
+    temporary_path = output_dir / "summary.json.tmp"
+
+    with open(temporary_path, "w", encoding="utf-8") as file:
+        json.dump(
+            summary,
+            file,
+            ensure_ascii=False,
+            indent=2
+        )
+        file.write("\n")
+        file.flush()
+
+    temporary_path.replace(summary_path)
+
+
+def log_summary(logger, summary):
+    logger.info(
+        "Source CIDRs: %s",
+        summary.get("valid_unique_source_cidrs", 0)
+    )
+
+    logger.info(
+        "Normalized CIDRs: %s",
+        summary.get("normalized_cidrs", 0)
+    )
+
+    logger.info(
+        "Unique IPv4 addresses: %s",
+        summary.get("unique_covered_ipv4_address_count", 0)
+    )
+
+    logger.info(
+        "Batch files: %s",
+        summary.get("batch_count", 0)
+    )
+
+    scan_summary = summary.get("proxy_scan")
+
+    if not isinstance(scan_summary, dict):
+        return
+
+    tcp = scan_summary.get("tcp", {})
+    tls = scan_summary.get("tls", {})
+
+    logger.info(
+        "Endpoint scan completed | Sampled IPs: %s | TCP checks: %s | "
+        "TCP open: %s | TLS checks: %s | TLS open: %s",
+        scan_summary.get("sampled_ips", 0),
+        tcp.get("total_checks", 0),
+        tcp.get("open_endpoints", 0),
+        tls.get("total_checks", 0),
+        tls.get("tls_open", 0)
+    )
 
 
 def main():
@@ -105,102 +210,70 @@ def main():
 
     parser.add_argument(
         "--config",
-        default=str(BASE_DIR / "config.json")
+        default=str(DEFAULT_CONFIG)
     )
 
     args = parser.parse_args()
 
-    config = load_config(args.config)
-
-    output_dir = (
-        BASE_DIR.parent / "output"
-    ).resolve()
-
-    output_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    logger = configure_logging(output_dir)
-
     started = time.monotonic()
-
-    source_path = output_dir / "source_latest.txt"
+    source_path = OUTPUT_DIR / "source_latest.txt"
+    logger = None
 
     try:
-        logger.info(
-            "Starting iran-ip-discovery"
+        config = load_config(args.config)
+
+        OUTPUT_DIR.mkdir(
+            parents=True,
+            exist_ok=True
         )
 
-        logger.info(
-            "Mode: IPv4 CIDR processing"
-        )
+        logger = configure_logging(OUTPUT_DIR)
 
-        logger.info(
-            "Output directory: %s",
-            output_dir
-        )
+        logger.info("Starting iran-ip-discovery")
+        logger.info("Mode: IPv4 CIDR discovery pipeline")
+        logger.info("Output directory: %s", OUTPUT_DIR)
+
+        logger.info("Stage 1: Downloading CIDR source")
 
         download_source(
             config["source_url"],
             source_path,
-            timeout=int(
-                config.get(
-                    "request_timeout_seconds",
-                    30
-                )
-            ),
-            retries=int(
-                config.get(
-                    "download_retries",
-                    4
-                )
-            ),
-            backoff=int(
-                config.get(
-                    "retry_backoff_seconds",
-                    2
-                )
-            ),
+            timeout=config["request_timeout_seconds"],
+            retries=config["download_retries"],
+            backoff=config["retry_backoff_seconds"],
             logger=logger
         )
+
+        if not source_path.is_file():
+            raise FileNotFoundError(
+                f"Downloaded source file not found: {source_path}"
+            )
+
+        if source_path.stat().st_size == 0:
+            raise ValueError("Downloaded source file is empty")
+
+        logger.info("Stage 2: Processing IPv4 CIDRs")
 
         summary = process_cidrs(
             source_file=source_path,
-            output_dir=output_dir,
-            batch_size=int(
-                config["batch_size"]
-            ),
-            allow_single_ipv4=bool(
-                config.get(
-                    "allow_single_ipv4",
-                    True
-                )
-            ),
-            max_prefix_length=int(
-                config.get(
-                    "max_prefix_length",
-                    32
-                )
-            ),
-            keep_batch_files=bool(
-                config.get(
-                    "keep_batch_files",
-                    True
-                )
-            ),
+            output_dir=OUTPUT_DIR,
+            batch_size=config["batch_size"],
+            allow_single_ipv4=config["allow_single_ipv4"],
+            max_prefix_length=config["max_prefix_length"],
+            keep_batch_files=config["keep_batch_files"],
             logger=logger
         )
 
-        if config.get("proxy_scan_enabled", False):
-            from scanner import run_proxy_scan
-
-            logger.info(
-                "Starting endpoint scan"
+        if not isinstance(summary, dict):
+            raise TypeError(
+                "process_cidrs must return a summary dictionary"
             )
 
+        if config["proxy_scan_enabled"]:
+            logger.info("Stage 3: Starting TCP/TLS pipeline")
+
             normalized_cidrs_file = (
-                output_dir
+                OUTPUT_DIR
                 / "cidrs"
                 / "normalized_cidrs.txt"
             )
@@ -211,45 +284,24 @@ def main():
                     f"{normalized_cidrs_file}"
                 )
 
+            from scanner import run_proxy_scan
+
             proxy_summary = run_proxy_scan(
                 normalized_cidrs_file=normalized_cidrs_file,
-                output_dir=output_dir,
-                max_ips=int(
-                    config.get(
-                        "proxy_scan_max_ips",
-                        10000
-                    )
-                ),
-                timeout=float(
-                    config.get(
-                        "proxy_scan_timeout_seconds",
-                        1.5
-                    )
-                ),
-                max_concurrent=int(
-                    config.get(
-                        "proxy_scan_max_concurrent",
-                        400
-                    )
-                ),
-                batch_size=int(
-                    config.get(
-                        "proxy_scan_batch_size",
-                        500
-                    )
-                ),
-                max_file_size_mb=int(
-                    config.get(
-                        "proxy_scan_max_file_size_mb",
-                        5
-                    )
-                ),
-                validation_targets=config.get(
-                    "validation_targets",
-                    []
-                ),
+                output_dir=OUTPUT_DIR,
+                max_ips=config["proxy_scan_max_ips"],
+                timeout=config["proxy_scan_timeout_seconds"],
+                max_concurrent=config["proxy_scan_max_concurrent"],
+                batch_size=config["proxy_scan_batch_size"],
+                max_file_size_mb=config["proxy_scan_max_file_size_mb"],
+                validation_targets=config.get("validation_targets", []),
                 logger=logger
             )
+
+            if not isinstance(proxy_summary, dict):
+                raise TypeError(
+                    "run_proxy_scan must return a summary dictionary"
+                )
 
             summary["proxy_scan"] = proxy_summary
 
@@ -260,78 +312,40 @@ def main():
 
         summary["source_url"] = config["source_url"]
 
-        temporary = (
-            output_dir / "summary.json.tmp"
-        )
+        save_summary(summary, OUTPUT_DIR)
 
-        with open(
-            temporary,
-            "w",
-            encoding="utf-8"
-        ) as file:
-            json.dump(
-                summary,
-                file,
-                ensure_ascii=False,
-                indent=2
-            )
-
-            file.write("\n")
-            file.flush()
-
-        temporary.replace(
-            output_dir / "summary.json"
-        )
-
+        logger.info("Pipeline finished successfully")
         logger.info(
-            "Finished successfully in %s seconds",
+            "Total execution time: %s seconds",
             summary["elapsed_seconds"]
         )
 
-        logger.info(
-            "Source CIDRs: %s",
-            summary["valid_unique_source_cidrs"]
-        )
-
-        logger.info(
-            "Normalized CIDRs: %s",
-            summary["normalized_cidrs"]
-        )
-
-        logger.info(
-            "Unique IPv4 addresses: %s",
-            summary["unique_covered_ipv4_address_count"]
-        )
-
-        logger.info(
-            "Batch files: %s",
-            summary["batch_count"]
-        )
-
-        if "proxy_scan" in summary:
-            scan_summary = summary["proxy_scan"]
-
-            logger.info(
-                "Endpoint scan completed | "
-                "Sampled IPs: %s | "
-                "Validated unique proxies: %s",
-                scan_summary["sampled_ips"],
-                scan_summary["total_found"]
-            )
+        log_summary(logger, summary)
 
         return 0
 
+    except KeyboardInterrupt:
+        if logger:
+            logger.warning("Pipeline interrupted by user")
+        return 130
+
     except Exception:
-        logger.exception(
-            "Pipeline failed"
-        )
+        if logger:
+            logger.exception("Pipeline failed")
+        else:
+            logging.exception("Pipeline failed before logger initialization")
 
         return 1
 
     finally:
-        source_path.unlink(
-            missing_ok=True
-        )
+        try:
+            source_path.unlink(missing_ok=True)
+        except OSError:
+            if logger:
+                logger.warning(
+                    "Could not remove temporary source file: %s",
+                    source_path
+                )
 
 
 if __name__ == "__main__":
