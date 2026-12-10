@@ -41,8 +41,10 @@ jobs:
           mkdir -p output/logs
           mkdir -p output/tcp
           mkdir -p output/tls
+          mkdir -p output/protocols
           mkdir -p output/cidrs
           mkdir -p output/batches
+          mkdir -p output/cache
 
       - name: Run pipeline
         run: python Arista/main.py
@@ -56,6 +58,8 @@ jobs:
             output/logs/
             output/tcp/
             output/tls/
+            output/protocols/
+            output/cache/
             output/summary.json
             output/proxy_scan_summary.json
           if-no-files-found: warn
