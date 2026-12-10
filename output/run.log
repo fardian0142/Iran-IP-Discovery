@@ -1,83 +1,83 @@
-2026-12-10 06:00:47 | INFO | Starting iran-ip-discovery
-2026-12-10 06:00:47 | INFO | Mode: IPv4 CIDR processing
-2026-12-10 06:00:47 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
-2026-12-10 06:00:47 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
-2026-12-10 06:00:47 | INFO | Download complete: 136034 bytes
-2026-12-10 06:00:47 | INFO | Stage 1: Source backup completed
-2026-12-10 06:00:47 | INFO | Stage 2: Parsing completed | Valid: 8848 | Invalid: 0 | Duplicates: 0
-2026-12-10 06:00:47 | INFO | Stage 3: Normalization completed | Before: 8848 | After: 2186
-2026-12-10 06:00:47 | INFO | Stage 4: Batch generation completed | Batches: 1
-2026-12-10 06:00:47 | INFO | Source CIDRs: 8848
-2026-12-10 06:00:47 | INFO | Normalized CIDRs: 2186
-2026-12-10 06:00:47 | INFO | Aggregated CIDRs: 6662
-2026-12-10 06:00:47 | INFO | Unique IPv4 addresses: 10220800
-2026-12-10 06:00:47 | INFO | Batches created: 1
-2026-12-10 06:00:47 | INFO | Invalid entries: 0
-2026-12-10 06:00:47 | INFO | CIDR processing completed in 0.198 seconds
-2026-12-10 06:00:48 | INFO | Starting endpoint scan
-2026-12-10 06:00:48 | INFO | Stage 1: IP sampling completed | Selected: 5000
-2026-12-10 06:00:48 | INFO | Discovery configuration | IPs: 5000 | Unique ports: 39 | TCP checks: 195000 | Workers: 400 | Timeout: 1.5s | Targets: 3
-2026-12-10 06:00:48 | INFO | TCP queue | Batch 1/10 | IPs: 500
-2026-12-10 06:01:06 | INFO | TCP progress: 5000/195000 | 2.6%
-2026-12-10 06:01:22 | INFO | TCP progress: 10000/195000 | 5.1%
-2026-12-10 06:01:39 | INFO | TCP progress: 15000/195000 | 7.7%
-2026-12-10 06:01:42 | INFO | TCP queue | Batch 2/10 | IPs: 500
-2026-12-10 06:01:54 | INFO | TCP Batch 1/10 completed | Checks: 19500 | Candidates: 138 | Elapsed: 66.60s
-2026-12-10 06:01:55 | INFO | TCP progress: 20000/195000 | 10.3%
-2026-12-10 06:02:12 | INFO | TCP progress: 25000/195000 | 12.8%
-2026-12-10 06:02:29 | INFO | TCP progress: 30000/195000 | 15.4%
-2026-12-10 06:02:45 | INFO | TCP progress: 35000/195000 | 17.9%
-2026-12-10 06:02:47 | INFO | TCP queue | Batch 3/10 | IPs: 500
-2026-12-10 06:03:00 | INFO | TCP Batch 2/10 completed | Checks: 19500 | Candidates: 154 | Elapsed: 66.87s
-2026-12-10 06:03:03 | INFO | TCP progress: 40000/195000 | 20.5%
-2026-12-10 06:03:20 | INFO | TCP progress: 45000/195000 | 23.1%
-2026-12-10 06:03:37 | INFO | TCP progress: 50000/195000 | 25.6%
-2026-12-10 06:03:53 | INFO | TCP queue | Batch 4/10 | IPs: 500
-2026-12-10 06:03:54 | INFO | TCP progress: 55000/195000 | 28.2%
-2026-12-10 06:04:05 | INFO | TCP Batch 3/10 completed | Checks: 19500 | Candidates: 153 | Elapsed: 67.32s
-2026-12-10 06:04:10 | INFO | TCP progress: 60000/195000 | 30.8%
-2026-12-10 06:04:26 | INFO | TCP progress: 65000/195000 | 33.3%
-2026-12-10 06:04:44 | INFO | TCP progress: 70000/195000 | 35.9%
-2026-12-10 06:04:58 | INFO | TCP queue | Batch 5/10 | IPs: 500
-2026-12-10 06:05:00 | INFO | TCP progress: 75000/195000 | 38.5%
-2026-12-10 06:05:10 | INFO | TCP Batch 4/10 completed | Checks: 19500 | Candidates: 146 | Elapsed: 66.07s
-2026-12-10 06:05:16 | INFO | TCP progress: 80000/195000 | 41.0%
-2026-12-10 06:05:32 | INFO | TCP progress: 85000/195000 | 43.6%
-2026-12-10 06:05:49 | INFO | TCP progress: 90000/195000 | 46.2%
-2026-12-10 06:06:03 | INFO | TCP queue | Batch 6/10 | IPs: 500
-2026-12-10 06:06:06 | INFO | TCP progress: 95000/195000 | 48.7%
-2026-12-10 06:06:15 | INFO | TCP Batch 5/10 completed | Checks: 19500 | Candidates: 126 | Elapsed: 66.29s
-2026-12-10 06:06:23 | INFO | TCP progress: 100000/195000 | 51.3%
-2026-12-10 06:06:38 | INFO | TCP progress: 105000/195000 | 53.8%
-2026-12-10 06:06:55 | INFO | TCP progress: 110000/195000 | 56.4%
-2026-12-10 06:07:07 | INFO | TCP queue | Batch 7/10 | IPs: 500
-2026-12-10 06:07:13 | INFO | TCP progress: 115000/195000 | 59.0%
-2026-12-10 06:07:20 | INFO | TCP Batch 6/10 completed | Checks: 19500 | Candidates: 118 | Elapsed: 66.26s
-2026-12-10 06:07:30 | INFO | TCP progress: 120000/195000 | 61.5%
-2026-12-10 06:07:47 | INFO | TCP progress: 125000/195000 | 64.1%
-2026-12-10 06:08:05 | INFO | TCP progress: 130000/195000 | 66.7%
-2026-12-10 06:08:15 | INFO | TCP queue | Batch 8/10 | IPs: 500
-2026-12-10 06:08:22 | INFO | TCP progress: 135000/195000 | 69.2%
-2026-12-10 06:08:27 | INFO | TCP Batch 7/10 completed | Checks: 19500 | Candidates: 125 | Elapsed: 69.34s
-2026-12-10 06:08:39 | INFO | TCP progress: 140000/195000 | 71.8%
-2026-12-10 06:08:56 | INFO | TCP progress: 145000/195000 | 74.4%
-2026-12-10 06:09:13 | INFO | TCP progress: 150000/195000 | 76.9%
-2026-12-10 06:09:20 | INFO | TCP queue | Batch 9/10 | IPs: 500
-2026-12-10 06:09:29 | INFO | TCP progress: 155000/195000 | 79.5%
-2026-12-10 06:09:33 | INFO | TCP Batch 8/10 completed | Checks: 19500 | Candidates: 107 | Elapsed: 66.76s
-2026-12-10 06:09:46 | INFO | TCP progress: 160000/195000 | 82.1%
-2026-12-10 06:10:03 | INFO | TCP progress: 165000/195000 | 84.6%
-2026-12-10 06:10:20 | INFO | TCP progress: 170000/195000 | 87.2%
-2026-12-10 06:10:27 | INFO | TCP queue | Batch 10/10 | IPs: 500
-2026-12-10 06:10:38 | INFO | TCP progress: 175000/195000 | 89.7%
-2026-12-10 06:10:39 | INFO | TCP Batch 9/10 completed | Checks: 19500 | Candidates: 135 | Elapsed: 68.19s
-2026-12-10 06:10:55 | INFO | TCP progress: 180000/195000 | 92.3%
-2026-12-10 06:11:12 | INFO | TCP progress: 185000/195000 | 94.9%
-2026-12-10 06:11:27 | INFO | TCP progress: 190000/195000 | 97.4%
-2026-12-10 06:11:44 | INFO | TCP progress: 195000/195000 | 100.0%
-2026-12-10 06:11:44 | INFO | TCP Batch 10/10 completed | Checks: 19500 | Candidates: 110 | Elapsed: 66.24s
-2026-12-10 06:11:44 | INFO | TCP discovery completed | Checks: 195000/195000 | Workers: 400 | Duration: 656.471s
-2026-12-10 06:11:44 | ERROR | TLS validation exception | Endpoint: HTTP 109.122.254.247:8880 | Stage: tls_handshake
+2026-12-10 06:20:15 | INFO | Starting iran-ip-discovery
+2026-12-10 06:20:15 | INFO | Mode: IPv4 CIDR processing
+2026-12-10 06:20:15 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
+2026-12-10 06:20:15 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
+2026-12-10 06:20:15 | INFO | Download complete: 136034 bytes
+2026-12-10 06:20:15 | INFO | Stage 1: Source backup completed
+2026-12-10 06:20:15 | INFO | Stage 2: Parsing completed | Valid: 8848 | Invalid: 0 | Duplicates: 0
+2026-12-10 06:20:15 | INFO | Stage 3: Normalization completed | Before: 8848 | After: 2186
+2026-12-10 06:20:15 | INFO | Stage 4: Batch generation completed | Batches: 1
+2026-12-10 06:20:15 | INFO | Source CIDRs: 8848
+2026-12-10 06:20:15 | INFO | Normalized CIDRs: 2186
+2026-12-10 06:20:15 | INFO | Aggregated CIDRs: 6662
+2026-12-10 06:20:15 | INFO | Unique IPv4 addresses: 10220800
+2026-12-10 06:20:15 | INFO | Batches created: 1
+2026-12-10 06:20:15 | INFO | Invalid entries: 0
+2026-12-10 06:20:15 | INFO | CIDR processing completed in 0.144 seconds
+2026-12-10 06:20:15 | INFO | Starting endpoint scan
+2026-12-10 06:20:15 | INFO | Stage 1: IP sampling completed | Selected: 5000
+2026-12-10 06:20:15 | INFO | Discovery configuration | IPs: 5000 | Unique ports: 39 | TCP checks: 195000 | Workers: 400 | Timeout: 1.5s | Targets: 3
+2026-12-10 06:20:15 | INFO | TCP queue | Batch 1/10 | IPs: 500
+2026-12-10 06:20:32 | INFO | TCP progress: 5000/195000 | 2.6%
+2026-12-10 06:20:49 | INFO | TCP progress: 10000/195000 | 5.1%
+2026-12-10 06:21:06 | INFO | TCP progress: 15000/195000 | 7.7%
+2026-12-10 06:21:09 | INFO | TCP queue | Batch 2/10 | IPs: 500
+2026-12-10 06:21:21 | INFO | TCP Batch 1/10 completed | Checks: 19500 | Candidates: 119 | Elapsed: 65.60s
+2026-12-10 06:21:23 | INFO | TCP progress: 20000/195000 | 10.3%
+2026-12-10 06:21:40 | INFO | TCP progress: 25000/195000 | 12.8%
+2026-12-10 06:21:56 | INFO | TCP progress: 30000/195000 | 15.4%
+2026-12-10 06:22:13 | INFO | TCP progress: 35000/195000 | 17.9%
+2026-12-10 06:22:14 | INFO | TCP queue | Batch 3/10 | IPs: 500
+2026-12-10 06:22:26 | INFO | TCP Batch 2/10 completed | Checks: 19500 | Candidates: 146 | Elapsed: 66.92s
+2026-12-10 06:22:30 | INFO | TCP progress: 40000/195000 | 20.5%
+2026-12-10 06:22:46 | INFO | TCP progress: 45000/195000 | 23.1%
+2026-12-10 06:23:02 | INFO | TCP progress: 50000/195000 | 25.6%
+2026-12-10 06:23:20 | INFO | TCP queue | Batch 4/10 | IPs: 500
+2026-12-10 06:23:20 | INFO | TCP progress: 55000/195000 | 28.2%
+2026-12-10 06:23:32 | INFO | TCP Batch 3/10 completed | Checks: 19500 | Candidates: 89 | Elapsed: 66.95s
+2026-12-10 06:23:37 | INFO | TCP progress: 60000/195000 | 30.8%
+2026-12-10 06:23:54 | INFO | TCP progress: 65000/195000 | 33.3%
+2026-12-10 06:24:11 | INFO | TCP progress: 70000/195000 | 35.9%
+2026-12-10 06:24:27 | INFO | TCP queue | Batch 5/10 | IPs: 500
+2026-12-10 06:24:28 | INFO | TCP progress: 75000/195000 | 38.5%
+2026-12-10 06:24:39 | INFO | TCP Batch 4/10 completed | Checks: 19500 | Candidates: 134 | Elapsed: 68.33s
+2026-12-10 06:24:45 | INFO | TCP progress: 80000/195000 | 41.0%
+2026-12-10 06:25:02 | INFO | TCP progress: 85000/195000 | 43.6%
+2026-12-10 06:25:19 | INFO | TCP progress: 90000/195000 | 46.2%
+2026-12-10 06:25:32 | INFO | TCP queue | Batch 6/10 | IPs: 500
+2026-12-10 06:25:36 | INFO | TCP progress: 95000/195000 | 48.7%
+2026-12-10 06:25:44 | INFO | TCP Batch 5/10 completed | Checks: 19500 | Candidates: 136 | Elapsed: 67.28s
+2026-12-10 06:25:53 | INFO | TCP progress: 100000/195000 | 51.3%
+2026-12-10 06:26:10 | INFO | TCP progress: 105000/195000 | 53.8%
+2026-12-10 06:26:27 | INFO | TCP progress: 110000/195000 | 56.4%
+2026-12-10 06:26:39 | INFO | TCP queue | Batch 7/10 | IPs: 500
+2026-12-10 06:26:44 | INFO | TCP progress: 115000/195000 | 59.0%
+2026-12-10 06:26:50 | INFO | TCP Batch 6/10 completed | Checks: 19500 | Candidates: 111 | Elapsed: 67.24s
+2026-12-10 06:27:01 | INFO | TCP progress: 120000/195000 | 61.5%
+2026-12-10 06:27:17 | INFO | TCP progress: 125000/195000 | 64.1%
+2026-12-10 06:27:34 | INFO | TCP progress: 130000/195000 | 66.7%
+2026-12-10 06:27:44 | INFO | TCP queue | Batch 8/10 | IPs: 500
+2026-12-10 06:27:52 | INFO | TCP progress: 135000/195000 | 69.2%
+2026-12-10 06:27:57 | INFO | TCP Batch 7/10 completed | Checks: 19500 | Candidates: 106 | Elapsed: 68.02s
+2026-12-10 06:28:09 | INFO | TCP progress: 140000/195000 | 71.8%
+2026-12-10 06:28:26 | INFO | TCP progress: 145000/195000 | 74.4%
+2026-12-10 06:28:43 | INFO | TCP progress: 150000/195000 | 76.9%
+2026-12-10 06:28:51 | INFO | TCP queue | Batch 9/10 | IPs: 500
+2026-12-10 06:29:01 | INFO | TCP progress: 155000/195000 | 79.5%
+2026-12-10 06:29:04 | INFO | TCP Batch 8/10 completed | Checks: 19500 | Candidates: 99 | Elapsed: 68.53s
+2026-12-10 06:29:17 | INFO | TCP progress: 160000/195000 | 82.1%
+2026-12-10 06:29:33 | INFO | TCP progress: 165000/195000 | 84.6%
+2026-12-10 06:29:50 | INFO | TCP progress: 170000/195000 | 87.2%
+2026-12-10 06:29:57 | INFO | TCP queue | Batch 10/10 | IPs: 500
+2026-12-10 06:30:07 | INFO | TCP progress: 175000/195000 | 89.7%
+2026-12-10 06:30:09 | INFO | TCP Batch 9/10 completed | Checks: 19500 | Candidates: 174 | Elapsed: 66.46s
+2026-12-10 06:30:24 | INFO | TCP progress: 180000/195000 | 92.3%
+2026-12-10 06:30:41 | INFO | TCP progress: 185000/195000 | 94.9%
+2026-12-10 06:30:58 | INFO | TCP progress: 190000/195000 | 97.4%
+2026-12-10 06:31:15 | INFO | TCP progress: 195000/195000 | 100.0%
+2026-12-10 06:31:15 | INFO | TCP Batch 10/10 completed | Checks: 19500 | Candidates: 162 | Elapsed: 68.07s
+2026-12-10 06:31:15 | INFO | TCP discovery completed | Checks: 195000/195000 | Workers: 400 | Duration: 659.904s
+2026-12-10 06:31:16 | ERROR | TLS validation exception | Endpoint: HTTP 92.114.30.83:8081 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -89,19 +89,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
     raise handshake_exc
 ConnectionResetError
-2026-12-10 06:11:44 | ERROR | TLS validation exception | Endpoint: HTTP 109.122.254.247:8080 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 185.208.175.60:8080 | Stage: tls_handshake
+2026-12-10 06:31:16 | ERROR | TLS validation exception | Endpoint: HTTP 87.248.155.103:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -117,7 +105,19 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 89.44.119.174:80 | Stage: tls_handshake
+2026-12-10 06:31:16 | ERROR | TLS validation exception | Endpoint: HTTP 109.70.237.120:80 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+ConnectionResetError
+2026-12-10 06:31:16 | ERROR | TLS validation exception | Endpoint: HTTP 5.56.132.37:8080 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -133,31 +133,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 109.122.254.247:8880 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 109.122.254.247:8080 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 185.208.175.60:8080 | Stage: tls_handshake
+2026-12-10 06:31:16 | ERROR | TLS validation exception | Endpoint: HTTP 185.129.118.237:8080 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -173,31 +149,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 46.100.104.79:80 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 109.122.254.247:8080 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 89.44.119.174:80 | Stage: tls_handshake
+2026-12-10 06:31:16 | ERROR | TLS validation exception | Endpoint: HTTP 78.109.194.251:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -213,7 +165,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 109.122.254.247:8880 | Stage: tls_handshake
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 92.114.30.83:8081 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -225,7 +177,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
     raise handshake_exc
 ConnectionResetError
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 151.235.138.212:80 | Stage: tls_handshake
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 109.70.237.120:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -237,7 +189,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
     raise handshake_exc
 ConnectionResetError
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 87.107.109.161:8080 | Stage: tls_handshake
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 87.248.155.103:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -253,7 +205,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:45 | ERROR | TLS validation exception | Endpoint: HTTP 185.208.175.60:8080 | Stage: tls_handshake
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 78.109.194.251:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -269,19 +221,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 151.235.138.212:80 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 89.44.119.174:80 | Stage: tls_handshake
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 5.56.132.37:8080 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -297,7 +237,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 87.107.109.161:8080 | Stage: tls_handshake
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 185.129.118.237:8080 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -313,7 +253,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 185.131.143.50:80 | Stage: tls_handshake
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 92.114.30.83:8081 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -325,43 +265,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
     raise handshake_exc
 ConnectionResetError
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 171.22.26.165:8080 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 46.100.104.79:80 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 151.235.138.212:80 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 87.107.109.161:8080 | Stage: tls_handshake
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 78.109.194.251:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -377,7 +281,128 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 171.22.26.165:8080 | Stage: tls_handshake
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 87.248.155.103:80 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 109.70.237.120:80 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+ConnectionResetError
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 46.235.76.184:80 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+ConnectionResetError
+2026-12-10 06:31:17 | ERROR | TLS validation exception | Endpoint: HTTP 5.56.132.37:8080 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
+2026-12-10 06:31:18 | ERROR | TLS validation exception | Endpoint: HTTP 185.129.118.237:8080 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
+2026-12-10 06:31:18 | ERROR | TLS validation exception | Endpoint: HTTP 89.35.133.241:80 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+ConnectionResetError
+2026-12-10 06:31:18 | ERROR | TLS validation exception | Endpoint: HTTP 46.235.76.184:80 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+ConnectionResetError
+2026-12-10 06:31:18 | INFO | Validation progress: 250/1308 | 19.1%
+2026-12-10 06:31:19 | ERROR | TLS validation exception | Endpoint: HTTP 89.35.133.241:80 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+ConnectionResetError
+2026-12-10 06:31:19 | ERROR | TLS validation exception | Endpoint: HTTP 46.235.76.184:80 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+ConnectionResetError
+2026-12-10 06:31:19 | ERROR | TLS validation exception | Endpoint: HTTP 185.228.236.148:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -393,8 +418,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
-2026-12-10 06:11:46 | INFO | Validation progress: 250/1342 | 18.6%
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 95.38.234.134:8001 | Stage: tls_handshake
+2026-12-10 06:31:19 | ERROR | TLS validation exception | Endpoint: HTTP 89.35.133.241:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -406,31 +430,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
     raise handshake_exc
 ConnectionResetError
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 46.100.104.79:80 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:46 | ERROR | TLS validation exception | Endpoint: HTTP 5.200.188.145:80 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:47 | ERROR | TLS validation exception | Endpoint: HTTP 171.22.26.165:8080 | Stage: tls_handshake
+2026-12-10 06:31:19 | ERROR | TLS validation exception | Endpoint: HTTPS 45.94.213.179:443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -446,59 +446,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:47 | ERROR | TLS validation exception | Endpoint: HTTP 171.22.26.165:8081 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
-2026-12-10 06:11:47 | ERROR | TLS validation exception | Endpoint: HTTP 95.38.234.134:8001 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:47 | ERROR | TLS validation exception | Endpoint: HTTP 5.200.188.145:80 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:47 | ERROR | TLS validation exception | Endpoint: HTTP 95.38.234.134:8001 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:47 | ERROR | TLS validation exception | Endpoint: HTTPS 91.199.27.215:9443 | Stage: tls_handshake
+2026-12-10 06:31:20 | ERROR | TLS validation exception | Endpoint: HTTP 185.228.236.148:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -514,115 +462,8 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:47 | ERROR | TLS validation exception | Endpoint: HTTPS 193.201.23.6:443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
-    protocol._replace_writer(self)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
-    self._over_ssl = transport.get_extra_info('sslcontext') is not None
-                     ^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 06:11:47 | ERROR | Writer close failed | Endpoint: HTTPS 193.201.23.6:443 | Stage: idle
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
-    valid = await _establish_tls_tunnel(
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
-    protocol._replace_writer(self)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
-    self._over_ssl = transport.get_extra_info('sslcontext') is not None
-                     ^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-
-During handling of the above exception, another exception occurred:
-
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 329, in _close_writer
-    if transport.is_closing():
-       ^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'is_closing'
-2026-12-10 06:11:47 | ERROR | TLS validation exception | Endpoint: HTTP 171.22.26.165:8081 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
-2026-12-10 06:11:47 | INFO | Validation progress: 500/1342 | 37.3%
-2026-12-10 06:11:48 | WARNING | TLS validation cancelled | Endpoint: HTTP 185.42.225.73:8080 | Stage: tls_handshake
-2026-12-10 06:11:48 | ERROR | TLS validation exception | Endpoint: HTTPS 193.201.23.6:443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
-    protocol._replace_writer(self)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
-    self._over_ssl = transport.get_extra_info('sslcontext') is not None
-                     ^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 06:11:48 | ERROR | Writer close failed | Endpoint: HTTPS 193.201.23.6:443 | Stage: idle
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
-    valid = await _establish_tls_tunnel(
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
-    protocol._replace_writer(self)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
-    self._over_ssl = transport.get_extra_info('sslcontext') is not None
-                     ^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-
-During handling of the above exception, another exception occurred:
-
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 329, in _close_writer
-    if transport.is_closing():
-       ^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'is_closing'
-2026-12-10 06:11:48 | ERROR | TLS validation exception | Endpoint: HTTP 185.131.143.50:80 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-ConnectionResetError
-2026-12-10 06:11:48 | ERROR | TLS validation exception | Endpoint: HTTP 171.22.26.165:8081 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
-2026-12-10 06:11:48 | ERROR | TLS validation exception | Endpoint: HTTPS 91.199.27.215:9443 | Stage: tls_handshake
+2026-12-10 06:31:20 | INFO | Validation progress: 500/1308 | 38.2%
+2026-12-10 06:31:20 | ERROR | TLS validation exception | Endpoint: HTTPS 89.46.217.114:443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -638,69 +479,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:48 | ERROR | TLS validation exception | Endpoint: HTTPS 193.201.23.6:443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
-    protocol._replace_writer(self)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
-    self._over_ssl = transport.get_extra_info('sslcontext') is not None
-                     ^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 06:11:48 | ERROR | Writer close failed | Endpoint: HTTPS 193.201.23.6:443 | Stage: idle
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
-    valid = await _establish_tls_tunnel(
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
-    protocol._replace_writer(self)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
-    self._over_ssl = transport.get_extra_info('sslcontext') is not None
-                     ^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-
-During handling of the above exception, another exception occurred:
-
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 329, in _close_writer
-    if transport.is_closing():
-       ^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'is_closing'
-2026-12-10 06:11:48 | ERROR | TLS validation exception | Endpoint: HTTPS 193.35.230.6:2096 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
-    protocol._replace_writer(self)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
-    self._over_ssl = transport.get_extra_info('sslcontext') is not None
-                     ^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 06:11:48 | ERROR | Writer close failed | Endpoint: HTTPS 193.35.230.6:2096 | Stage: idle
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
-    valid = await _establish_tls_tunnel(
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
-    protocol._replace_writer(self)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
-    self._over_ssl = transport.get_extra_info('sslcontext') is not None
-                     ^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-
-During handling of the above exception, another exception occurred:
-
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 329, in _close_writer
-    if transport.is_closing():
-       ^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'is_closing'
-2026-12-10 06:11:49 | ERROR | TLS validation exception | Endpoint: HTTPS 91.199.27.215:9443 | Stage: tls_handshake
+2026-12-10 06:31:20 | ERROR | TLS validation exception | Endpoint: HTTP 185.228.236.148:80 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -716,40 +495,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:49 | ERROR | TLS validation exception | Endpoint: HTTPS 81.12.27.188:9443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:49 | INFO | Validation progress: 750/1342 | 55.9%
-2026-12-10 06:11:49 | ERROR | TLS validation exception | Endpoint: HTTPS 193.151.151.103:443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:49 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.88.177.25:2083 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7cc9d2340e30> | Transport: <_SelectorSocketTransport closing fd=98 read=idle write=<idle, bufsize=0>>
+2026-12-10 06:31:20 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.88.178.78:2083 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x766913e4a8d0> | Transport: <_SelectorSocketTransport closing fd=189 read=idle write=<idle, bufsize=0>>
 Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
     keep_open = self._protocol.eof_received()
@@ -761,7 +507,23 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
     raise RuntimeError(
 RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 06:11:49 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.177.25:2083 | Stage: tls_handshake
+2026-12-10 06:31:20 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.178.78:2083 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:20 | ERROR | TLS validation exception | Endpoint: HTTPS 45.94.213.179:443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -777,7 +539,23 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:49 | ERROR | TLS validation exception | Endpoint: HTTPS 86.106.142.216:443 | Stage: tls_handshake
+2026-12-10 06:31:21 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.178.78:443 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:21 | ERROR | TLS validation exception | Endpoint: HTTPS 89.46.217.114:443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -793,24 +571,8 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:49 | WARNING | TLS validation cancelled | Endpoint: HTTP 185.42.225.73:8080 | Stage: tls_handshake
-2026-12-10 06:11:49 | ERROR | TLS validation exception | Endpoint: HTTPS 79.175.129.117:8443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:49 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 193.35.230.6:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7cc9d23d69c0> | Transport: <_SelectorSocketTransport closing fd=413 read=idle write=<idle, bufsize=0>>
+2026-12-10 06:31:21 | INFO | Validation progress: 750/1308 | 57.3%
+2026-12-10 06:31:21 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.83.113.93:2087 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x766913daae10> | Transport: <_SelectorSocketTransport closing fd=341 read=idle write=<idle, bufsize=0>>
 Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
     keep_open = self._protocol.eof_received()
@@ -822,7 +584,39 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
     raise RuntimeError(
 RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 06:11:49 | ERROR | TLS validation exception | Endpoint: HTTPS 193.35.230.6:2096 | Stage: tls_handshake
+2026-12-10 06:31:21 | ERROR | TLS validation exception | Endpoint: HTTPS 185.83.113.93:2087 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:21 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.178.78:443 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:21 | ERROR | TLS validation exception | Endpoint: HTTPS 45.94.213.179:443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -838,7 +632,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:49 | ERROR | TLS validation exception | Endpoint: HTTPS 193.35.230.6:2083 | Stage: tls_handshake
+2026-12-10 06:31:21 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.178.78:2083 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -848,7 +642,7 @@ Traceback (most recent call last):
     self._over_ssl = transport.get_extra_info('sslcontext') is not None
                      ^^^^^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 06:11:49 | ERROR | Writer close failed | Endpoint: HTTPS 193.35.230.6:2083 | Stage: idle
+2026-12-10 06:31:21 | ERROR | Writer close failed | Endpoint: HTTPS 185.88.178.78:2083 | Stage: idle
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
     valid = await _establish_tls_tunnel(
@@ -869,7 +663,7 @@ Traceback (most recent call last):
     if transport.is_closing():
        ^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'NoneType' object has no attribute 'is_closing'
-2026-12-10 06:11:49 | ERROR | TLS validation exception | Endpoint: HTTPS 81.12.27.188:9443 | Stage: tls_handshake
+2026-12-10 06:31:21 | ERROR | TLS validation exception | Endpoint: HTTPS 91.207.18.70:443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -885,23 +679,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 193.151.151.103:443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 89.40.79.171:8443 | Stage: tls_handshake
+2026-12-10 06:31:21 | ERROR | TLS validation exception | Endpoint: HTTPS 78.109.194.251:8443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -911,7 +689,7 @@ Traceback (most recent call last):
     self._over_ssl = transport.get_extra_info('sslcontext') is not None
                      ^^^^^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 06:11:50 | ERROR | Writer close failed | Endpoint: HTTPS 89.40.79.171:8443 | Stage: idle
+2026-12-10 06:31:21 | ERROR | Writer close failed | Endpoint: HTTPS 78.109.194.251:8443 | Stage: idle
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
     valid = await _establish_tls_tunnel(
@@ -932,7 +710,7 @@ Traceback (most recent call last):
     if transport.is_closing():
        ^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'NoneType' object has no attribute 'is_closing'
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 86.106.142.216:443 | Stage: tls_handshake
+2026-12-10 06:31:22 | ERROR | TLS validation exception | Endpoint: HTTPS 89.46.217.114:443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -948,51 +726,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 79.175.129.117:8443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:50 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.88.177.25:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7cc9d1eaef30> | Transport: <_SelectorSocketTransport closing fd=353 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.177.25:2096 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.177.25:2083 | Stage: tls_handshake
+2026-12-10 06:31:22 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.178.78:443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -1008,8 +742,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
-2026-12-10 06:11:50 | INFO | Validation progress: 1000/1342 | 74.5%
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 81.12.27.188:9443 | Stage: tls_handshake
+2026-12-10 06:31:22 | ERROR | TLS validation exception | Endpoint: HTTPS 185.239.0.56:8443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -1025,35 +758,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:50 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 193.35.230.6:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7cc9d222dc40> | Transport: <_SelectorSocketTransport closing fd=41 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 193.35.230.6:2096 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 89.40.79.171:8443 | Stage: tls_handshake
+2026-12-10 06:31:22 | ERROR | TLS validation exception | Endpoint: HTTPS 78.109.194.251:8443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -1063,7 +768,7 @@ Traceback (most recent call last):
     self._over_ssl = transport.get_extra_info('sslcontext') is not None
                      ^^^^^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 06:11:50 | ERROR | Writer close failed | Endpoint: HTTPS 89.40.79.171:8443 | Stage: idle
+2026-12-10 06:31:22 | ERROR | Writer close failed | Endpoint: HTTPS 78.109.194.251:8443 | Stage: idle
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
     valid = await _establish_tls_tunnel(
@@ -1084,7 +789,7 @@ Traceback (most recent call last):
     if transport.is_closing():
        ^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'NoneType' object has no attribute 'is_closing'
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 193.151.151.103:443 | Stage: tls_handshake
+2026-12-10 06:31:22 | ERROR | TLS validation exception | Endpoint: HTTPS 91.207.18.70:443 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -1100,141 +805,7 @@ Traceback (most recent call last):
   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
     self._sslobj.do_handshake()
 ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:50 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 193.35.230.6:2083 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7cc9d2340170> | Transport: <_SelectorSocketTransport closing fd=159 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 193.35.230.6:2083 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
-2026-12-10 06:11:50 | ERROR | TLS validation exception | Endpoint: HTTPS 79.175.129.117:8443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:51 | WARNING | TLS validation cancelled | Endpoint: HTTP 185.42.225.73:8080 | Stage: tls_handshake
-2026-12-10 06:11:51 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.88.177.25:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7cc9d1f4bfb0> | Transport: <_SelectorSocketTransport closing fd=67 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 06:11:51 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.177.25:2096 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:51 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.88.177.25:2083 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7cc9d2337aa0> | Transport: <_SelectorSocketTransport closing fd=98 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 06:11:51 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.177.25:2083 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
-2026-12-10 06:11:51 | ERROR | TLS validation exception | Endpoint: HTTPS 89.40.79.171:8443 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
-2026-12-10 06:11:51 | ERROR | TLS validation exception | Endpoint: HTTPS 193.35.230.6:2083 | Stage: tls_handshake
-Traceback (most recent call last):
-  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
-    await writer.start_tls(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
-    new_transport = await self._loop.start_tls(  # type: ignore
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
-    await waiter
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
-    raise handshake_exc
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
-    self._sslobj.do_handshake()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
-    self._sslobj.do_handshake()
-ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
-2026-12-10 06:11:51 | INFO | Validation progress: 1250/1342 | 93.1%
-2026-12-10 06:11:52 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.177.25:2096 | Stage: tls_handshake
+2026-12-10 06:31:22 | ERROR | TLS validation exception | Endpoint: HTTPS 185.83.113.93:2087 | Stage: tls_handshake
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
     await writer.start_tls(
@@ -1244,7 +815,7 @@ Traceback (most recent call last):
     self._over_ssl = transport.get_extra_info('sslcontext') is not None
                      ^^^^^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 06:11:52 | ERROR | Writer close failed | Endpoint: HTTPS 185.88.177.25:2096 | Stage: idle
+2026-12-10 06:31:22 | ERROR | Writer close failed | Endpoint: HTTPS 185.83.113.93:2087 | Stage: idle
 Traceback (most recent call last):
   File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
     valid = await _establish_tls_tunnel(
@@ -1265,17 +836,341 @@ Traceback (most recent call last):
     if transport.is_closing():
        ^^^^^^^^^^^^^^^^^^^^
 AttributeError: 'NoneType' object has no attribute 'is_closing'
-2026-12-10 06:11:58 | INFO | Protocol validation completed | Tested: 1342 | Valid protocol matches: 262 | Workers: 400 | Duration: 14.345s
-2026-12-10 06:11:58 | INFO | Stage 2: Discovery and validation completed | Duration: 670.817s
-2026-12-10 06:11:58 | INFO | HTTP | TCP candidates: 636 | Validated: 262 | Added: 197 | Stored: 11782 | Removed: 0
-2026-12-10 06:11:58 | INFO | HTTPS | TCP candidates: 632 | Validated: 0 | Added: 0 | Stored: 1 | Removed: 0
-2026-12-10 06:11:58 | INFO | SOCKS4 | TCP candidates: 33 | Validated: 0 | Added: 0 | Stored: 4 | Removed: 0
-2026-12-10 06:11:58 | INFO | SOCKS5 | TCP candidates: 41 | Validated: 0 | Added: 0 | Stored: 1 | Removed: 0
-2026-12-10 06:11:58 | INFO | Stage 3: Storage completed
-2026-12-10 06:11:58 | INFO | Proxy discovery completed | IPs: 5000 | TCP checks: 195000 | TCP candidates: 1342 | Unique TCP endpoints: 1312 | Validated unique proxies: 262 | Protocol matches: 262 | Duration: 670.875s
-2026-12-10 06:11:58 | INFO | Finished successfully in 671.458 seconds
-2026-12-10 06:11:58 | INFO | Source CIDRs: 8848
-2026-12-10 06:11:58 | INFO | Normalized CIDRs: 2186
-2026-12-10 06:11:58 | INFO | Unique IPv4 addresses: 10220800
-2026-12-10 06:11:58 | INFO | Batch files: 1
-2026-12-10 06:11:58 | INFO | Endpoint scan completed | Sampled IPs: 5000 | Validated unique proxies: 262
+2026-12-10 06:31:23 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.88.178.78:2083 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x766913b5ffb0> | Transport: <_SelectorSocketTransport closing fd=162 read=idle write=<idle, bufsize=0>>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
+    keep_open = self._protocol.eof_received()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
+    self._do_flush()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
+    self._set_state(SSLProtocolState.SHUTDOWN)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
+    raise RuntimeError(
+RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
+2026-12-10 06:31:23 | ERROR | TLS validation exception | Endpoint: HTTPS 185.88.178.78:2083 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:23 | ERROR | TLS validation exception | Endpoint: HTTPS 185.228.236.148:443 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:23 | INFO | Validation progress: 1000/1308 | 76.5%
+2026-12-10 06:31:23 | ERROR | TLS validation exception | Endpoint: HTTPS 185.83.113.93:2096 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
+    protocol._replace_writer(self)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
+    self._over_ssl = transport.get_extra_info('sslcontext') is not None
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get_extra_info'
+2026-12-10 06:31:23 | ERROR | Writer close failed | Endpoint: HTTPS 185.83.113.93:2096 | Stage: idle
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
+    valid = await _establish_tls_tunnel(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
+    protocol._replace_writer(self)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
+    self._over_ssl = transport.get_extra_info('sslcontext') is not None
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get_extra_info'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 329, in _close_writer
+    if transport.is_closing():
+       ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'is_closing'
+2026-12-10 06:31:23 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.83.113.93:2083 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x766913dc6a80> | Transport: <_SelectorSocketTransport closing fd=33 read=idle write=<idle, bufsize=0>>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
+    keep_open = self._protocol.eof_received()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
+    self._do_flush()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
+    self._set_state(SSLProtocolState.SHUTDOWN)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
+    raise RuntimeError(
+RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
+2026-12-10 06:31:23 | ERROR | TLS validation exception | Endpoint: HTTPS 185.83.113.93:2083 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:23 | ERROR | TLS validation exception | Endpoint: HTTPS 78.109.194.251:8443 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
+    protocol._replace_writer(self)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
+    self._over_ssl = transport.get_extra_info('sslcontext') is not None
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get_extra_info'
+2026-12-10 06:31:23 | ERROR | Writer close failed | Endpoint: HTTPS 78.109.194.251:8443 | Stage: idle
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 609, in _probe_http
+    valid = await _establish_tls_tunnel(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 408, in start_tls
+    protocol._replace_writer(self)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 222, in _replace_writer
+    self._over_ssl = transport.get_extra_info('sslcontext') is not None
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'get_extra_info'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 329, in _close_writer
+    if transport.is_closing():
+       ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'is_closing'
+2026-12-10 06:31:23 | ERROR | TLS validation exception | Endpoint: HTTPS 91.207.18.70:443 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
+2026-12-10 06:31:24 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.83.113.93:2087 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x766913dc6720> | Transport: <_SelectorSocketTransport closing fd=152 read=idle write=<idle, bufsize=0>>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
+    keep_open = self._protocol.eof_received()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
+    self._do_flush()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
+    self._set_state(SSLProtocolState.SHUTDOWN)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
+    raise RuntimeError(
+RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
+2026-12-10 06:31:24 | ERROR | TLS validation exception | Endpoint: HTTPS 185.83.113.93:2087 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:24 | ERROR | TLS validation exception | Endpoint: HTTPS 185.228.236.148:443 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:24 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.83.113.93:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x766913e0e630> | Transport: <_SelectorSocketTransport closing fd=24 read=idle write=<idle, bufsize=0>>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
+    keep_open = self._protocol.eof_received()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
+    self._do_flush()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
+    self._set_state(SSLProtocolState.SHUTDOWN)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
+    raise RuntimeError(
+RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
+2026-12-10 06:31:24 | ERROR | TLS validation exception | Endpoint: HTTPS 185.83.113.93:2096 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
+2026-12-10 06:31:24 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.83.113.93:2083 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x766913ef72c0> | Transport: <_SelectorSocketTransport closing fd=33 read=idle write=<idle, bufsize=0>>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
+    keep_open = self._protocol.eof_received()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
+    self._do_flush()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
+    self._set_state(SSLProtocolState.SHUTDOWN)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
+    raise RuntimeError(
+RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
+2026-12-10 06:31:24 | ERROR | TLS validation exception | Endpoint: HTTPS 185.83.113.93:2083 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:25 | ERROR | TLS validation exception | Endpoint: HTTPS 185.228.236.148:443 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL] record layer failure (_ssl.c:1011)
+2026-12-10 06:31:25 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.83.113.93:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x766913e41040> | Transport: <_SelectorSocketTransport closing fd=24 read=idle write=<idle, bufsize=0>>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
+    keep_open = self._protocol.eof_received()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
+    self._do_flush()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
+    self._set_state(SSLProtocolState.SHUTDOWN)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
+    raise RuntimeError(
+RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
+2026-12-10 06:31:25 | ERROR | TLS validation exception | Endpoint: HTTPS 185.83.113.93:2096 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:25 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.83.113.93:2083 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x766913e40cb0> | Transport: <_SelectorSocketTransport closing fd=29 read=idle write=<idle, bufsize=0>>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
+    keep_open = self._protocol.eof_received()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
+    self._do_flush()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
+    self._set_state(SSLProtocolState.SHUTDOWN)
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
+    raise RuntimeError(
+RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
+2026-12-10 06:31:25 | ERROR | TLS validation exception | Endpoint: HTTPS 185.83.113.93:2083 | Stage: tls_handshake
+Traceback (most recent call last):
+  File "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/Arista/scanner.py", line 494, in _establish_tls_tunnel
+    await writer.start_tls(
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/streams.py", line 402, in start_tls
+    new_transport = await self._loop.start_tls(  # type: ignore
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py", line 1314, in start_tls
+    await waiter
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 581, in _on_handshake_complete
+    raise handshake_exc
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 563, in _do_handshake
+    self._sslobj.do_handshake()
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/ssl.py", line 929, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)
+2026-12-10 06:31:26 | INFO | Validation progress: 1250/1308 | 95.6%
+2026-12-10 06:31:31 | INFO | Protocol validation completed | Tested: 1308 | Valid protocol matches: 293 | Workers: 400 | Duration: 15.583s
+2026-12-10 06:31:31 | INFO | Stage 2: Discovery and validation completed | Duration: 675.488s
+2026-12-10 06:31:31 | INFO | HTTP | TCP candidates: 654 | Validated: 293 | Added: 237 | Stored: 12019 | Removed: 0
+2026-12-10 06:31:31 | INFO | HTTPS | TCP candidates: 574 | Validated: 0 | Added: 0 | Stored: 1 | Removed: 0
+2026-12-10 06:31:31 | INFO | SOCKS4 | TCP candidates: 38 | Validated: 0 | Added: 0 | Stored: 4 | Removed: 0
+2026-12-10 06:31:31 | INFO | SOCKS5 | TCP candidates: 42 | Validated: 0 | Added: 0 | Stored: 1 | Removed: 0
+2026-12-10 06:31:31 | INFO | Stage 3: Storage completed
+2026-12-10 06:31:31 | INFO | Proxy discovery completed | IPs: 5000 | TCP checks: 195000 | TCP candidates: 1308 | Unique TCP endpoints: 1276 | Validated unique proxies: 293 | Protocol matches: 293 | Duration: 675.535s
+2026-12-10 06:31:31 | INFO | Finished successfully in 676.389 seconds
+2026-12-10 06:31:31 | INFO | Source CIDRs: 8848
+2026-12-10 06:31:31 | INFO | Normalized CIDRs: 2186
+2026-12-10 06:31:31 | INFO | Unique IPv4 addresses: 10220800
+2026-12-10 06:31:31 | INFO | Batch files: 1
+2026-12-10 06:31:31 | INFO | Endpoint scan completed | Sampled IPs: 5000 | Validated unique proxies: 293
