@@ -60,7 +60,7 @@ def download_source(
                     ""
                 ).lower()
 
-                if "text/html" in content_type:
+                if content_type.startswith("text/html"):
                     raise ValueError(
                         "Source returned HTML instead of a CIDR text file"
                     )
