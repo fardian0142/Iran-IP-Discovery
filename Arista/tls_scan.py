@@ -1,7 +1,6 @@
 
 import asyncio
 import json
-import socket
 import ssl
 import time
 from pathlib import Path
@@ -55,7 +54,7 @@ async def probe_tls(ip, port, sni, timeout):
     try:
         context = build_tls_context()
 
-        reader, writer = await asyncio.wait_for(
+        _, writer = await asyncio.wait_for(
             asyncio.open_connection(
                 ip,
                 port,
@@ -80,7 +79,7 @@ async def probe_tls(ip, port, sni, timeout):
         except Exception:
             certificate_size = 0
 
-        result = {
+        return {
             "ip": ip,
             "port": port,
             "sni": sni,
@@ -93,20 +92,8 @@ async def probe_tls(ip, port, sni, timeout):
             "status": "tls_open"
         }
 
-        return result
-
     except asyncio.CancelledError:
         raise
-
-    except (
-        ssl.SSLError,
-        asyncio.TimeoutError,
-        OSError,
-        ConnectionError,
-        ValueError,
-        RuntimeError
-    ):
-        return None
 
     except Exception:
         return None
@@ -127,34 +114,45 @@ async def run_tls_scan(
     validation_targets,
     timeout=2.5,
     max_concurrent=150,
-    logger=None
+    logger=None,
+    cache=None
 ):
     started = time.monotonic()
 
     sni_hosts = normalize_sni_hosts(validation_targets)
 
+    endpoints = set()
+
+    for endpoint in tcp_candidates:
+        try:
+            ip, port_text = endpoint.rsplit(":", 1)
+            port = int(port_text)
+
+            if not 1 <= port <= 65535:
+                continue
+
+            endpoints.add((ip, port))
+
+        except (ValueError, AttributeError):
+            continue
+
     queue = asyncio.Queue(maxsize=max_concurrent * 4)
 
     results = {}
-    completed = 0
-    total = len(tcp_candidates) * len(sni_hosts)
+    processed_checks = 0
+    actual_checks = 0
+    skipped_cached = 0
+    total = len(endpoints) * len(sni_hosts)
 
     async def producer():
-        for endpoint in tcp_candidates:
-            try:
-                ip, port_text = endpoint.rsplit(":", 1)
-                port = int(port_text)
-            except (ValueError, AttributeError):
-                continue
-
-            for sni in sni_hosts:
-                await queue.put((ip, port, sni))
+        for ip, port in endpoints:
+            await queue.put((ip, port))
 
         for _ in range(max_concurrent):
             await queue.put(None)
 
     async def worker():
-        nonlocal completed
+        nonlocal processed_checks, actual_checks, skipped_cached
 
         while True:
             job = await queue.get()
@@ -163,31 +161,53 @@ async def run_tls_scan(
                 if job is None:
                     return
 
-                ip, port, sni = job
+                ip, port = job
 
-                result = await probe_tls(
-                    ip,
-                    port,
-                    sni,
-                    timeout
-                )
+                for sni in sni_hosts:
+                    if cache and cache.is_blocked(
+                        scope="tls",
+                        ip=ip,
+                        port=port,
+                        discriminator=sni
+                    ):
+                        skipped_cached += 1
+                        processed_checks += 1
+                        continue
 
-                if result:
-                    key = f"{ip}:{port}"
-                    existing = results.get(key)
+                    actual_checks += 1
 
-                    if existing is None:
-                        results[key] = result
-
-                completed += 1
-
-                if logger and completed % 250 == 0:
-                    logger.info(
-                        "TLS progress | Completed: %s/%s | TLS endpoints: %s",
-                        completed,
-                        total,
-                        len(results)
+                    result = await probe_tls(
+                        ip,
+                        port,
+                        sni,
+                        timeout
                     )
+
+                    processed_checks += 1
+
+                    if result:
+                        key = f"{ip}:{port}"
+                        results[key] = result
+                        break
+
+                    if cache:
+                        cache.mark_failed(
+                            scope="tls",
+                            ip=ip,
+                            port=port,
+                            discriminator=sni,
+                            reason="tls_handshake_failed"
+                        )
+
+                    if logger and processed_checks % 250 == 0:
+                        logger.info(
+                            "TLS progress | Processed: %s/%s | Actual checks: %s | Cached skips: %s | TLS endpoints: %s",
+                            processed_checks,
+                            total,
+                            actual_checks,
+                            skipped_cached,
+                            len(results)
+                        )
 
             finally:
                 queue.task_done()
@@ -205,7 +225,11 @@ async def run_tls_scan(
 
     output = {
         "results": list(results.values()),
-        "total_checks": completed,
+        "total_checks": actual_checks,
+        "processed_checks": processed_checks,
+        "actual_checks": actual_checks,
+        "skipped_cached": skipped_cached,
+        "planned_checks": total,
         "tls_open": len(results),
         "sni_hosts": sni_hosts,
         "elapsed_seconds": elapsed
@@ -213,8 +237,11 @@ async def run_tls_scan(
 
     if logger:
         logger.info(
-            "TLS completed | Checks: %s | TLS endpoints: %s | Duration: %ss",
-            completed,
+            "TLS completed | Planned: %s | Processed: %s | Actual checks: %s | Cached skips: %s | TLS endpoints: %s | Duration: %ss",
+            total,
+            processed_checks,
+            actual_checks,
+            skipped_cached,
             len(results),
             elapsed
         )
