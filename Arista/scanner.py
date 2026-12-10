@@ -477,16 +477,29 @@ async def _establish_tls_tunnel(
 ):
     context = ssl.create_default_context()
 
-    await writer.start_tls(
-        context,
-        server_hostname=target["host"],
-        ssl_handshake_timeout=timeout
+    tls_task = asyncio.create_task(
+        writer.start_tls(
+            context,
+            server_hostname=target["host"],
+            ssl_handshake_timeout=timeout
+        )
     )
+
+    try:
+        await asyncio.shield(tls_task)
+
+    except asyncio.CancelledError:
+        try:
+            await tls_task
+        except Exception:
+            pass
+
+        raise
 
     request = (
         f"GET {target['path']} HTTP/1.1\r\n"
         f"Host: {target['host']}\r\n"
-        "Connection: close\r\n"
+        "Connection: keep-alive\r\n"
         "User-Agent: Arista-Discovery/2.1\r\n"
         "Accept: */*\r\n"
         "\r\n"
