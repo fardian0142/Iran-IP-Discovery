@@ -54,6 +54,7 @@ async def run_pipeline(
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    clean_logs(output_dir)
 
     sampler_logger = create_stage_logger("sampler", output_dir)
     tcp_logger = create_stage_logger("tcp_scan", output_dir)
