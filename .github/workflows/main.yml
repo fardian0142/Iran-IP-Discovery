@@ -1,3 +1,4 @@
+
 name: Iran IP Discovery
 
 on:
@@ -37,14 +38,28 @@ jobs:
       - name: Prepare root output directory
         run: |
           rm -rf Arista/output
-          mkdir -p output
-          touch output/http.txt
-          touch output/https.txt
-          touch output/socks4.txt
-          touch output/socks5.txt
+          mkdir -p output/logs
+          mkdir -p output/tcp
+          mkdir -p output/tls
+          mkdir -p output/cidrs
+          mkdir -p output/batches
 
       - name: Run pipeline
         run: python Arista/main.py
+
+      - name: Upload scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iran-ip-discovery-${{ github.run_number }}
+          path: |
+            output/logs/
+            output/tcp/
+            output/tls/
+            output/summary.json
+            output/proxy_scan_summary.json
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Commit latest output
         if: success()
@@ -57,7 +72,12 @@ jobs:
 
           if git diff --cached --quiet; then
             echo "No output changes to commit."
-          else
-            git commit -m "Update latest discovery output"
-            git push origin HEAD:main
+            exit 0
           fi
+
+          git commit -m "Update latest discovery output"
+
+          git fetch origin main
+          git rebase origin/main
+
+          git push origin HEAD:main
