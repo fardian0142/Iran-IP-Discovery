@@ -1,4 +1,4 @@
-2026-12-10 21:15:41 | INFO | Pipeline started
-2026-12-10 21:15:41 | INFO | Scan cache initialized | Entries: 200000 | TTL: 60 days | Max entries: 200000
-2026-12-10 21:27:42 | INFO | Pipeline completed | Sampled: 5000 | TCP open: 1295 | TLS open: 392 | HTTP: 1 | HTTPS: 0 | SOCKS4: 0 | SOCKS5: 0 | Duration: 720.348s
-2026-12-10 21:27:42 | INFO | Cache summary | {'entries': 200343, 'tcp': 193317, 'tls': 4486, 'protocol': 2540, 'ttl_days': 60, 'max_entries': 200000, 'path': '/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output/cache/proxy_scan_cache.sqlite'}
+2026-12-10 21:30:35 | INFO | Pipeline started
+2026-12-10 21:30:35 | INFO | Scan cache initialized | Entries: 200000 | TTL: 60 days | Max entries: 200000
+2026-12-10 21:42:38 | INFO | Pipeline completed | Sampled: 5000 | TCP open: 1228 | TLS open: 412 | HTTP: 0 | HTTPS: 0 | SOCKS4: 0 | SOCKS5: 0 | Duration: 722.788s
+2026-12-10 21:42:38 | INFO | Cache summary | {'entries': 200479, 'tcp': 193310, 'tls': 4608, 'protocol': 2561, 'ttl_days': 60, 'max_entries': 200000, 'path': '/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output/cache/proxy_scan_cache.sqlite'}
