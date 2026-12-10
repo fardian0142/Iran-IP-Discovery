@@ -1,5 +1,6 @@
 
 import asyncio
+import ipaddress
 import json
 import ssl
 import time
@@ -34,6 +35,7 @@ class TLSChannel:
             server_hostname=server_hostname
         )
         self.buffer = bytearray()
+        self.eof_received = False
 
     async def flush(self):
         while self.outgoing.pending:
@@ -50,12 +52,16 @@ class TLSChannel:
             )
 
     async def receive(self):
+        if self.eof_received:
+            return False
+
         data = await asyncio.wait_for(
             self.reader.read(READ_CHUNK_SIZE),
             timeout=self.timeout
         )
 
         if not data:
+            self.eof_received = True
             self.incoming.write_eof()
             return False
 
@@ -87,6 +93,13 @@ class TLSChannel:
         while view:
             try:
                 written = self.ssl_object.write(view)
+
+                if written <= 0:
+                    raise ProbeFailure(
+                        "target_tls",
+                        "TLS write returned no progress"
+                    )
+
                 view = view[written:]
 
             except ssl.SSLWantReadError:
@@ -208,17 +221,13 @@ def normalize_targets(validation_targets):
             not host
             or any(char in host for char in "/:@?#")
             or any(char.isspace() for char in host)
+            or not 1 <= port <= 65535
+            or any(char in path for char in "\r\n")
         ):
-            continue
-
-        if not 1 <= port <= 65535:
             continue
 
         if not path.startswith("/"):
             path = "/" + path
-
-        if any(char in path for char in "\r\n"):
-            continue
 
         try:
             host = host.encode("idna").decode("ascii")
@@ -245,20 +254,74 @@ def normalize_targets(validation_targets):
 
 
 def parse_endpoint(endpoint):
+    if isinstance(endpoint, dict):
+        ip = endpoint.get("ip")
+        port = endpoint.get("port")
+
+        if ip is None or port is None:
+            return None
+
+        endpoint = f"{ip}:{port}"
+
+    elif isinstance(endpoint, (tuple, list)) and len(endpoint) == 2:
+        endpoint = f"{endpoint[0]}:{endpoint[1]}"
+
     if not isinstance(endpoint, str):
         return None
 
     try:
-        ip, port_text = endpoint.rsplit(":", 1)
+        ip_text, port_text = endpoint.strip().rsplit(":", 1)
+        ip = str(ipaddress.IPv4Address(ip_text))
         port = int(port_text)
 
-        if not ip or not 1 <= port <= 65535:
+        if not 1 <= port <= 65535:
             return None
 
         return ip, port
 
-    except (ValueError, AttributeError):
+    except (ValueError, TypeError):
         return None
+
+
+def normalize_candidate_sets(tcp_candidates):
+    candidate_sets = {
+        protocol: set()
+        for protocol in PROTOCOLS
+    }
+
+    if isinstance(tcp_candidates, dict):
+        for protocol in PROTOCOLS:
+            values = tcp_candidates.get(protocol)
+
+            if values is None:
+                values = tcp_candidates.get(protocol.upper())
+
+            if values is None:
+                continue
+
+            if isinstance(values, (str, bytes)):
+                values = [values]
+
+            for endpoint in values:
+                parsed = parse_endpoint(endpoint)
+
+                if parsed is not None:
+                    candidate_sets[protocol].add(parsed)
+
+    else:
+        if isinstance(tcp_candidates, (str, bytes)):
+            tcp_candidates = [tcp_candidates]
+
+        for endpoint in tcp_candidates or []:
+            parsed = parse_endpoint(endpoint)
+
+            if parsed is None:
+                continue
+
+            for protocol in PROTOCOLS:
+                candidate_sets[protocol].add(parsed)
+
+    return candidate_sets
 
 
 async def open_connection(ip, port, timeout, use_tls=False):
@@ -375,6 +438,9 @@ def parse_http_status(response):
             )
 
         return status_code
+
+    except ProbeFailure:
+        raise
 
     except (ValueError, UnicodeError) as exc:
         raise ProbeFailure(
@@ -552,8 +618,6 @@ async def _probe_http(ip, port, target, timeout, use_tls=False):
             "\r\n"
         ).encode("ascii")
 
-        stage = "proxy_handshake"
-
         writer.write(request)
 
         await asyncio.wait_for(
@@ -569,7 +633,7 @@ async def _probe_http(ip, port, target, timeout, use_tls=False):
             failure_stage="connect_tunnel"
         )
 
-        if connect_status != 200:
+        if not 200 <= connect_status < 300:
             raise ProbeFailure(
                 "connect_tunnel",
                 f"CONNECT status {connect_status}"
@@ -652,8 +716,6 @@ async def _probe_socks4(ip, port, target, timeout):
             + domain
             + b"\x00"
         )
-
-        stage = "proxy_handshake"
 
         writer.write(request)
 
@@ -1010,25 +1072,17 @@ async def run_protocol_check(
         raise ValueError("max_concurrent must be greater than zero")
 
     targets = normalize_targets(validation_targets)
+    candidate_sets = normalize_candidate_sets(tcp_candidates)
 
-    endpoints = []
-    seen = set()
+    endpoints = set()
 
-    for endpoint in tcp_candidates:
-        parsed = parse_endpoint(endpoint)
+    for values in candidate_sets.values():
+        endpoints.update(values)
 
-        if parsed is None:
-            continue
-
-        normalized = f"{parsed[0]}:{parsed[1]}"
-
-        if normalized in seen:
-            continue
-
-        seen.add(normalized)
-        endpoints.append(parsed)
-
-    total_jobs = len(endpoints) * len(PROTOCOLS)
+    total_jobs = sum(
+        len(candidate_sets[protocol])
+        for protocol in PROTOCOLS
+    )
 
     queue = asyncio.Queue(
         maxsize=max_concurrent * 4
@@ -1070,8 +1124,8 @@ async def run_protocol_check(
         )
 
     async def producer():
-        for ip, port in endpoints:
-            for protocol in PROTOCOLS:
+        for protocol in PROTOCOLS:
+            for ip, port in sorted(candidate_sets[protocol]):
                 await queue.put(
                     (ip, port, protocol)
                 )
