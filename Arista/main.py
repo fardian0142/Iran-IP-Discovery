@@ -24,29 +24,47 @@ def load_config(path):
     if not isinstance(config, dict):
         raise ValueError("Configuration must be a JSON object")
 
-    required_keys = ("source_url", "batch_size")
+    has_single = "source_url" in config
+    has_multiple = "source_urls" in config
 
-    for key in required_keys:
-        if key not in config:
-            raise ValueError(f"Missing config key: {key}")
+    if has_single and has_multiple:
+        raise ValueError("Cannot use both 'source_url' and 'source_urls'")
 
-    if (
-        not isinstance(config["source_url"], str)
-        or not config["source_url"].strip()
-    ):
-        raise ValueError("source_url must be a non-empty string")
+    if not has_single and not has_multiple:
+        raise ValueError("Missing config key: 'source_url' or 'source_urls'")
 
-    integer_settings = {
-        "batch_size": (1, None),
-        "max_prefix_length": (0, 32),
-        "request_timeout_seconds": (1, 300),
-        "download_retries": (0, 20),
-        "retry_backoff_seconds": (0, 60),
-        "proxy_scan_max_ips": (1, 10_000_000),
-        "proxy_scan_max_concurrent": (1, 2000),
-        "proxy_scan_batch_size": (1, 100_000),
-        "proxy_scan_max_file_size_mb": (1, 1024)
-    }
+    if has_single:
+        url = config["source_url"]
+
+        if not isinstance(url, str) or not url.strip():
+            raise ValueError("source_url must be a non-empty string")
+
+        config["source_urls"] = [url.strip()]
+        del config["source_url"]
+
+    else:
+        urls = config["source_urls"]
+
+        if not isinstance(urls, list) or not urls:
+            raise ValueError("source_urls must be a non-empty list")
+
+        valid_urls = []
+
+        for url in urls:
+            if not isinstance(url, str) or not url.strip():
+                raise ValueError(
+                    "Each entry in source_urls must be a non-empty string"
+                )
+
+            valid_urls.append(url.strip())
+
+        config["source_urls"] = valid_urls
+
+    if len(set(config["source_urls"])) != len(config["source_urls"]):
+        raise ValueError("Duplicate URLs found in source_urls")
+
+    if "batch_size" not in config:
+        raise ValueError("Missing config key: batch_size")
 
     defaults = {
         "max_prefix_length": 32,
@@ -61,6 +79,18 @@ def load_config(path):
 
     for key, default in defaults.items():
         config.setdefault(key, default)
+
+    integer_settings = {
+        "batch_size": (1, None),
+        "max_prefix_length": (0, 32),
+        "request_timeout_seconds": (1, 300),
+        "download_retries": (1, 20),
+        "retry_backoff_seconds": (0, 60),
+        "proxy_scan_max_ips": (1, 10_000_000),
+        "proxy_scan_max_concurrent": (1, 2000),
+        "proxy_scan_batch_size": (1, 100_000),
+        "proxy_scan_max_file_size_mb": (1, 1024)
+    }
 
     for key, (minimum, maximum) in integer_settings.items():
         value = config.get(key)
@@ -125,6 +155,8 @@ def load_config(path):
                 not isinstance(host, str)
                 or not host.strip()
                 or any(char in host for char in "/:@?#")
+                or "\r" in host
+                or "\n" in host
                 or not isinstance(port, int)
                 or isinstance(port, bool)
                 or not 1 <= port <= 65535
@@ -150,17 +182,21 @@ def save_summary(summary, output_dir):
     summary_path = output_dir / "summary.json"
     temporary_path = output_dir / "summary.json.tmp"
 
-    with open(temporary_path, "w", encoding="utf-8") as file:
-        json.dump(
-            summary,
-            file,
-            ensure_ascii=False,
-            indent=2
-        )
-        file.write("\n")
-        file.flush()
+    try:
+        with open(temporary_path, "w", encoding="utf-8") as file:
+            json.dump(
+                summary,
+                file,
+                ensure_ascii=False,
+                indent=2
+            )
+            file.write("\n")
+            file.flush()
 
-    temporary_path.replace(summary_path)
+        temporary_path.replace(summary_path)
+
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def log_summary(logger, summary):
@@ -203,6 +239,106 @@ def log_summary(logger, summary):
     )
 
 
+def download_sources(source_urls, output_dir, config, logger):
+    combined_content = []
+    successful_sources = []
+    failed_sources = []
+
+    total_sources = len(source_urls)
+
+    for index, url in enumerate(source_urls, start=1):
+        temp_source_path = output_dir / f"source_temp_{index}.txt"
+
+        logger.info(
+            "Downloading source %s/%s: %s",
+            index,
+            total_sources,
+            url
+        )
+
+        try:
+            downloaded_bytes = download_source(
+                url,
+                temp_source_path,
+                timeout=config["request_timeout_seconds"],
+                retries=config["download_retries"],
+                backoff=config["retry_backoff_seconds"],
+                logger=logger
+            )
+
+            if (
+                not temp_source_path.is_file()
+                or temp_source_path.stat().st_size == 0
+            ):
+                raise ValueError("Downloaded source file is empty or missing")
+
+            with open(
+                temp_source_path,
+                "r",
+                encoding="utf-8",
+                errors="replace"
+            ) as file:
+                content = file.read()
+
+            if not content.strip():
+                raise ValueError("Downloaded source contains no usable text")
+
+            combined_content.append(content)
+            successful_sources.append({
+                "url": url,
+                "downloaded_bytes": downloaded_bytes
+            })
+
+            logger.info(
+                "Source downloaded successfully: %s | Bytes: %s",
+                url,
+                downloaded_bytes
+            )
+
+        except Exception as exc:
+            failed_sources.append({
+                "url": url,
+                "error": str(exc)
+            })
+
+            logger.exception(
+                "Source download failed, continuing with next source: %s",
+                url
+            )
+
+        finally:
+            try:
+                temp_source_path.unlink(missing_ok=True)
+            except OSError:
+                logger.warning(
+                    "Could not remove temporary source file: %s",
+                    temp_source_path
+                )
+
+    if not combined_content:
+        raise RuntimeError(
+            "All configured sources failed or returned empty content"
+        )
+
+    source_path = output_dir / "source_latest.txt"
+
+    with open(source_path, "w", encoding="utf-8") as file:
+        file.write("\n".join(combined_content))
+        file.flush()
+
+    if not source_path.is_file() or source_path.stat().st_size == 0:
+        raise ValueError("Combined source file is empty")
+
+    logger.info(
+        "Source download completed | Successful: %s/%s | Failed: %s",
+        len(successful_sources),
+        total_sources,
+        len(failed_sources)
+    )
+
+    return source_path, successful_sources, failed_sources
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Iran IPv4 CIDR Discovery Pipeline"
@@ -233,24 +369,14 @@ def main():
         logger.info("Mode: IPv4 CIDR discovery pipeline")
         logger.info("Output directory: %s", OUTPUT_DIR)
 
-        logger.info("Stage 1: Downloading CIDR source")
+        logger.info("Stage 1: Downloading CIDR sources")
 
-        download_source(
-            config["source_url"],
-            source_path,
-            timeout=config["request_timeout_seconds"],
-            retries=config["download_retries"],
-            backoff=config["retry_backoff_seconds"],
+        source_path, successful_sources, failed_sources = download_sources(
+            source_urls=config["source_urls"],
+            output_dir=OUTPUT_DIR,
+            config=config,
             logger=logger
         )
-
-        if not source_path.is_file():
-            raise FileNotFoundError(
-                f"Downloaded source file not found: {source_path}"
-            )
-
-        if source_path.stat().st_size == 0:
-            raise ValueError("Downloaded source file is empty")
 
         logger.info("Stage 2: Processing IPv4 CIDRs")
 
@@ -305,16 +431,31 @@ def main():
 
             summary["proxy_scan"] = proxy_summary
 
+        summary["source_urls"] = config["source_urls"]
+        summary["successful_sources"] = successful_sources
+        summary["failed_sources"] = failed_sources
+        summary["source_download_summary"] = {
+            "total": len(config["source_urls"]),
+            "successful": len(successful_sources),
+            "failed": len(failed_sources)
+        }
+
         summary["elapsed_seconds"] = round(
             time.monotonic() - started,
             3
         )
 
-        summary["source_url"] = config["source_url"]
-
         save_summary(summary, OUTPUT_DIR)
 
         logger.info("Pipeline finished successfully")
+
+        logger.info(
+            "Source summary | Total: %s | Successful: %s | Failed: %s",
+            len(config["source_urls"]),
+            len(successful_sources),
+            len(failed_sources)
+        )
+
         logger.info(
             "Total execution time: %s seconds",
             summary["elapsed_seconds"]
