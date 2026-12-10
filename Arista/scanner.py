@@ -44,113 +44,62 @@ DEFAULT_VALIDATION_TARGETS = [
 MAX_WORKERS = 2000
 MAX_HTTP_HEADER_BYTES = 16384
 MAX_STATUS_LINE_BYTES = 4096
+IO_CLOSE_TIMEOUT = 0.5
 
-DIAG_CONTEXT = contextvars.ContextVar(
-    "diag_context",
-    default="unknown"
-)
-
-DIAG_STAGE = contextvars.ContextVar(
-    "diag_stage",
-    default="idle"
-)
-
-DIAG_LOGGER = contextvars.ContextVar(
-    "diag_logger",
-    default=None
-)
+DIAG_CONTEXT = contextvars.ContextVar("diag_context", default="unknown")
+DIAG_STAGE = contextvars.ContextVar("diag_stage", default="idle")
+DIAG_LOGGER = contextvars.ContextVar("diag_logger", default=None)
 
 
 def normalize_validation_targets(targets):
     if not isinstance(targets, list) or not targets:
-        raise ValueError(
-            "validation_targets must be a non-empty list"
-        )
+        raise ValueError("validation_targets must be a non-empty list")
 
     normalized = []
     seen = set()
 
     for item in targets:
         if not isinstance(item, dict):
-            raise ValueError(
-                "Each validation target must be an object"
-            )
+            raise ValueError("Each validation target must be an object")
 
-        host = str(
-            item.get("host", "")
-        ).strip()
+        host = str(item.get("host", "")).strip()
+        port = item.get("port", 443)
+        path = str(item.get("path", "/")).strip()
 
-        port = item.get(
-            "port",
-            443
-        )
-
-        path = str(
-            item.get("path", "/")
-        ).strip()
-
-        if not host:
-            raise ValueError(
-                "Validation target host cannot be empty"
-            )
-
-        if any(
-            char in host
-            for char in "/:@?#"
-        ):
-            raise ValueError(
-                f"Invalid validation target host: {host}"
-            )
+        if not host or any(char in host for char in "/:@?#"):
+            raise ValueError(f"Invalid validation target host: {host}")
 
         if (
             not isinstance(port, int)
             or isinstance(port, bool)
             or not 1 <= port <= 65535
         ):
-            raise ValueError(
-                f"Invalid validation target port: {port}"
-            )
+            raise ValueError(f"Invalid validation target port: {port}")
 
         try:
-            host = host.encode(
-                "idna"
-            ).decode("ascii")
-
+            host = host.encode("idna").decode("ascii")
         except UnicodeError as exc:
-            raise ValueError(
-                f"Invalid validation target host: {host}"
-            ) from exc
+            raise ValueError(f"Invalid validation target host: {host}") from exc
 
         if not path.startswith("/"):
             path = "/" + path
 
-        if any(
-            char in path
-            for char in "\r\n"
-        ):
-            raise ValueError(
-                "Invalid validation target path"
-            )
+        if any(char in path for char in "\r\n"):
+            raise ValueError("Invalid validation target path")
 
         try:
             path.encode("ascii")
-
         except UnicodeEncodeError as exc:
             raise ValueError(
                 "Validation target path must use ASCII characters"
             ) from exc
 
-        key = (
-            host.lower(),
-            port,
-            path
-        )
+        key = (host.lower(), port, path)
 
         if key in seen:
             continue
 
         seen.add(key)
-
         normalized.append({
             "host": host,
             "port": port,
@@ -158,30 +107,18 @@ def normalize_validation_targets(targets):
         })
 
     if not normalized:
-        raise ValueError(
-            "No valid validation targets configured"
-        )
+        raise ValueError("No valid validation targets configured")
 
     return normalized
 
 
-def sample_ips(
-    normalized_cidrs_file,
-    max_ips=10000
-):
+def sample_ips(normalized_cidrs_file, max_ips=10000):
     if max_ips < 1:
-        raise ValueError(
-            "max_ips must be greater than zero"
-        )
+        raise ValueError("max_ips must be greater than zero")
 
     networks = []
 
-    with open(
-        normalized_cidrs_file,
-        "r",
-        encoding="utf-8"
-    ) as file:
-
+    with open(normalized_cidrs_file, "r", encoding="utf-8") as file:
         for line in file:
             value = line.strip()
 
@@ -189,11 +126,7 @@ def sample_ips(
                 continue
 
             try:
-                network = ipaddress.ip_network(
-                    value,
-                    strict=True
-                )
-
+                network = ipaddress.ip_network(value, strict=True)
             except ValueError:
                 continue
 
@@ -207,10 +140,7 @@ def sample_ips(
             )
 
             if usable > 0:
-                networks.append((
-                    network,
-                    usable
-                ))
+                networks.append((network, usable))
 
     if not networks:
         return []
@@ -218,21 +148,9 @@ def sample_ips(
     rng = random.SystemRandom()
     rng.shuffle(networks)
 
-    total_available = sum(
-        capacity
-        for _, capacity in networks
-    )
-
-    target = min(
-        max_ips,
-        total_available
-    )
-
-    quotas = [
-        0
-        for _ in networks
-    ]
-
+    total_available = sum(capacity for _, capacity in networks)
+    target = min(max_ips, total_available)
+    quotas = [0] * len(networks)
     remaining = target
 
     while remaining > 0:
@@ -246,24 +164,12 @@ def sample_ips(
             break
 
         rng.shuffle(active)
-
-        share = max(
-            1,
-            (remaining + len(active) - 1) // len(active)
-        )
-
+        share = max(1, (remaining + len(active) - 1) // len(active))
         allocated = 0
 
         for index in active:
-            capacity = (
-                networks[index][1] - quotas[index]
-            )
-
-            amount = min(
-                share,
-                capacity,
-                remaining - allocated
-            )
+            capacity = networks[index][1] - quotas[index]
+            amount = min(share, capacity, remaining - allocated)
 
             if amount <= 0:
                 continue
@@ -281,55 +187,83 @@ def sample_ips(
 
     selected = []
 
-    for (
-        network,
-        usable
-    ), quota in zip(
-        networks,
-        quotas
-    ):
-
+    for (network, usable), quota in zip(networks, quotas):
         if quota <= 0:
             continue
 
-        offsets = rng.sample(
-            range(usable),
-            quota
-        )
+        offsets = rng.sample(range(usable), quota)
 
         if network.prefixlen >= 31:
             addresses = (
                 network.network_address + offset
                 for offset in offsets
             )
-
         else:
             addresses = (
                 network.network_address + offset + 1
                 for offset in offsets
             )
 
-        selected.extend(
-            str(address)
-            for address in addresses
-        )
+        selected.extend(str(address) for address in addresses)
 
     rng.shuffle(selected)
-
     return selected[:target]
+
+
+async def _await_io(awaitable, timeout):
+    return await asyncio.wait_for(awaitable, timeout=timeout)
+
+
+def _get_writer_transport(writer):
+    if writer is None:
+        return None
+
+    try:
+        transport = writer.transport
+    except Exception:
+        transport = None
+
+    if transport is None:
+        transport = getattr(writer, "_transport", None)
+
+    return transport
+
+
+def _abort_writer(writer, fallback_transport=None):
+    transport = _get_writer_transport(writer)
+
+    if transport is None:
+        transport = fallback_transport
+
+    if transport is None:
+        return
+
+    try:
+        if not transport.is_closing():
+            transport.abort()
+    except Exception:
+        try:
+            transport.abort()
+        except Exception:
+            pass
 
 
 async def _close_writer(writer):
     if writer is None:
         return
 
-    try:
-        transport = writer.transport
+    transport = _get_writer_transport(writer)
 
+    if transport is None:
+        return
+
+    try:
         if transport.is_closing():
             return
 
-        if writer.get_extra_info("ssl_object") is not None:
+        ssl_object = transport.get_extra_info("ssl_object")
+
+        if ssl_object is not None:
             transport.abort()
             return
 
@@ -337,47 +271,44 @@ async def _close_writer(writer):
 
         await asyncio.wait_for(
             writer.wait_closed(),
-            timeout=0.5
+            timeout=IO_CLOSE_TIMEOUT
         )
 
-    except Exception:
+    except asyncio.CancelledError:
+        _abort_writer(writer, transport)
+        raise
+
+    except Exception as exc:
         logger = DIAG_LOGGER.get()
 
         if logger:
-            logger.exception(
-                "Writer close failed | Endpoint: %s | Stage: %s",
+            logger.debug(
+                "Writer close fallback | Endpoint: %s | Error: %s",
                 DIAG_CONTEXT.get(),
-                DIAG_STAGE.get()
+                exc
             )
 
-        try:
-            writer.transport.abort()
-        except Exception:
-            pass
+        _abort_writer(writer, transport)
 
 
-async def check_tcp(
-    ip,
-    port,
-    timeout
-):
+async def check_tcp(ip, port, timeout):
     writer = None
 
     try:
-        _, writer = await asyncio.wait_for(
+        _, writer = await _await_io(
             asyncio.open_connection(
                 ip,
-                port
+                port,
+                limit=MAX_HTTP_HEADER_BYTES
             ),
-            timeout=timeout
+            timeout
         )
-
         return True
 
-    except (
-        OSError,
-        asyncio.TimeoutError
-    ):
+    except asyncio.CancelledError:
+        raise
+
+    except Exception:
         return False
 
     finally:
@@ -388,14 +319,12 @@ async def check_tcp(
 async def _open_proxy(
     ip,
     port,
+    timeout,
     use_tls=False,
     tls_server_hostname=None
 ):
     if use_tls:
-        context = ssl.SSLContext(
-            ssl.PROTOCOL_TLS_CLIENT
-        )
-
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
 
@@ -409,18 +338,34 @@ async def _open_proxy(
             ip,
             port,
             ssl=context,
-            server_hostname=server_hostname
+            server_hostname=server_hostname,
+            ssl_handshake_timeout=timeout,
+            limit=MAX_HTTP_HEADER_BYTES
         )
 
-    return await asyncio.open_connection(
-        ip,
-        port
+    return await _await_io(
+        asyncio.open_connection(
+            ip,
+            port,
+            limit=MAX_HTTP_HEADER_BYTES
+        ),
+        timeout
     )
 
 
-async def _read_status_and_headers(reader):
+async def _read_status_and_headers(reader, timeout):
+    deadline = time.monotonic() + timeout
+
     try:
-        status_line = await reader.readline()
+        remaining = deadline - time.monotonic()
+
+        if remaining <= 0:
+            return None
+
+        status_line = await _await_io(
+            reader.readline(),
+            remaining
+        )
 
         if (
             not status_line
@@ -433,15 +378,11 @@ async def _read_status_and_headers(reader):
             errors="replace"
         ).strip().split()
 
-        if len(parts) < 2:
-            return None
-
-        if not parts[0].startswith("HTTP/"):
+        if len(parts) < 2 or not parts[0].startswith("HTTP/"):
             return None
 
         try:
             status = int(parts[1])
-
         except ValueError:
             return None
 
@@ -451,7 +392,15 @@ async def _read_status_and_headers(reader):
         total_size = len(status_line)
 
         while True:
-            line = await reader.readline()
+            remaining = deadline - time.monotonic()
+
+            if remaining <= 0:
+                return None
+
+            line = await _await_io(
+                reader.readline(),
+                remaining
+            )
 
             if not line:
                 return None
@@ -461,31 +410,25 @@ async def _read_status_and_headers(reader):
             if total_size > MAX_HTTP_HEADER_BYTES:
                 return None
 
-            if line in (
-                b"\r\n",
-                b"\n"
-            ):
-                break
+            if line in (b"\r\n", b"\n"):
+                return status
 
-        return status
+    except asyncio.CancelledError:
+        raise
 
     except (
         asyncio.IncompleteReadError,
         asyncio.LimitOverrunError,
+        OSError,
         ValueError
     ):
         return None
 
 
-async def _establish_tls_tunnel(
-    reader,
-    writer,
-    target,
-    timeout
-):
+async def _establish_tls_tunnel(reader, writer, target, timeout):
     logger = DIAG_LOGGER.get()
-    context = DIAG_CONTEXT.get()
-
+    endpoint = DIAG_CONTEXT.get()
+    original_transport = _get_writer_transport(writer)
     stage_token = DIAG_STAGE.set("tls_handshake")
 
     try:
@@ -508,50 +451,64 @@ async def _establish_tls_tunnel(
             "\r\n"
         )
 
-        writer.write(
-            request.encode("ascii")
-        )
-
-        await writer.drain()
+        writer.write(request.encode("ascii"))
+        await _await_io(writer.drain(), timeout)
 
         DIAG_STAGE.set("http_response")
 
-        status = await _read_status_and_headers(
-            reader
-        )
+        status = await _read_status_and_headers(reader, timeout)
 
         if status is None:
-            if logger:
-                logger.warning(
-                    "TLS validation failed | Endpoint: %s | "
-                    "Stage: %s | Reason: Invalid HTTP response",
-                    context,
-                    DIAG_STAGE.get()
-                )
+            return "rejected"
 
-            return False
-
-        return 200 <= status < 400
+        return "valid" if 200 <= status < 400 else "rejected"
 
     except asyncio.CancelledError:
+        _abort_writer(writer, original_transport)
+
         if logger:
             logger.warning(
                 "TLS validation cancelled | Endpoint: %s | Stage: %s",
-                context,
+                endpoint,
                 DIAG_STAGE.get()
             )
 
         raise
 
-    except Exception:
+    except (
+        ssl.SSLError,
+        asyncio.TimeoutError,
+        OSError,
+        ConnectionError,
+        RuntimeError,
+        ValueError
+    ) as exc:
+        _abort_writer(writer, original_transport)
+
         if logger:
-            logger.exception(
-                "TLS validation exception | Endpoint: %s | Stage: %s",
-                context,
-                DIAG_STAGE.get()
+            logger.debug(
+                "TLS validation failed | Endpoint: %s | "
+                "Stage: %s | Error: %s",
+                endpoint,
+                DIAG_STAGE.get(),
+                exc
             )
 
-        raise
+        return "tls_failed"
+
+    except Exception as exc:
+        _abort_writer(writer, original_transport)
+
+        if logger:
+            logger.warning(
+                "TLS validation exception | Endpoint: %s | "
+                "Stage: %s | Error: %s",
+                endpoint,
+                DIAG_STAGE.get(),
+                exc
+            )
+
+        return "error"
 
     finally:
         DIAG_STAGE.reset(stage_token)
@@ -571,13 +528,12 @@ async def _probe_http(
         reader, writer = await _open_proxy(
             ip,
             port,
+            timeout,
             use_tls=use_tls,
             tls_server_hostname=tls_server_hostname
         )
 
-        destination = (
-            f"{target['host']}:{target['port']}"
-        )
+        destination = f"{target['host']}:{target['port']}"
 
         request = (
             f"CONNECT {destination} HTTP/1.1\r\n"
@@ -587,15 +543,10 @@ async def _probe_http(
             "\r\n"
         )
 
-        writer.write(
-            request.encode("ascii")
-        )
+        writer.write(request.encode("ascii"))
+        await _await_io(writer.drain(), timeout)
 
-        await writer.drain()
-
-        status = await _read_status_and_headers(
-            reader
-        )
+        status = await _read_status_and_headers(reader, timeout)
 
         if status is None:
             return "rejected"
@@ -606,60 +557,41 @@ async def _probe_http(
         if status != 200:
             return "rejected"
 
-        valid = await _establish_tls_tunnel(
+        return await _establish_tls_tunnel(
             reader,
             writer,
             target,
             timeout
         )
 
-        return (
-            "valid"
-            if valid
-            else "rejected"
-        )
-
     finally:
         await _close_writer(writer)
 
 
-async def _probe_https(
-    ip,
-    port,
-    target,
-    timeout
-):
+async def _probe_https(ip, port, target, timeout):
     try:
-        status = await asyncio.wait_for(
-            _probe_http(
-                ip,
-                port,
-                target,
-                timeout,
-                use_tls=True,
-                tls_server_hostname=""
-            ),
-            timeout=timeout
+        return await _probe_http(
+            ip,
+            port,
+            target,
+            timeout,
+            use_tls=True,
+            tls_server_hostname=""
         )
 
-        if status == "valid":
-            return "valid"
-
-        if status == "auth_required":
-            return "auth_required"
-
-        return status
+    except asyncio.CancelledError:
+        raise
 
     except asyncio.TimeoutError:
         return "timeout"
 
     except ssl.SSLError:
-        return "error"
+        return "tls_failed"
 
     except (
         OSError,
+        ConnectionError,
         asyncio.IncompleteReadError,
-        asyncio.LimitOverrunError,
         ValueError
     ):
         return "rejected"
@@ -668,22 +600,17 @@ async def _probe_https(
         return "error"
 
 
-async def _probe_http_forward(
-    ip,
-    port,
-    target
-):
+async def _probe_http_forward(ip, port, target, timeout):
     writer = None
 
     try:
-        reader, writer = await asyncio.open_connection(
+        reader, writer = await _open_proxy(
             ip,
-            port
+            port,
+            timeout
         )
 
-        destination = (
-            f"http://{target['host']}{target['path']}"
-        )
+        destination = f"http://{target['host']}{target['path']}"
 
         request = (
             f"GET {destination} HTTP/1.1\r\n"
@@ -694,80 +621,54 @@ async def _probe_http_forward(
             "\r\n"
         )
 
-        writer.write(
-            request.encode("ascii")
-        )
+        writer.write(request.encode("ascii"))
+        await _await_io(writer.drain(), timeout)
 
-        await writer.drain()
-
-        status = await _read_status_and_headers(
-            reader
-        )
+        status = await _read_status_and_headers(reader, timeout)
 
         if status is None:
             return "rejected"
 
-        return (
-            "valid"
-            if 200 <= status < 400
-            else "rejected"
-        )
+        return "valid" if 200 <= status < 400 else "rejected"
 
     finally:
         await _close_writer(writer)
 
 
-async def _consume_socks5_address(
-    reader,
-    address_type
-):
+async def _consume_socks5_address(reader, address_type, timeout):
     if address_type == 1:
-        await reader.readexactly(4)
+        await _await_io(reader.readexactly(4), timeout)
 
     elif address_type == 3:
-        length = (
-            await reader.readexactly(1)
-        )[0]
+        length = (await _await_io(reader.readexactly(1), timeout))[0]
 
         if length == 0:
-            raise ValueError(
-                "Empty SOCKS5 domain address"
-            )
+            raise ValueError("Empty SOCKS5 domain address")
 
-        await reader.readexactly(length)
+        await _await_io(reader.readexactly(length), timeout)
 
     elif address_type == 4:
-        await reader.readexactly(16)
+        await _await_io(reader.readexactly(16), timeout)
 
     else:
-        raise ValueError(
-            "Unsupported SOCKS5 address type"
-        )
+        raise ValueError("Unsupported SOCKS5 address type")
 
-    await reader.readexactly(2)
+    await _await_io(reader.readexactly(2), timeout)
 
 
-async def _probe_socks5(
-    ip,
-    port,
-    target,
-    timeout
-):
+async def _probe_socks5(ip, port, target, timeout):
     writer = None
 
     try:
-        reader, writer = await asyncio.open_connection(
-            ip,
-            port
+        reader, writer = await _open_proxy(ip, port, timeout)
+
+        writer.write(b"\x05\x02\x00\x02")
+        await _await_io(writer.drain(), timeout)
+
+        greeting = await _await_io(
+            reader.readexactly(2),
+            timeout
         )
-
-        writer.write(
-            b"\x05\x02\x00\x02"
-        )
-
-        await writer.drain()
-
-        greeting = await reader.readexactly(2)
 
         if greeting[0] != 5:
             return "rejected"
@@ -791,36 +692,27 @@ async def _probe_socks5(
         )
 
         writer.write(request)
+        await _await_io(writer.drain(), timeout)
 
-        await writer.drain()
+        response = await _await_io(
+            reader.readexactly(4),
+            timeout
+        )
 
-        response = await reader.readexactly(4)
-
-        if response[0] != 5:
-            return "rejected"
-
-        if response[1] != 0:
-            return "rejected"
-
-        if response[2] != 0:
+        if response[0] != 5 or response[1] != 0 or response[2] != 0:
             return "rejected"
 
         await _consume_socks5_address(
             reader,
-            response[3]
+            response[3],
+            timeout
         )
 
-        valid = await _establish_tls_tunnel(
+        return await _establish_tls_tunnel(
             reader,
             writer,
             target,
             timeout
-        )
-
-        return (
-            "valid"
-            if valid
-            else "rejected"
         )
 
     finally:
@@ -837,10 +729,7 @@ async def _socks4_handshake(
     writer = None
 
     try:
-        reader, writer = await asyncio.open_connection(
-            ip,
-            port
-        )
+        reader, writer = await _open_proxy(ip, port, timeout)
 
         if use_domain:
             domain = target["host"].encode("idna")
@@ -858,11 +747,14 @@ async def _socks4_handshake(
         else:
             loop = asyncio.get_running_loop()
 
-            addresses = await loop.getaddrinfo(
-                target["host"],
-                target["port"],
-                family=socket.AF_INET,
-                type=socket.SOCK_STREAM
+            addresses = await _await_io(
+                loop.getaddrinfo(
+                    target["host"],
+                    target["port"],
+                    family=socket.AF_INET,
+                    type=socket.SOCK_STREAM
+                ),
+                timeout
             )
 
             if not addresses:
@@ -872,10 +764,7 @@ async def _socks4_handshake(
                 addresses[0][4][0]
             )
 
-            destination = (
-                destination_ip.packed
-                + b"\x00"
-            )
+            destination = destination_ip.packed + b"\x00"
 
         request = (
             b"\x04\x01"
@@ -884,53 +773,38 @@ async def _socks4_handshake(
         )
 
         writer.write(request)
+        await _await_io(writer.drain(), timeout)
 
-        await writer.drain()
+        response = await _await_io(
+            reader.readexactly(8),
+            timeout
+        )
 
-        response = await reader.readexactly(8)
-
-        if response[0] != 0:
+        if response[0] != 0 or response[1] != 90:
             return "rejected"
 
-        if response[1] != 90:
-            return "rejected"
-
-        valid = await _establish_tls_tunnel(
+        return await _establish_tls_tunnel(
             reader,
             writer,
             target,
             timeout
         )
 
-        return (
-            "valid"
-            if valid
-            else "rejected"
-        )
-
     finally:
         await _close_writer(writer)
 
 
-async def _probe_socks4(
-    ip,
-    port,
-    target,
-    timeout
-):
+async def _probe_socks4(ip, port, target, timeout):
     statuses = set()
 
     for use_domain in (True, False):
         try:
-            status = await asyncio.wait_for(
-                _socks4_handshake(
-                    ip,
-                    port,
-                    target,
-                    use_domain,
-                    timeout
-                ),
-                timeout=timeout
+            status = await _socks4_handshake(
+                ip,
+                port,
+                target,
+                use_domain,
+                timeout
             )
 
             if status == "valid":
@@ -938,16 +812,19 @@ async def _probe_socks4(
 
             statuses.add(status)
 
+        except asyncio.CancelledError:
+            raise
+
         except asyncio.TimeoutError:
             statuses.add("timeout")
 
         except ssl.SSLError:
-            statuses.add("error")
+            statuses.add("tls_failed")
 
         except (
             OSError,
+            ConnectionError,
             asyncio.IncompleteReadError,
-            asyncio.LimitOverrunError,
             ValueError
         ):
             statuses.add("rejected")
@@ -955,11 +832,9 @@ async def _probe_socks4(
         except Exception:
             statuses.add("error")
 
-    if "timeout" in statuses:
-        return "timeout"
-
-    if "error" in statuses:
-        return "error"
+    for status in ("auth_required", "timeout", "tls_failed", "error"):
+        if status in statuses:
+            return status
 
     return "rejected"
 
@@ -976,25 +851,20 @@ async def validate_proxy(
     for target in validation_targets:
         try:
             if protocol == "http":
-                status = await asyncio.wait_for(
-                    _probe_http(
-                        ip,
-                        port,
-                        target,
-                        timeout,
-                        use_tls=False
-                    ),
-                    timeout=timeout
+                status = await _probe_http(
+                    ip,
+                    port,
+                    target,
+                    timeout,
+                    use_tls=False
                 )
 
                 if status == "rejected":
-                    status = await asyncio.wait_for(
-                        _probe_http_forward(
-                            ip,
-                            port,
-                            target
-                        ),
-                        timeout=timeout
+                    status = await _probe_http_forward(
+                        ip,
+                        port,
+                        target,
+                        timeout
                     )
 
             elif protocol == "https":
@@ -1014,14 +884,11 @@ async def validate_proxy(
                 )
 
             elif protocol == "socks5":
-                status = await asyncio.wait_for(
-                    _probe_socks5(
-                        ip,
-                        port,
-                        target,
-                        timeout
-                    ),
-                    timeout=timeout
+                status = await _probe_socks5(
+                    ip,
+                    port,
+                    target,
+                    timeout
                 )
 
             else:
@@ -1032,16 +899,19 @@ async def validate_proxy(
 
             statuses.add(status)
 
+        except asyncio.CancelledError:
+            raise
+
         except asyncio.TimeoutError:
             statuses.add("timeout")
 
         except ssl.SSLError:
-            statuses.add("error")
+            statuses.add("tls_failed")
 
         except (
             OSError,
+            ConnectionError,
             asyncio.IncompleteReadError,
-            asyncio.LimitOverrunError,
             ValueError
         ):
             statuses.add("rejected")
@@ -1049,14 +919,9 @@ async def validate_proxy(
         except Exception:
             statuses.add("error")
 
-    if "auth_required" in statuses:
-        return "auth_required"
-
-    if "timeout" in statuses:
-        return "timeout"
-
-    if "error" in statuses:
-        return "error"
+    for status in ("auth_required", "timeout", "tls_failed", "error"):
+        if status in statuses:
+            return status
 
     return "rejected"
 
@@ -1072,16 +937,10 @@ async def _run_tcp_scan(
 ):
     batches = [
         ips[start:start + batch_size]
-        for start in range(
-            0,
-            len(ips),
-            batch_size
-        )
+        for start in range(0, len(ips), batch_size)
     ]
 
-    queue = asyncio.Queue(
-        maxsize=max_concurrent * 8
-    )
+    queue = asyncio.Queue(maxsize=max_concurrent * 8)
 
     tcp_candidates = {
         protocol: set()
@@ -1093,30 +952,16 @@ async def _run_tcp_scan(
 
     batch_expected = {
         index: len(batch) * len(ports)
-        for index, batch in enumerate(
-            batches,
-            start=1
-        )
+        for index, batch in enumerate(batches, start=1)
     }
 
-    batch_completed = {
-        index: 0
-        for index in batch_expected
-    }
-
-    batch_found = {
-        index: 0
-        for index in batch_expected
-    }
-
+    batch_completed = {index: 0 for index in batch_expected}
+    batch_found = {index: 0 for index in batch_expected}
     batch_started = {}
     batch_finished = {}
 
     async def producer():
-        for batch_number, batch in enumerate(
-            batches,
-            start=1
-        ):
+        for batch_number, batch in enumerate(batches, start=1):
             if logger:
                 logger.info(
                     "TCP queue | Batch %s/%s | IPs: %s",
@@ -1127,11 +972,7 @@ async def _run_tcp_scan(
 
             for ip in batch:
                 for port in ports:
-                    await queue.put((
-                        batch_number,
-                        ip,
-                        port
-                    ))
+                    await queue.put((batch_number, ip, port))
 
         for _ in range(max_concurrent):
             await queue.put(None)
@@ -1149,25 +990,16 @@ async def _run_tcp_scan(
                 batch_number, ip, port = job
 
                 if batch_number not in batch_started:
-                    batch_started[batch_number] = (
-                        time.monotonic()
-                    )
+                    batch_started[batch_number] = time.monotonic()
 
-                is_open = await check_tcp(
-                    ip,
-                    port,
-                    timeout
-                )
+                is_open = await check_tcp(ip, port, timeout)
 
                 if is_open:
                     entry = f"{ip}:{port}"
-
                     batch_found[batch_number] += 1
 
                     for protocol in port_protocols[port]:
-                        tcp_candidates[protocol].add(
-                            entry
-                        )
+                        tcp_candidates[protocol].add(entry)
 
                 completed += 1
                 batch_completed[batch_number] += 1
@@ -1180,13 +1012,8 @@ async def _run_tcp_scan(
                         completed * 100 / total_checks
                     )
 
-                if (
-                    batch_completed[batch_number]
-                    == batch_expected[batch_number]
-                ):
-                    batch_finished[batch_number] = (
-                        time.monotonic()
-                    )
+                if batch_completed[batch_number] == batch_expected[batch_number]:
+                    batch_finished[batch_number] = time.monotonic()
 
                     if logger:
                         elapsed = (
@@ -1195,9 +1022,8 @@ async def _run_tcp_scan(
                         )
 
                         logger.info(
-                            "TCP Batch %s/%s completed | "
-                            "Checks: %s | Candidates: %s | "
-                            "Elapsed: %.2fs",
+                            "TCP Batch %s/%s completed | Checks: %s | "
+                            "Candidates: %s | Elapsed: %.2fs",
                             batch_number,
                             len(batches),
                             batch_completed[batch_number],
@@ -1215,18 +1041,13 @@ async def _run_tcp_scan(
         for _ in range(max_concurrent)
     ]
 
-    producer_task = asyncio.create_task(
-        producer()
-    )
+    producer_task = asyncio.create_task(producer())
 
     try:
         await producer_task
+        await asyncio.gather(*workers)
 
-        await asyncio.gather(
-            *workers
-        )
-
-    except Exception:
+    except BaseException:
         producer_task.cancel()
 
         for task in workers:
@@ -1237,27 +1058,15 @@ async def _run_tcp_scan(
             *workers,
             return_exceptions=True
         )
-
         raise
 
-    elapsed = round(
-        time.monotonic() - started,
-        3
-    )
+    elapsed = round(time.monotonic() - started, 3)
 
     batch_summaries = []
 
-    for batch_number, batch in enumerate(
-        batches,
-        start=1
-    ):
-        batch_start = batch_started.get(
-            batch_number
-        )
-
-        batch_end = batch_finished.get(
-            batch_number
-        )
+    for batch_number, batch in enumerate(batches, start=1):
+        batch_start = batch_started.get(batch_number)
+        batch_end = batch_finished.get(batch_number)
 
         batch_summaries.append({
             "batch": batch_number,
@@ -1266,14 +1075,8 @@ async def _run_tcp_scan(
             "expected_checks": batch_expected[batch_number],
             "tcp_open_candidates": batch_found[batch_number],
             "elapsed_seconds": (
-                round(
-                    batch_end - batch_start,
-                    3
-                )
-                if (
-                    batch_start is not None
-                    and batch_end is not None
-                )
+                round(batch_end - batch_start, 3)
+                if batch_start is not None and batch_end is not None
                 else None
             ),
             "completed": (
@@ -1292,11 +1095,7 @@ async def _run_tcp_scan(
             elapsed
         )
 
-    return (
-        tcp_candidates,
-        elapsed,
-        batch_summaries
-    )
+    return tcp_candidates, elapsed, batch_summaries
 
 
 async def _run_validation(
@@ -1310,51 +1109,34 @@ async def _run_validation(
 
     for protocol, entries in tcp_candidates.items():
         for entry in entries:
-            ip, port = entry.rsplit(
-                ":",
-                1
-            )
-
-            jobs.append((
-                protocol,
-                ip,
-                int(port),
-                entry
-            ))
+            ip, port = entry.rsplit(":", 1)
+            jobs.append((protocol, ip, int(port), entry))
 
     results = {
         protocol: set()
         for protocol in PROTOCOL_PORTS
     }
 
+    metric_names = (
+        "tested",
+        "valid",
+        "auth_required",
+        "rejected",
+        "timeout",
+        "tls_failed",
+        "error"
+    )
+
     metrics = {
-        protocol: {
-            "tested": 0,
-            "valid": 0,
-            "auth_required": 0,
-            "rejected": 0,
-            "timeout": 0,
-            "error": 0
-        }
+        protocol: {name: 0 for name in metric_names}
         for protocol in PROTOCOL_PORTS
     }
 
     if not jobs:
         return results, metrics, 0.0
 
-    worker_count = min(
-        max_concurrent,
-        MAX_WORKERS,
-        len(jobs)
-    )
-
-    queue = asyncio.Queue(
-        maxsize=max(
-            100,
-            worker_count * 8
-        )
-    )
-
+    worker_count = min(max_concurrent, MAX_WORKERS, len(jobs))
+    queue = asyncio.Queue(maxsize=max(100, worker_count * 8))
     completed = 0
     total = len(jobs)
 
@@ -1376,7 +1158,6 @@ async def _run_validation(
                     return
 
                 protocol, ip, port, entry = job
-
                 context_token = DIAG_CONTEXT.set(
                     f"{protocol.upper()} {ip}:{port}"
                 )
@@ -1390,16 +1171,30 @@ async def _run_validation(
                         validation_targets
                     )
 
+                except asyncio.CancelledError:
+                    raise
+
+                except Exception as exc:
+                    status = "error"
+
+                    if logger:
+                        logger.debug(
+                            "Validation worker error | Endpoint: %s | Error: %s",
+                            DIAG_CONTEXT.get(),
+                            exc
+                        )
+
                 finally:
                     DIAG_CONTEXT.reset(context_token)
+
+                if status not in metrics[protocol]:
+                    status = "error"
 
                 metrics[protocol]["tested"] += 1
                 metrics[protocol][status] += 1
 
                 if status == "valid":
-                    results[protocol].add(
-                        entry
-                    )
+                    results[protocol].add(entry)
 
                 completed += 1
 
@@ -1421,18 +1216,13 @@ async def _run_validation(
         for _ in range(worker_count)
     ]
 
-    producer_task = asyncio.create_task(
-        producer()
-    )
+    producer_task = asyncio.create_task(producer())
 
     try:
         await producer_task
+        await asyncio.gather(*workers)
 
-        await asyncio.gather(
-            *workers
-        )
-
-    except Exception:
+    except BaseException:
         producer_task.cancel()
 
         for task in workers:
@@ -1443,33 +1233,21 @@ async def _run_validation(
             *workers,
             return_exceptions=True
         )
-
         raise
 
-    elapsed = round(
-        time.monotonic() - started,
-        3
-    )
+    elapsed = round(time.monotonic() - started, 3)
 
     if logger:
         logger.info(
-            "Protocol validation completed | "
-            "Tested: %s | Valid protocol matches: %s | "
-            "Workers: %s | Duration: %.3fs",
+            "Protocol validation completed | Tested: %s | "
+            "Valid protocol matches: %s | Workers: %s | Duration: %.3fs",
             completed,
-            sum(
-                len(entries)
-                for entries in results.values()
-            ),
+            sum(len(entries) for entries in results.values()),
             worker_count,
             elapsed
         )
 
-    return (
-        results,
-        metrics,
-        elapsed
-    )
+    return results, metrics, elapsed
 
 
 async def scan_proxies(
@@ -1481,9 +1259,7 @@ async def scan_proxies(
     logger=None
 ):
     if timeout <= 0:
-        raise ValueError(
-            "timeout must be greater than zero"
-        )
+        raise ValueError("timeout must be greater than zero")
 
     if not 1 <= max_concurrent <= MAX_WORKERS:
         raise ValueError(
@@ -1491,14 +1267,10 @@ async def scan_proxies(
         )
 
     if batch_size < 1:
-        raise ValueError(
-            "batch_size must be greater than zero"
-        )
+        raise ValueError("batch_size must be greater than zero")
 
     if not ips:
-        raise ValueError(
-            "No IP addresses supplied for scanning"
-        )
+        raise ValueError("No IP addresses supplied for scanning")
 
     targets = normalize_validation_targets(
         validation_targets or DEFAULT_VALIDATION_TARGETS
@@ -1508,16 +1280,10 @@ async def scan_proxies(
 
     for protocol, protocol_ports in PROTOCOL_PORTS.items():
         for port in protocol_ports:
-            port_protocols.setdefault(
-                port,
-                []
-            ).append(protocol)
+            port_protocols.setdefault(port, []).append(protocol)
 
-    ports = sorted(
-        port_protocols
-    )
-
-    DIAG_LOGGER.set(logger)
+    ports = sorted(port_protocols)
+    logger_token = DIAG_LOGGER.set(logger)
 
     if logger:
         loop = asyncio.get_running_loop()
@@ -1526,8 +1292,8 @@ async def scan_proxies(
             exception = context.get("exception")
 
             logger.error(
-                "ASYNCIO CALLBACK ERROR | Endpoint: %s | "
-                "Stage: %s | Message: %s | Protocol: %r | Transport: %r",
+                "ASYNCIO CALLBACK ERROR | Endpoint: %s | Stage: %s | "
+                "Message: %s | Protocol: %r | Transport: %r",
                 DIAG_CONTEXT.get(),
                 DIAG_STAGE.get(),
                 context.get("message", "Unknown asyncio error"),
@@ -1540,106 +1306,81 @@ async def scan_proxies(
                 ) if exception else None
             )
 
-        loop.set_exception_handler(
-            diagnostic_exception_handler
+        loop.set_exception_handler(diagnostic_exception_handler)
+
+    try:
+        if logger:
+            logger.info(
+                "Discovery configuration | IPs: %s | Unique ports: %s | "
+                "TCP checks: %s | Workers: %s | Timeout: %ss | Targets: %s",
+                len(ips),
+                len(ports),
+                len(ips) * len(ports),
+                max_concurrent,
+                timeout,
+                len(targets)
+            )
+
+        started = time.monotonic()
+
+        tcp_candidates, tcp_elapsed, batch_summaries = await _run_tcp_scan(
+            ips=ips,
+            ports=ports,
+            port_protocols=port_protocols,
+            timeout=timeout,
+            max_concurrent=max_concurrent,
+            batch_size=batch_size,
+            logger=logger
         )
 
-    if logger:
-        logger.info(
-            "Discovery configuration | IPs: %s | "
-            "Unique ports: %s | TCP checks: %s | "
-            "Workers: %s | Timeout: %ss | Targets: %s",
-            len(ips),
-            len(ports),
-            len(ips) * len(ports),
-            max_concurrent,
-            timeout,
-            len(targets)
+        validation_results, validation_metrics, validation_elapsed = (
+            await _run_validation(
+                tcp_candidates=tcp_candidates,
+                timeout=timeout,
+                max_concurrent=max_concurrent,
+                validation_targets=targets,
+                logger=logger
+            )
         )
 
-    started = time.monotonic()
+        total_elapsed = round(time.monotonic() - started, 3)
 
-    (
-        tcp_candidates,
-        tcp_elapsed,
-        batch_summaries
-    ) = await _run_tcp_scan(
-        ips=ips,
-        ports=ports,
-        port_protocols=port_protocols,
-        timeout=timeout,
-        max_concurrent=max_concurrent,
-        batch_size=batch_size,
-        logger=logger
-    )
-
-    (
-        validation_results,
-        validation_metrics,
-        validation_elapsed
-    ) = await _run_validation(
-        tcp_candidates=tcp_candidates,
-        timeout=timeout,
-        max_concurrent=max_concurrent,
-        validation_targets=targets,
-        logger=logger
-    )
-
-    total_elapsed = round(
-        time.monotonic() - started,
-        3
-    )
-
-    tcp_open_unique_endpoints = len(
-        set().union(
-            *tcp_candidates.values()
+        tcp_open_unique_endpoints = len(
+            set().union(*tcp_candidates.values())
         )
-    )
 
-    metrics = {
-        "unique_ports": len(ports),
-        "tcp_checks": len(ips) * len(ports),
-        "tcp_open_candidates": {
-            protocol: len(entries)
-            for protocol, entries in tcp_candidates.items()
-        },
-        "tcp_open_unique_endpoints": tcp_open_unique_endpoints,
-        "validation": validation_metrics,
-        "tcp_scan_seconds": tcp_elapsed,
-        "validation_seconds": validation_elapsed,
-        "total_scan_seconds": total_elapsed,
-        "validation_targets": targets
-    }
+        metrics = {
+            "unique_ports": len(ports),
+            "tcp_checks": len(ips) * len(ports),
+            "tcp_open_candidates": {
+                protocol: len(entries)
+                for protocol, entries in tcp_candidates.items()
+            },
+            "tcp_open_unique_endpoints": tcp_open_unique_endpoints,
+            "validation": validation_metrics,
+            "tcp_scan_seconds": tcp_elapsed,
+            "validation_seconds": validation_elapsed,
+            "total_scan_seconds": total_elapsed,
+            "validation_targets": targets
+        }
 
-    final_results = {
-        protocol: sorted(entries)
-        for protocol, entries in validation_results.items()
-    }
+        final_results = {
+            protocol: sorted(entries)
+            for protocol, entries in validation_results.items()
+        }
 
-    return (
-        final_results,
-        total_elapsed,
-        batch_summaries,
-        metrics
-    )
+        return final_results, total_elapsed, batch_summaries, metrics
+
+    finally:
+        DIAG_LOGGER.reset(logger_token)
 
 
-def update_output_file(
-    path,
-    new_entries,
-    max_bytes
-):
+def update_output_file(path, new_entries, max_bytes):
     path = Path(path)
-
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    path.parent.mkdir(parents=True, exist_ok=True)
 
     if max_bytes < 1:
-        raise ValueError(
-            "max_bytes must be greater than zero"
-        )
+        raise ValueError("max_bytes must be greater than zero")
 
     existing = []
 
@@ -1661,9 +1402,7 @@ def update_output_file(
         if entry in seen:
             continue
 
-        entry_size = (
-            len(entry.encode("utf-8")) + 1
-        )
+        entry_size = len(entry.encode("utf-8")) + 1
 
         if entry_size > max_bytes:
             continue
@@ -1680,9 +1419,7 @@ def update_output_file(
         if not entry or entry in seen:
             continue
 
-        entry_size = (
-            len(entry.encode("utf-8")) + 1
-        )
+        entry_size = len(entry.encode("utf-8")) + 1
 
         if entry_size > max_bytes:
             continue
@@ -1694,42 +1431,22 @@ def update_output_file(
 
     removed = 0
 
-    while (
-        entries
-        and current_size > max_bytes
-    ):
+    while entries and current_size > max_bytes:
         oldest = entries.popleft()
-
-        current_size -= (
-            len(oldest.encode("utf-8")) + 1
-        )
-
+        current_size -= len(oldest.encode("utf-8")) + 1
         seen.discard(oldest)
         removed += 1
 
-    temporary = path.with_suffix(
-        path.suffix + ".tmp"
-    )
+    temporary = path.with_suffix(path.suffix + ".tmp")
 
-    with open(
-        temporary,
-        "w",
-        encoding="utf-8",
-        newline="\n"
-    ) as file:
-
+    with open(temporary, "w", encoding="utf-8", newline="\n") as file:
         for entry in entries:
-            file.write(
-                entry + "\n"
-            )
+            file.write(entry + "\n")
 
         file.flush()
         os.fsync(file.fileno())
 
-    os.replace(
-        temporary,
-        path
-    )
+    os.replace(temporary, path)
 
     return {
         "total": len(entries),
@@ -1751,23 +1468,14 @@ def run_proxy_scan(
     logger=None
 ):
     started = time.monotonic()
-
     output_dir = Path(output_dir)
-
-    output_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     if max_ips < 1:
-        raise ValueError(
-            "max_ips must be greater than zero"
-        )
+        raise ValueError("max_ips must be greater than zero")
 
     if timeout <= 0:
-        raise ValueError(
-            "timeout must be greater than zero"
-        )
+        raise ValueError("timeout must be greater than zero")
 
     if not 1 <= max_concurrent <= MAX_WORKERS:
         raise ValueError(
@@ -1775,27 +1483,19 @@ def run_proxy_scan(
         )
 
     if batch_size < 1:
-        raise ValueError(
-            "batch_size must be greater than zero"
-        )
+        raise ValueError("batch_size must be greater than zero")
 
     if max_file_size_mb <= 0:
-        raise ValueError(
-            "max_file_size_mb must be greater than zero"
-        )
+        raise ValueError("max_file_size_mb must be greater than zero")
 
     targets = normalize_validation_targets(
         validation_targets or DEFAULT_VALIDATION_TARGETS
     )
 
     stage_times = {}
-
     stage_started = time.monotonic()
 
-    ips = sample_ips(
-        normalized_cidrs_file,
-        max_ips=max_ips
-    )
+    ips = sample_ips(normalized_cidrs_file, max_ips=max_ips)
 
     stage_times["sampling_seconds"] = round(
         time.monotonic() - stage_started,
@@ -1809,18 +1509,11 @@ def run_proxy_scan(
         )
 
     if not ips:
-        raise RuntimeError(
-            "No IPv4 addresses available for scanning"
-        )
+        raise RuntimeError("No IPv4 addresses available for scanning")
 
     stage_started = time.monotonic()
 
-    (
-        results,
-        scan_elapsed,
-        batch_summaries,
-        scan_metrics
-    ) = asyncio.run(
+    results, scan_elapsed, batch_summaries, scan_metrics = asyncio.run(
         scan_proxies(
             ips=ips,
             timeout=timeout,
@@ -1836,40 +1529,23 @@ def run_proxy_scan(
         3
     )
 
-    stage_times["tcp_scan_seconds"] = (
-        scan_metrics["tcp_scan_seconds"]
-    )
-
-    stage_times["validation_seconds"] = (
-        scan_metrics["validation_seconds"]
-    )
+    stage_times["tcp_scan_seconds"] = scan_metrics["tcp_scan_seconds"]
+    stage_times["validation_seconds"] = scan_metrics["validation_seconds"]
 
     if logger:
         logger.info(
-            "Stage 2: Discovery and validation completed | "
-            "Duration: %.3fs",
+            "Stage 2: Discovery and validation completed | Duration: %.3fs",
             scan_elapsed
         )
 
     stage_started = time.monotonic()
+    max_bytes = int(max_file_size_mb * 1024 * 1024)
 
-    max_bytes = int(
-        max_file_size_mb * 1024 * 1024
-    )
-
-    tcp_open_total = sum(
-        scan_metrics["tcp_open_candidates"].values()
-    )
-
-    tcp_open_unique = scan_metrics[
-        "tcp_open_unique_endpoints"
-    ]
+    tcp_open_total = sum(scan_metrics["tcp_open_candidates"].values())
+    tcp_open_unique = scan_metrics["tcp_open_unique_endpoints"]
 
     valid_unique = len(
-        set().union(*[
-            set(entries)
-            for entries in results.values()
-        ])
+        set().union(*[set(entries) for entries in results.values()])
     )
 
     total_protocol_matches = sum(
@@ -1893,25 +1569,19 @@ def run_proxy_scan(
         "max_file_size_mb": max_file_size_mb,
         "validation_targets": targets,
         "detection_method": (
-            "TCP discovery, protocol handshake, TLS tunnel "
-            "and HTTP response validation"
+            "TCP discovery, protocol handshake, TLS tunnel and "
+            "HTTP response validation"
         ),
         "protocols": {},
         "total_found": valid_unique,
         "unique_candidates": valid_unique,
-        "tcp_candidate_details": (
-            scan_metrics["tcp_open_candidates"]
-        ),
-        "validation_details": (
-            scan_metrics["validation"]
-        ),
+        "tcp_candidate_details": scan_metrics["tcp_open_candidates"],
+        "validation_details": scan_metrics["validation"],
         "batches": batch_summaries
     }
 
     for protocol in PROTOCOL_PORTS:
-        output_file = (
-            output_dir / f"{protocol}.txt"
-        )
+        output_file = output_dir / f"{protocol}.txt"
 
         storage = update_output_file(
             output_file,
@@ -1919,32 +1589,19 @@ def run_proxy_scan(
             max_bytes
         )
 
-        protocol_metrics = (
-            scan_metrics["validation"][protocol]
-        )
+        protocol_metrics = scan_metrics["validation"][protocol]
 
         summary["protocols"][protocol] = {
             "tcp_open_candidates": (
                 scan_metrics["tcp_open_candidates"][protocol]
             ),
-            "validation_tested": (
-                protocol_metrics["tested"]
-            ),
-            "validated": len(
-                results[protocol]
-            ),
-            "auth_required": (
-                protocol_metrics["auth_required"]
-            ),
-            "rejected": (
-                protocol_metrics["rejected"]
-            ),
-            "timeouts": (
-                protocol_metrics["timeout"]
-            ),
-            "errors": (
-                protocol_metrics["error"]
-            ),
+            "validation_tested": protocol_metrics["tested"],
+            "validated": len(results[protocol]),
+            "auth_required": protocol_metrics["auth_required"],
+            "rejected": protocol_metrics["rejected"],
+            "timeouts": protocol_metrics["timeout"],
+            "tls_failed": protocol_metrics["tls_failed"],
+            "errors": protocol_metrics["error"],
             "added": storage["added"],
             "removed_oldest": storage["removed"],
             "stored": storage["total"],
@@ -1953,12 +1610,12 @@ def run_proxy_scan(
 
         if logger:
             logger.info(
-                "%s | TCP candidates: %s | "
-                "Validated: %s | Added: %s | "
-                "Stored: %s | Removed: %s",
+                "%s | TCP candidates: %s | Validated: %s | "
+                "TLS failed: %s | Added: %s | Stored: %s | Removed: %s",
                 protocol.upper(),
                 scan_metrics["tcp_open_candidates"][protocol],
                 len(results[protocol]),
+                protocol_metrics["tls_failed"],
                 storage["added"],
                 storage["total"],
                 storage["removed"]
@@ -1970,21 +1627,14 @@ def run_proxy_scan(
     )
 
     summary["stage_times"] = stage_times
-
     summary["total_elapsed_seconds"] = round(
         time.monotonic() - started,
         3
     )
 
-    temporary = (
-        output_dir / "proxy_scan_summary.json.tmp"
-    )
+    temporary = output_dir / "proxy_scan_summary.json.tmp"
 
-    with open(
-        temporary,
-        "w",
-        encoding="utf-8"
-    ) as file:
+    with open(temporary, "w", encoding="utf-8") as file:
         json.dump(
             summary,
             file,
@@ -2002,17 +1652,13 @@ def run_proxy_scan(
     )
 
     if logger:
-        logger.info(
-            "Stage 3: Storage completed"
-        )
+        logger.info("Stage 3: Storage completed")
 
         logger.info(
-            "Proxy discovery completed | "
-            "IPs: %s | TCP checks: %s | "
-            "TCP candidates: %s | "
-            "Unique TCP endpoints: %s | "
-            "Validated unique proxies: %s | "
-            "Protocol matches: %s | Duration: %.3fs",
+            "Proxy discovery completed | IPs: %s | TCP checks: %s | "
+            "TCP candidates: %s | Unique TCP endpoints: %s | "
+            "Validated unique proxies: %s | Protocol matches: %s | "
+            "Duration: %.3fs",
             len(ips),
             scan_metrics["tcp_checks"],
             tcp_open_total,
