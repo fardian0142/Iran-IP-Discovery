@@ -1,179 +1,26 @@
-2026-12-10 09:19:18 | INFO | Starting iran-ip-discovery
-2026-12-10 09:19:18 | INFO | Mode: IPv4 CIDR processing
-2026-12-10 09:19:18 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
-2026-12-10 09:19:18 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
-2026-12-10 09:19:18 | INFO | Download complete: 136034 bytes
-2026-12-10 09:19:18 | INFO | Stage 1: Source backup completed
-2026-12-10 09:19:18 | INFO | Stage 2: Parsing completed | Valid: 8848 | Invalid: 0 | Duplicates: 0
-2026-12-10 09:19:18 | INFO | Stage 3: Normalization completed | Before: 8848 | After: 2186
-2026-12-10 09:19:18 | INFO | Stage 4: Batch generation completed | Batches: 1
-2026-12-10 09:19:18 | INFO | Source CIDRs: 8848
-2026-12-10 09:19:18 | INFO | Normalized CIDRs: 2186
-2026-12-10 09:19:18 | INFO | Aggregated CIDRs: 6662
-2026-12-10 09:19:18 | INFO | Unique IPv4 addresses: 10220800
-2026-12-10 09:19:18 | INFO | Batches created: 1
-2026-12-10 09:19:18 | INFO | Invalid entries: 0
-2026-12-10 09:19:18 | INFO | CIDR processing completed in 0.192 seconds
-2026-12-10 09:19:19 | INFO | Starting endpoint scan
-2026-12-10 09:19:19 | INFO | Stage 1: IP sampling completed | Selected: 5000
-2026-12-10 09:19:19 | INFO | Discovery configuration | IPs: 5000 | Unique ports: 39 | TCP checks: 195000 | Workers: 400 | Timeout: 1.5s | Targets: 3
-2026-12-10 09:19:19 | INFO | TCP queue | Batch 1/10 | IPs: 500
-2026-12-10 09:19:36 | INFO | TCP progress: 5000/195000 | 2.6%
-2026-12-10 09:19:53 | INFO | TCP progress: 10000/195000 | 5.1%
-2026-12-10 09:20:10 | INFO | TCP progress: 15000/195000 | 7.7%
-2026-12-10 09:20:13 | INFO | TCP queue | Batch 2/10 | IPs: 500
-2026-12-10 09:20:26 | INFO | TCP Batch 1/10 completed | Checks: 19500 | Candidates: 114 | Elapsed: 67.08s
-2026-12-10 09:20:28 | INFO | TCP progress: 20000/195000 | 10.3%
-2026-12-10 09:20:45 | INFO | TCP progress: 25000/195000 | 12.8%
-2026-12-10 09:21:02 | INFO | TCP progress: 30000/195000 | 15.4%
-2026-12-10 09:21:19 | INFO | TCP progress: 35000/195000 | 17.9%
-2026-12-10 09:21:20 | INFO | TCP queue | Batch 3/10 | IPs: 500
-2026-12-10 09:21:32 | INFO | TCP Batch 2/10 completed | Checks: 19500 | Candidates: 130 | Elapsed: 67.66s
-2026-12-10 09:21:36 | INFO | TCP progress: 40000/195000 | 20.5%
-2026-12-10 09:21:52 | INFO | TCP progress: 45000/195000 | 23.1%
-2026-12-10 09:22:09 | INFO | TCP progress: 50000/195000 | 25.6%
-2026-12-10 09:22:26 | INFO | TCP queue | Batch 4/10 | IPs: 500
-2026-12-10 09:22:26 | INFO | TCP progress: 55000/195000 | 28.2%
-2026-12-10 09:22:38 | INFO | TCP Batch 3/10 completed | Checks: 19500 | Candidates: 117 | Elapsed: 67.11s
-2026-12-10 09:22:42 | INFO | TCP progress: 60000/195000 | 30.8%
-2026-12-10 09:23:00 | INFO | TCP progress: 65000/195000 | 33.3%
-2026-12-10 09:23:17 | INFO | TCP progress: 70000/195000 | 35.9%
-2026-12-10 09:23:32 | INFO | TCP queue | Batch 5/10 | IPs: 500
-2026-12-10 09:23:34 | INFO | TCP progress: 75000/195000 | 38.5%
-2026-12-10 09:23:45 | INFO | TCP Batch 4/10 completed | Checks: 19500 | Candidates: 151 | Elapsed: 68.63s
-2026-12-10 09:23:51 | INFO | TCP progress: 80000/195000 | 41.0%
-2026-12-10 09:24:08 | INFO | TCP progress: 85000/195000 | 43.6%
-2026-12-10 09:24:26 | INFO | TCP progress: 90000/195000 | 46.2%
-2026-12-10 09:24:40 | INFO | TCP queue | Batch 6/10 | IPs: 500
-2026-12-10 09:24:43 | INFO | TCP progress: 95000/195000 | 48.7%
-2026-12-10 09:24:52 | INFO | TCP Batch 5/10 completed | Checks: 19500 | Candidates: 119 | Elapsed: 68.24s
-2026-12-10 09:25:00 | INFO | TCP progress: 100000/195000 | 51.3%
-2026-12-10 09:25:18 | INFO | TCP progress: 105000/195000 | 53.8%
-2026-12-10 09:25:35 | INFO | TCP progress: 110000/195000 | 56.4%
-2026-12-10 09:25:46 | INFO | TCP queue | Batch 7/10 | IPs: 500
-2026-12-10 09:25:51 | INFO | TCP progress: 115000/195000 | 59.0%
-2026-12-10 09:25:58 | INFO | TCP Batch 6/10 completed | Checks: 19500 | Candidates: 142 | Elapsed: 67.87s
-2026-12-10 09:26:09 | INFO | TCP progress: 120000/195000 | 61.5%
-2026-12-10 09:26:26 | INFO | TCP progress: 125000/195000 | 64.1%
-2026-12-10 09:26:43 | INFO | TCP progress: 130000/195000 | 66.7%
-2026-12-10 09:26:53 | INFO | TCP queue | Batch 8/10 | IPs: 500
-2026-12-10 09:27:00 | INFO | TCP progress: 135000/195000 | 69.2%
-2026-12-10 09:27:05 | INFO | TCP Batch 7/10 completed | Checks: 19500 | Candidates: 118 | Elapsed: 68.43s
-2026-12-10 09:27:17 | INFO | TCP progress: 140000/195000 | 71.8%
-2026-12-10 09:27:33 | INFO | TCP progress: 145000/195000 | 74.4%
-2026-12-10 09:27:50 | INFO | TCP progress: 150000/195000 | 76.9%
-2026-12-10 09:27:58 | INFO | TCP queue | Batch 9/10 | IPs: 500
-2026-12-10 09:28:06 | INFO | TCP progress: 155000/195000 | 79.5%
-2026-12-10 09:28:10 | INFO | TCP Batch 8/10 completed | Checks: 19500 | Candidates: 113 | Elapsed: 66.33s
-2026-12-10 09:28:23 | INFO | TCP progress: 160000/195000 | 82.1%
-2026-12-10 09:28:41 | INFO | TCP progress: 165000/195000 | 84.6%
-2026-12-10 09:28:58 | INFO | TCP progress: 170000/195000 | 87.2%
-2026-12-10 09:29:05 | INFO | TCP queue | Batch 10/10 | IPs: 500
-2026-12-10 09:29:15 | INFO | TCP progress: 175000/195000 | 89.7%
-2026-12-10 09:29:17 | INFO | TCP Batch 9/10 completed | Checks: 19500 | Candidates: 150 | Elapsed: 69.05s
-2026-12-10 09:29:33 | INFO | TCP progress: 180000/195000 | 92.3%
-2026-12-10 09:29:50 | INFO | TCP progress: 185000/195000 | 94.9%
-2026-12-10 09:30:07 | INFO | TCP progress: 190000/195000 | 97.4%
-2026-12-10 09:30:23 | INFO | TCP progress: 195000/195000 | 100.0%
-2026-12-10 09:30:23 | INFO | TCP Batch 10/10 completed | Checks: 19500 | Candidates: 148 | Elapsed: 67.44s
-2026-12-10 09:30:23 | INFO | TCP discovery completed | Checks: 195000/195000 | Workers: 400 | Duration: 664.605s
-2026-12-10 09:30:26 | INFO | Validation progress: 250/1333 | 18.8%
-2026-12-10 09:30:27 | INFO | Validation progress: 500/1333 | 37.5%
-2026-12-10 09:30:27 | WARNING | TLS validation exception | Endpoint: HTTPS 62.60.211.239:2083 | Stage: tls_handshake | Error: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 09:30:28 | WARNING | TLS validation exception | Endpoint: HTTPS 62.60.211.239:2083 | Stage: tls_handshake | Error: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 09:30:28 | INFO | Validation progress: 750/1333 | 56.3%
-2026-12-10 09:30:29 | WARNING | TLS validation exception | Endpoint: HTTPS 185.159.153.56:2083 | Stage: tls_handshake | Error: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 09:30:29 | WARNING | TLS validation exception | Endpoint: HTTPS 185.113.9.205:2096 | Stage: tls_handshake | Error: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 09:30:29 | WARNING | TLS validation exception | Endpoint: HTTPS 185.113.9.205:2087 | Stage: tls_handshake | Error: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 09:30:29 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.159.153.56:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7911671266c0> | Transport: <_SelectorSocketTransport closing fd=60 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 09:30:29 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.159.153.56:2083 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7911671844a0> | Transport: <_SelectorSocketTransport closing fd=406 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 09:30:30 | WARNING | TLS validation exception | Endpoint: HTTPS 185.255.88.143:9443 | Stage: tls_handshake | Error: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 09:30:30 | WARNING | TLS validation exception | Endpoint: HTTPS 62.60.211.239:2087 | Stage: tls_handshake | Error: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 09:30:30 | WARNING | TLS validation exception | Endpoint: HTTPS 185.113.9.205:2083 | Stage: tls_handshake | Error: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 09:30:30 | INFO | Validation progress: 1000/1333 | 75.0%
-2026-12-10 09:30:30 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 62.60.211.239:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x791167505b80> | Transport: <_SelectorSocketTransport closing fd=133 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 09:30:30 | WARNING | TLS validation exception | Endpoint: HTTPS 185.255.88.143:9443 | Stage: tls_handshake | Error: 'NoneType' object has no attribute 'get_extra_info'
-2026-12-10 09:30:31 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.113.9.205:2087 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7911674c5b50> | Transport: <_SelectorSocketTransport closing fd=150 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 09:30:31 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 62.60.211.239:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7911673b1430> | Transport: <_SelectorSocketTransport closing fd=87 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 09:30:31 | ERROR | ASYNCIO CALLBACK ERROR | Endpoint: HTTPS 185.55.225.221:2096 | Stage: idle | Message: Fatal error: protocol.eof_received() call failed. | Protocol: <asyncio.sslproto.SSLProtocol object at 0x7911674b1c70> | Transport: <_SelectorSocketTransport closing fd=9 read=idle write=<idle, bufsize=0>>
-Traceback (most recent call last):
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/selector_events.py", line 1039, in _read_ready__on_eof
-    keep_open = self._protocol.eof_received()
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 474, in eof_received
-    self._do_flush()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 645, in _do_flush
-    self._set_state(SSLProtocolState.SHUTDOWN)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/sslproto.py", line 530, in _set_state
-    raise RuntimeError(
-RuntimeError: cannot switch state from SSLProtocolState.UNWRAPPED to SSLProtocolState.SHUTDOWN
-2026-12-10 09:30:34 | INFO | Validation progress: 1250/1333 | 93.8%
-2026-12-10 09:37:11 | INFO | Protocol validation completed | Tested: 1333 | Valid protocol matches: 300 | Workers: 400 | Duration: 407.874s
-2026-12-10 09:37:11 | INFO | Stage 2: Discovery and validation completed | Duration: 1072.480s
-2026-12-10 09:37:11 | INFO | HTTP | TCP candidates: 683 | Validated: 300 | TLS failed: 7 | Added: 230 | Stored: 13571 | Removed: 0
-2026-12-10 09:37:11 | INFO | HTTPS | TCP candidates: 572 | Validated: 0 | TLS failed: 133 | Added: 0 | Stored: 1 | Removed: 0
-2026-12-10 09:37:11 | INFO | SOCKS4 | TCP candidates: 35 | Validated: 0 | TLS failed: 0 | Added: 0 | Stored: 4 | Removed: 0
-2026-12-10 09:37:11 | INFO | SOCKS5 | TCP candidates: 43 | Validated: 0 | TLS failed: 0 | Added: 0 | Stored: 1 | Removed: 0
-2026-12-10 09:37:11 | INFO | Stage 3: Storage completed
-2026-12-10 09:37:11 | INFO | Proxy discovery completed | IPs: 5000 | TCP checks: 195000 | TCP candidates: 1333 | Unique TCP endpoints: 1302 | Validated unique proxies: 300 | Protocol matches: 300 | Duration: 1072.537s
-2026-12-10 09:37:11 | INFO | Finished successfully in 1073.119 seconds
-2026-12-10 09:37:11 | INFO | Source CIDRs: 8848
-2026-12-10 09:37:11 | INFO | Normalized CIDRs: 2186
-2026-12-10 09:37:11 | INFO | Unique IPv4 addresses: 10220800
-2026-12-10 09:37:11 | INFO | Batch files: 1
-2026-12-10 09:37:11 | INFO | Endpoint scan completed | Sampled IPs: 5000 | Validated unique proxies: 300
+2026-12-10 09:46:56 | INFO | Starting iran-ip-discovery
+2026-12-10 09:46:56 | INFO | Mode: IPv4 CIDR discovery pipeline
+2026-12-10 09:46:56 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
+2026-12-10 09:46:56 | INFO | Stage 1: Downloading CIDR source
+2026-12-10 09:46:56 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
+2026-12-10 09:46:57 | INFO | Download complete: 136034 bytes
+2026-12-10 09:46:57 | INFO | Stage 2: Processing IPv4 CIDRs
+2026-12-10 09:46:57 | INFO | Stage 1: Source backup completed
+2026-12-10 09:46:57 | INFO | Stage 2: Parsing completed | Valid: 8848 | Invalid: 0 | Duplicates: 0
+2026-12-10 09:46:57 | INFO | Stage 3: Normalization completed | Before: 8848 | After: 2186
+2026-12-10 09:46:57 | INFO | Stage 4: Batch generation completed | Batches: 1
+2026-12-10 09:46:57 | INFO | Source CIDRs: 8848
+2026-12-10 09:46:57 | INFO | Normalized CIDRs: 2186
+2026-12-10 09:46:57 | INFO | Aggregated CIDRs: 6662
+2026-12-10 09:46:57 | INFO | Unique IPv4 addresses: 10220800
+2026-12-10 09:46:57 | INFO | Batches created: 1
+2026-12-10 09:46:57 | INFO | Invalid entries: 0
+2026-12-10 09:46:57 | INFO | CIDR processing completed in 0.214 seconds
+2026-12-10 09:46:57 | INFO | Stage 3: Starting TCP/TLS pipeline
+2026-12-10 09:58:20 | INFO | Pipeline finished successfully
+2026-12-10 09:58:20 | INFO | Total execution time: 683.935 seconds
+2026-12-10 09:58:20 | INFO | Source CIDRs: 8848
+2026-12-10 09:58:20 | INFO | Normalized CIDRs: 2186
+2026-12-10 09:58:20 | INFO | Unique IPv4 addresses: 10220800
+2026-12-10 09:58:20 | INFO | Batch files: 1
+2026-12-10 09:58:20 | INFO | Endpoint scan completed | Sampled IPs: 5000 | TCP checks: 195000 | TCP open: 1291 | TLS checks: 3873 | TLS open: 445
