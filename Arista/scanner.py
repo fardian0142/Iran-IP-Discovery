@@ -58,6 +58,10 @@ def close_stage_loggers(loggers):
         for handler in logger.handlers[:]:
             try:
                 handler.flush()
+            except Exception:
+                pass
+
+            try:
                 handler.close()
             finally:
                 logger.removeHandler(handler)
@@ -84,23 +88,42 @@ async def run_pipeline(
     cache = None
 
     try:
-        sampler_logger = create_stage_logger("sampler", output_dir)
-        tcp_logger = create_stage_logger("tcp_scan", output_dir)
-        tls_logger = create_stage_logger("tls_scan", output_dir)
-        protocol_logger = create_stage_logger("protocol_check", output_dir)
-        pipeline_logger = create_stage_logger("pipeline", output_dir)
+        sampler_logger = create_stage_logger(
+            "sampler",
+            output_dir
+        )
+        stage_loggers.append(sampler_logger)
 
-        stage_loggers.extend([
-            sampler_logger,
-            tcp_logger,
-            tls_logger,
-            protocol_logger,
-            pipeline_logger
-        ])
+        tcp_logger = create_stage_logger(
+            "tcp_scan",
+            output_dir
+        )
+        stage_loggers.append(tcp_logger)
+
+        tls_logger = create_stage_logger(
+            "tls_scan",
+            output_dir
+        )
+        stage_loggers.append(tls_logger)
+
+        protocol_logger = create_stage_logger(
+            "protocol_check",
+            output_dir
+        )
+        stage_loggers.append(protocol_logger)
+
+        pipeline_logger = create_stage_logger(
+            "pipeline",
+            output_dir
+        )
+        stage_loggers.append(pipeline_logger)
 
         pipeline_logger.info("Pipeline started")
 
-        if isinstance(cache_config, dict) and cache_config.get("enabled", False):
+        if (
+            isinstance(cache_config, dict)
+            and cache_config.get("enabled", False)
+        ):
             cache = ScanCache(cache_config)
 
             cache_stats = cache.stats()
@@ -114,7 +137,9 @@ async def run_pipeline(
         else:
             pipeline_logger.info("Scan cache disabled")
 
-        sampler_logger.info("Stage 1 started: IP sampling")
+        sampler_logger.info(
+            "Stage 1 started: IP sampling"
+        )
 
         sampling_started = time.monotonic()
 
@@ -130,7 +155,9 @@ async def run_pipeline(
         )
 
         if not ips:
-            raise RuntimeError("IP sampling returned no addresses")
+            raise RuntimeError(
+                "IP sampling returned no addresses"
+            )
 
         sampler_logger.info(
             "Stage 1 completed | Selected IPs: %s | Duration: %ss",
@@ -138,7 +165,9 @@ async def run_pipeline(
             sampling_elapsed
         )
 
-        tcp_logger.info("Stage 2 started: TCP discovery")
+        tcp_logger.info(
+            "Stage 2 started: TCP discovery"
+        )
 
         tcp_result = await run_tcp_scan(
             ips=ips,
@@ -157,18 +186,26 @@ async def run_pipeline(
         tcp_logger.info(
             "Stage 2 completed | Planned: %s | Actual: %s | Cached skips: %s | Open endpoints: %s",
             tcp_result["total_checks"],
-            tcp_result.get("actual_checks", tcp_result["total_checks"]),
+            tcp_result.get(
+                "actual_checks",
+                tcp_result["total_checks"]
+            ),
             tcp_result.get("skipped_cached", 0),
             tcp_result["open_endpoints"]
         )
 
-        tls_logger.info("Stage 3 started: TLS discovery")
+        tls_logger.info(
+            "Stage 3 started: TLS discovery"
+        )
 
         tls_result = await run_tls_scan(
             tcp_candidates=tcp_result["candidates"],
             validation_targets=validation_targets,
             timeout=max(timeout, 2.5),
-            max_concurrent=max(1, min(max_concurrent, 150)),
+            max_concurrent=max(
+                1,
+                min(max_concurrent, 150)
+            ),
             logger=tls_logger,
             cache=cache
         )
@@ -180,8 +217,14 @@ async def run_pipeline(
 
         tls_logger.info(
             "Stage 3 completed | Planned: %s | Actual: %s | Cached skips: %s | TLS endpoints: %s",
-            tls_result.get("planned_checks", tls_result["total_checks"]),
-            tls_result.get("actual_checks", tls_result["total_checks"]),
+            tls_result.get(
+                "planned_checks",
+                tls_result["total_checks"]
+            ),
+            tls_result.get(
+                "actual_checks",
+                tls_result["total_checks"]
+            ),
             tls_result.get("skipped_cached", 0),
             tls_result["tls_open"]
         )
@@ -194,7 +237,10 @@ async def run_pipeline(
             tcp_candidates=tcp_result["protocol_candidates"],
             validation_targets=validation_targets,
             timeout=max(timeout, 2.5),
-            max_concurrent=max(1, min(max_concurrent, 150)),
+            max_concurrent=max(
+                1,
+                min(max_concurrent, 150)
+            ),
             logger=protocol_logger,
             cache=cache
         )
@@ -209,7 +255,10 @@ async def run_pipeline(
         protocol_logger.info(
             "Stage 4 completed | Planned jobs: %s | Actual checks: %s | Cached skips: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s",
             protocol_result["total_jobs"],
-            protocol_result.get("actual_checks", protocol_result["total_checks"]),
+            protocol_result.get(
+                "actual_checks",
+                protocol_result["total_checks"]
+            ),
             protocol_result.get("skipped_cached", 0),
             protocol_counts["http"],
             protocol_counts["https"],
@@ -281,10 +330,16 @@ async def run_pipeline(
             "total_elapsed_seconds": elapsed
         }
 
-        summary_path = output_dir / "proxy_scan_summary.json"
+        summary_path = (
+            output_dir / "proxy_scan_summary.json"
+        )
         temporary = summary_path.with_suffix(".tmp")
 
-        with open(temporary, "w", encoding="utf-8") as file:
+        with open(
+            temporary,
+            "w",
+            encoding="utf-8"
+        ) as file:
             json.dump(
                 summary,
                 file,
@@ -343,7 +398,7 @@ def run_proxy_scan(
             timeout=timeout,
             max_concurrent=max_concurrent,
             batch_size=batch_size,
-            validation_targets=validation_targets or [],
+            validation_targets=validation_targets,
             cache_config=cache_config
         )
     )
