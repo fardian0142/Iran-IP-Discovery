@@ -1061,7 +1061,8 @@ async def run_protocol_check(
     validation_targets,
     timeout=2.5,
     max_concurrent=150,
-    logger=None
+    logger=None,
+    cache=None
 ):
     started = time.monotonic()
 
@@ -1105,6 +1106,7 @@ async def run_protocol_check(
 
     completed_jobs = 0
     total_checks = 0
+    skipped_cached = 0
 
     async def log_progress():
         if not logger:
@@ -1116,10 +1118,11 @@ async def run_protocol_check(
         }
 
         logger.info(
-            "Protocol progress | Jobs: %s/%s | Checks: %s | Valid: %s",
+            "Protocol progress | Jobs: %s/%s | Checks: %s | Cached skips: %s | Valid: %s",
             completed_jobs,
             total_jobs,
             total_checks,
+            skipped_cached,
             counts
         )
 
@@ -1136,6 +1139,7 @@ async def run_protocol_check(
     async def worker():
         nonlocal completed_jobs
         nonlocal total_checks
+        nonlocal skipped_cached
 
         while True:
             job = await queue.get()
@@ -1145,6 +1149,18 @@ async def run_protocol_check(
                     return
 
                 ip, port, protocol = job
+
+                if cache and cache.is_blocked(
+                    scope="protocol",
+                    ip=ip,
+                    port=port,
+                    protocol=protocol
+                ):
+                    skipped_cached += 1
+                    completed_jobs += 1
+                    continue
+
+                endpoint_valid = False
 
                 for target in targets:
                     total_checks += 1
@@ -1160,6 +1176,7 @@ async def run_protocol_check(
 
                         if result is not None:
                             results[protocol].append(result)
+                            endpoint_valid = True
                             break
 
                     except asyncio.CancelledError:
@@ -1179,6 +1196,15 @@ async def run_protocol_check(
 
                     if logger and total_checks % 250 == 0:
                         await log_progress()
+
+                if not endpoint_valid and cache:
+                    cache.mark_failed(
+                        scope="protocol",
+                        ip=ip,
+                        port=port,
+                        protocol=protocol,
+                        reason="all_validation_targets_failed"
+                    )
 
                 completed_jobs += 1
 
@@ -1227,6 +1253,8 @@ async def run_protocol_check(
         "total_targets": len(targets),
         "total_jobs": total_jobs,
         "total_checks": total_checks,
+        "actual_checks": total_checks,
+        "skipped_cached": skipped_cached,
         "protocols": {
             name: len(items)
             for name, items in results.items()
@@ -1239,10 +1267,11 @@ async def run_protocol_check(
 
     if logger:
         logger.info(
-            "Protocol check completed | Endpoints: %s | Jobs: %s | Checks: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
+            "Protocol check completed | Endpoints: %s | Jobs: %s | Checks: %s | Cached skips: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
             len(endpoints),
             total_jobs,
             total_checks,
+            skipped_cached,
             len(results["http"]),
             len(results["https"]),
             len(results["socks4"]),
