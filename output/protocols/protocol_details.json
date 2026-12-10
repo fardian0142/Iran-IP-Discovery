@@ -1,0 +1,36 @@
+{
+  "total_endpoints": 1210,
+  "total_targets": 3,
+  "total_jobs": 4840,
+  "total_checks": 14520,
+  "protocols": {
+    "http": 0,
+    "https": 0,
+    "socks4": 0,
+    "socks5": 0
+  },
+  "results": {
+    "http": [],
+    "https": [],
+    "socks4": [],
+    "socks5": []
+  },
+  "validation_targets": [
+    {
+      "host": "www.cloudflare.com",
+      "port": 443,
+      "path": "/cdn-cgi/trace"
+    },
+    {
+      "host": "www.google.com",
+      "port": 443,
+      "path": "/generate_204"
+    },
+    {
+      "host": "www.wikipedia.org",
+      "port": 443,
+      "path": "/"
+    }
+  ],
+  "elapsed_seconds": 142.959
+}
