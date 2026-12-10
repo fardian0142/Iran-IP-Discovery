@@ -1,26 +1,26 @@
-2026-12-10 09:46:56 | INFO | Starting iran-ip-discovery
-2026-12-10 09:46:56 | INFO | Mode: IPv4 CIDR discovery pipeline
-2026-12-10 09:46:56 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
-2026-12-10 09:46:56 | INFO | Stage 1: Downloading CIDR source
-2026-12-10 09:46:56 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
-2026-12-10 09:46:57 | INFO | Download complete: 136034 bytes
-2026-12-10 09:46:57 | INFO | Stage 2: Processing IPv4 CIDRs
-2026-12-10 09:46:57 | INFO | Stage 1: Source backup completed
-2026-12-10 09:46:57 | INFO | Stage 2: Parsing completed | Valid: 8848 | Invalid: 0 | Duplicates: 0
-2026-12-10 09:46:57 | INFO | Stage 3: Normalization completed | Before: 8848 | After: 2186
-2026-12-10 09:46:57 | INFO | Stage 4: Batch generation completed | Batches: 1
-2026-12-10 09:46:57 | INFO | Source CIDRs: 8848
-2026-12-10 09:46:57 | INFO | Normalized CIDRs: 2186
-2026-12-10 09:46:57 | INFO | Aggregated CIDRs: 6662
-2026-12-10 09:46:57 | INFO | Unique IPv4 addresses: 10220800
-2026-12-10 09:46:57 | INFO | Batches created: 1
-2026-12-10 09:46:57 | INFO | Invalid entries: 0
-2026-12-10 09:46:57 | INFO | CIDR processing completed in 0.214 seconds
-2026-12-10 09:46:57 | INFO | Stage 3: Starting TCP/TLS pipeline
-2026-12-10 09:58:20 | INFO | Pipeline finished successfully
-2026-12-10 09:58:20 | INFO | Total execution time: 683.935 seconds
-2026-12-10 09:58:20 | INFO | Source CIDRs: 8848
-2026-12-10 09:58:20 | INFO | Normalized CIDRs: 2186
-2026-12-10 09:58:20 | INFO | Unique IPv4 addresses: 10220800
-2026-12-10 09:58:20 | INFO | Batch files: 1
-2026-12-10 09:58:20 | INFO | Endpoint scan completed | Sampled IPs: 5000 | TCP checks: 195000 | TCP open: 1291 | TLS checks: 3873 | TLS open: 445
+2026-12-10 10:00:29 | INFO | Starting iran-ip-discovery
+2026-12-10 10:00:29 | INFO | Mode: IPv4 CIDR discovery pipeline
+2026-12-10 10:00:29 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
+2026-12-10 10:00:29 | INFO | Stage 1: Downloading CIDR source
+2026-12-10 10:00:29 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
+2026-12-10 10:00:29 | INFO | Download complete: 136034 bytes
+2026-12-10 10:00:29 | INFO | Stage 2: Processing IPv4 CIDRs
+2026-12-10 10:00:29 | INFO | Stage 1: Source backup completed
+2026-12-10 10:00:29 | INFO | Stage 2: Parsing completed | Valid: 8848 | Invalid: 0 | Duplicates: 0
+2026-12-10 10:00:30 | INFO | Stage 3: Normalization completed | Before: 8848 | After: 2186
+2026-12-10 10:00:30 | INFO | Stage 4: Batch generation completed | Batches: 1
+2026-12-10 10:00:30 | INFO | Source CIDRs: 8848
+2026-12-10 10:00:30 | INFO | Normalized CIDRs: 2186
+2026-12-10 10:00:30 | INFO | Aggregated CIDRs: 6662
+2026-12-10 10:00:30 | INFO | Unique IPv4 addresses: 10220800
+2026-12-10 10:00:30 | INFO | Batches created: 1
+2026-12-10 10:00:30 | INFO | Invalid entries: 0
+2026-12-10 10:00:30 | INFO | CIDR processing completed in 0.146 seconds
+2026-12-10 10:00:30 | INFO | Stage 3: Starting TCP/TLS pipeline
+2026-12-10 10:11:56 | INFO | Pipeline finished successfully
+2026-12-10 10:11:56 | INFO | Total execution time: 686.771 seconds
+2026-12-10 10:11:56 | INFO | Source CIDRs: 8848
+2026-12-10 10:11:56 | INFO | Normalized CIDRs: 2186
+2026-12-10 10:11:56 | INFO | Unique IPv4 addresses: 10220800
+2026-12-10 10:11:56 | INFO | Batch files: 1
+2026-12-10 10:11:56 | INFO | Endpoint scan completed | Sampled IPs: 5000 | TCP checks: 195000 | TCP open: 1359 | TLS checks: 4077 | TLS open: 434
