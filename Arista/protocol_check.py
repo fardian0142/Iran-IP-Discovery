@@ -1064,13 +1064,21 @@ async def run_protocol_check(
     logger=None,
     cache=None
 ):
+    if (
+        not isinstance(timeout, (int, float))
+        or isinstance(timeout, bool)
+        or timeout <= 0
+    ):
+        raise ValueError("timeout must be a positive number")
+
+    if (
+        not isinstance(max_concurrent, int)
+        or isinstance(max_concurrent, bool)
+        or max_concurrent < 1
+    ):
+        raise ValueError("max_concurrent must be a positive integer")
+
     started = time.monotonic()
-
-    if timeout <= 0:
-        raise ValueError("timeout must be greater than zero")
-
-    if max_concurrent < 1:
-        raise ValueError("max_concurrent must be greater than zero")
 
     targets = normalize_targets(validation_targets)
     candidate_sets = normalize_candidate_sets(tcp_candidates)
@@ -1219,16 +1227,22 @@ async def run_protocol_check(
         for _ in range(max_concurrent)
     ]
 
+    producer_task = asyncio.create_task(producer())
+
     try:
-        await producer()
-        await queue.join()
-        await asyncio.gather(*workers)
+        await asyncio.gather(
+            producer_task,
+            *workers
+        )
 
     except BaseException:
+        producer_task.cancel()
+
         for task in workers:
             task.cancel()
 
         await asyncio.gather(
+            producer_task,
             *workers,
             return_exceptions=True
         )
