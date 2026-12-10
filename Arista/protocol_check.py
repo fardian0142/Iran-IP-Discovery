@@ -1,6 +1,7 @@
 
 import asyncio
 import json
+import logging
 import ssl
 import time
 from pathlib import Path
@@ -43,7 +44,11 @@ def normalize_targets(validation_targets):
         except (ValueError, TypeError):
             continue
 
-        if not host or any(char in host for char in "/:@?#"):
+        if (
+            not host
+            or any(char in host for char in "/:@?#")
+            or any(char.isspace() for char in host)
+        ):
             continue
 
         if not 1 <= port <= 65535:
@@ -74,9 +79,7 @@ def normalize_targets(validation_targets):
         })
 
     if not targets:
-        raise ValueError(
-            "No valid validation targets configured"
-        )
+        raise ValueError("No valid validation targets configured")
 
     return targets
 
@@ -99,6 +102,10 @@ def parse_endpoint(endpoint):
 
 
 async def open_connection(ip, port, timeout, use_tls=False):
+    options = {
+        "limit": MAX_RESPONSE_HEADER
+    }
+
     if use_tls:
         context = build_tls_context(verify=False)
 
@@ -108,22 +115,53 @@ async def open_connection(ip, port, timeout, use_tls=False):
                 port,
                 ssl=context,
                 server_hostname=None,
-                ssl_handshake_timeout=timeout
+                ssl_handshake_timeout=timeout,
+                **options
             ),
             timeout=timeout + 0.5
         )
 
     return await asyncio.wait_for(
-        asyncio.open_connection(ip, port),
+        asyncio.open_connection(
+            ip,
+            port,
+            **options
+        ),
         timeout=timeout
     )
+
+
+async def close_connection(writer):
+    if writer is None:
+        return
+
+    try:
+        writer.close()
+
+        await asyncio.wait_for(
+            writer.wait_closed(),
+            timeout=0.5
+        )
+
+    except Exception:
+        try:
+            writer.transport.abort()
+        except Exception:
+            pass
 
 
 async def read_http_response(reader, timeout):
-    response = await asyncio.wait_for(
-        reader.readuntil(b"\r\n\r\n"),
-        timeout=timeout
-    )
+    try:
+        response = await asyncio.wait_for(
+            reader.readuntil(b"\r\n\r\n"),
+            timeout=timeout
+        )
+
+    except (
+        asyncio.LimitOverrunError,
+        asyncio.IncompleteReadError
+    ):
+        return None
 
     if len(response) > MAX_RESPONSE_HEADER:
         return None
@@ -136,7 +174,12 @@ async def read_http_response(reader, timeout):
         if len(parts) < 2 or not parts[0].startswith("HTTP/"):
             return None
 
-        return int(parts[1])
+        status_code = int(parts[1])
+
+        if not 100 <= status_code <= 599:
+            return None
+
+        return status_code
 
     except (ValueError, UnicodeError):
         return None
@@ -253,11 +296,7 @@ async def probe_http(ip, port, target, timeout, use_tls=False):
         return None
 
     finally:
-        if writer is not None:
-            try:
-                writer.transport.abort()
-            except Exception:
-                pass
+        await close_connection(writer)
 
 
 async def probe_socks4(ip, port, target, timeout):
@@ -273,7 +312,7 @@ async def probe_socks4(ip, port, target, timeout):
 
         domain = target["host"].encode("ascii")
 
-        if len(domain) > 255:
+        if not 1 <= len(domain) <= 255:
             return None
 
         request = (
@@ -333,11 +372,7 @@ async def probe_socks4(ip, port, target, timeout):
         return None
 
     finally:
-        if writer is not None:
-            try:
-                writer.transport.abort()
-            except Exception:
-                pass
+        await close_connection(writer)
 
 
 async def read_socks5_reply(reader, timeout):
@@ -413,7 +448,7 @@ async def probe_socks5(ip, port, target, timeout):
 
         domain = target["host"].encode("ascii")
 
-        if len(domain) > 255:
+        if not 1 <= len(domain) <= 255:
             return None
 
         request = (
@@ -471,32 +506,41 @@ async def probe_socks5(ip, port, target, timeout):
         return None
 
     finally:
-        if writer is not None:
-            try:
-                writer.transport.abort()
-            except Exception:
-                pass
+        await close_connection(writer)
 
 
 async def probe_protocol(ip, port, protocol, target, timeout):
     if protocol == "http":
         return await probe_http(
-            ip, port, target, timeout
+            ip,
+            port,
+            target,
+            timeout
         )
 
     if protocol == "https":
         return await probe_http(
-            ip, port, target, timeout, use_tls=True
+            ip,
+            port,
+            target,
+            timeout,
+            use_tls=True
         )
 
     if protocol == "socks4":
         return await probe_socks4(
-            ip, port, target, timeout
+            ip,
+            port,
+            target,
+            timeout
         )
 
     if protocol == "socks5":
         return await probe_socks5(
-            ip, port, target, timeout
+            ip,
+            port,
+            target,
+            timeout
         )
 
     return None
@@ -530,11 +574,13 @@ async def run_protocol_check(
 
         normalized = f"{parsed[0]}:{parsed[1]}"
 
-        if normalized not in seen:
-            seen.add(normalized)
-            endpoints.append(parsed)
+        if normalized in seen:
+            continue
 
-    total = len(endpoints) * len(PROTOCOLS) * len(targets)
+        seen.add(normalized)
+        endpoints.append(parsed)
+
+    total_jobs = len(endpoints) * len(PROTOCOLS)
 
     queue = asyncio.Queue(
         maxsize=max_concurrent * 4
@@ -545,21 +591,22 @@ async def run_protocol_check(
         for protocol in PROTOCOLS
     }
 
-    completed = 0
+    completed_jobs = 0
+    total_checks = 0
 
     async def producer():
         for ip, port in endpoints:
             for protocol in PROTOCOLS:
-                for target in targets:
-                    await queue.put(
-                        (ip, port, protocol, target)
-                    )
+                await queue.put(
+                    (ip, port, protocol)
+                )
 
         for _ in range(max_concurrent):
             await queue.put(None)
 
     async def worker():
-        nonlocal completed
+        nonlocal completed_jobs
+        nonlocal total_checks
 
         while True:
             job = await queue.get()
@@ -568,13 +615,11 @@ async def run_protocol_check(
                 if job is None:
                     return
 
-                ip, port, protocol, target = job
-                key = f"{ip}:{port}"
+                ip, port, protocol = job
 
-                if not any(
-                    item["ip"] == ip and item["port"] == port
-                    for item in results[protocol]
-                ):
+                for target in targets:
+                    total_checks += 1
+
                     result = await probe_protocol(
                         ip,
                         port,
@@ -583,21 +628,37 @@ async def run_protocol_check(
                         timeout
                     )
 
-                    if result:
+                    if result is not None:
                         results[protocol].append(result)
+                        break
 
-                completed += 1
+                    if logger and total_checks % 250 == 0:
+                        counts = {
+                            name: len(items)
+                            for name, items in results.items()
+                        }
 
-                if logger and completed % 250 == 0:
+                        logger.info(
+                            "Protocol progress | Jobs: %s/%s | Checks: %s | Valid: %s",
+                            completed_jobs,
+                            total_jobs,
+                            total_checks,
+                            counts
+                        )
+
+                completed_jobs += 1
+
+                if logger and completed_jobs % 100 == 0:
                     counts = {
                         name: len(items)
                         for name, items in results.items()
                     }
 
                     logger.info(
-                        "Protocol progress | Completed: %s/%s | Valid: %s",
-                        completed,
-                        total,
+                        "Protocol progress | Jobs: %s/%s | Checks: %s | Valid: %s",
+                        completed_jobs,
+                        total_jobs,
+                        total_checks,
                         counts
                     )
 
@@ -633,7 +694,8 @@ async def run_protocol_check(
     output = {
         "total_endpoints": len(endpoints),
         "total_targets": len(targets),
-        "total_checks": completed,
+        "total_jobs": total_jobs,
+        "total_checks": total_checks,
         "protocols": {
             name: len(items)
             for name, items in results.items()
@@ -645,9 +707,10 @@ async def run_protocol_check(
 
     if logger:
         logger.info(
-            "Protocol check completed | Endpoints: %s | Checks: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
+            "Protocol check completed | Endpoints: %s | Jobs: %s | Checks: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
             len(endpoints),
-            completed,
+            total_jobs,
+            total_checks,
             len(results["http"]),
             len(results["https"]),
             len(results["socks4"]),
