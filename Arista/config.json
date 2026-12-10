@@ -1,3 +1,4 @@
+
 {
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
@@ -17,6 +18,12 @@
   "proxy_scan_max_concurrent": 400,
   "proxy_scan_batch_size": 500,
   "proxy_scan_max_file_size_mb": 5,
+  "proxy_scan_cache": {
+    "enabled": true,
+    "path": "output/cache/proxy_scan_cache.sqlite",
+    "ttl_days": 60,
+    "max_entries": 200000
+  },
   "validation_targets": [
     {
       "host": "www.cloudflare.com",
