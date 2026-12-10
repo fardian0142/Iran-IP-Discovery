@@ -28,11 +28,15 @@ def normalize_sni_hosts(validation_targets):
 
         host = str(target.get("host", "")).strip()
 
-        if not host or any(char in host for char in "/:@?#"):
+        if (
+            not host
+            or any(char in host for char in "/:@?#")
+            or any(char.isspace() for char in host)
+        ):
             continue
 
         try:
-            host = host.encode("idna").decode("ascii")
+            host = host.encode("idna").decode("ascii").lower()
         except UnicodeError:
             continue
 
@@ -74,8 +78,14 @@ async def probe_tls(ip, port, sni, timeout):
         cipher = ssl_object.cipher()
 
         try:
-            certificate_binary = ssl_object.getpeercert(binary_form=True)
-            certificate_size = len(certificate_binary) if certificate_binary else 0
+            certificate_binary = ssl_object.getpeercert(
+                binary_form=True
+            )
+            certificate_size = (
+                len(certificate_binary)
+                if certificate_binary
+                else 0
+            )
         except Exception:
             certificate_size = 0
 
@@ -117,6 +127,20 @@ async def run_tls_scan(
     logger=None,
     cache=None
 ):
+    if (
+        not isinstance(max_concurrent, int)
+        or isinstance(max_concurrent, bool)
+        or max_concurrent < 1
+    ):
+        raise ValueError("max_concurrent must be a positive integer")
+
+    if (
+        not isinstance(timeout, (int, float))
+        or isinstance(timeout, bool)
+        or timeout <= 0
+    ):
+        raise ValueError("timeout must be a positive number")
+
     started = time.monotonic()
 
     sni_hosts = normalize_sni_hosts(validation_targets)
@@ -135,6 +159,8 @@ async def run_tls_scan(
 
         except (ValueError, AttributeError):
             continue
+
+    endpoints = sorted(endpoints)
 
     queue = asyncio.Queue(maxsize=max_concurrent * 4)
 
@@ -217,11 +243,31 @@ async def run_tls_scan(
         for _ in range(max_concurrent)
     ]
 
-    await producer()
-    await queue.join()
-    await asyncio.gather(*workers)
+    producer_task = asyncio.create_task(producer())
 
-    elapsed = round(time.monotonic() - started, 3)
+    try:
+        await producer_task
+        await queue.join()
+        await asyncio.gather(*workers)
+
+    except BaseException:
+        producer_task.cancel()
+
+        for worker_task in workers:
+            worker_task.cancel()
+
+        await asyncio.gather(
+            producer_task,
+            *workers,
+            return_exceptions=True
+        )
+
+        raise
+
+    elapsed = round(
+        time.monotonic() - started,
+        3
+    )
 
     output = {
         "results": list(results.values()),
