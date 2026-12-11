@@ -1,5 +1,6 @@
 
 import asyncio
+import ipaddress
 import json
 import logging
 import math
@@ -25,7 +26,10 @@ def clean_logs(output_dir):
 
     for log_file in log_dir.glob("*.log"):
         if log_file.is_file():
-            log_file.unlink()
+            try:
+                log_file.unlink()
+            except OSError:
+                continue
 
 
 def create_stage_logger(name, output_dir):
@@ -104,12 +108,14 @@ def save_json_atomic(path, data):
                 allow_nan=False
             )
             file.write("\n")
+            file.flush()
+            import os
+            os.fsync(file.fileno())
 
         temporary.replace(path)
 
     finally:
-        if temporary.exists():
-            temporary.unlink()
+        temporary.unlink(missing_ok=True)
 
 
 def get_result_count(result, key):
@@ -169,10 +175,10 @@ def validate_positive_number(value, name):
 
     try:
         normalized = float(value)
-    except (TypeError, ValueError, OverflowError):
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError(
             f"{name} must be a positive finite number"
-        )
+        ) from exc
 
     if not math.isfinite(normalized) or normalized <= 0:
         raise ValueError(
@@ -183,12 +189,11 @@ def validate_positive_number(value, name):
 
 
 def validate_positive_integer(value, name):
-    if isinstance(value, bool):
-        raise ValueError(
-            f"{name} must be a positive integer"
-        )
-
-    if not isinstance(value, int) or value <= 0:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or value <= 0
+    ):
         raise ValueError(
             f"{name} must be a positive integer"
         )
@@ -213,17 +218,40 @@ def get_config_concurrency(config, key, default):
     )
 
 
-def candidate_key(candidate):
+def normalize_endpoint(candidate):
+    if not isinstance(candidate, str):
+        return None
+
+    candidate = candidate.strip()
+
+    if not candidate or any(
+        ord(char) < 33 or ord(char) == 127
+        for char in candidate
+    ):
+        return None
+
+    if candidate.count(":") != 1:
+        return None
+
+    ip_text, port_text = candidate.rsplit(":", 1)
+
     try:
-        return json.dumps(
-            candidate,
-            sort_keys=True,
-            ensure_ascii=False,
-            separators=(",", ":"),
-            default=str
-        )
-    except (TypeError, ValueError):
-        return repr(candidate)
+        ip = ipaddress.ip_address(ip_text)
+    except ValueError:
+        return None
+
+    if not isinstance(ip, ipaddress.IPv4Address):
+        return None
+
+    if not port_text.isdigit():
+        return None
+
+    port = int(port_text)
+
+    if not 1 <= port <= 65535:
+        return None
+
+    return f"{ip}:{port}"
 
 
 def normalize_candidates(tcp_result):
@@ -236,23 +264,90 @@ def normalize_candidates(tcp_result):
 
     normalized = []
     seen = set()
+    invalid_count = 0
 
     for candidate in candidates:
-        if candidate is None:
+        endpoint = normalize_endpoint(candidate)
+
+        if endpoint is None:
+            invalid_count += 1
             continue
 
-        key = candidate_key(candidate)
-
-        if key in seen:
+        if endpoint in seen:
             continue
 
-        seen.add(key)
-        normalized.append(candidate)
+        seen.add(endpoint)
+        normalized.append(endpoint)
 
-    if not normalized:
-        raise RuntimeError(
-            "TCP scan returned no valid candidate endpoints"
+    if invalid_count:
+        logging.getLogger(
+            "iran_ip_discovery.pipeline"
+        ).warning(
+            "Ignored invalid TCP candidates: %s",
+            invalid_count
         )
+
+    return sorted(
+        normalized,
+        key=lambda endpoint: (
+            int(endpoint.rsplit(":", 1)[1]),
+            int(ipaddress.IPv4Address(endpoint.rsplit(":", 1)[0]))
+        )
+    )
+
+
+def validate_hostname(value, name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(
+            f"{name} must be a non-empty hostname"
+        )
+
+    value = value.strip().rstrip(".")
+
+    if (
+        not value
+        or any(char in value for char in "/:@?#")
+        or any(
+            ord(char) < 33 or ord(char) == 127
+            for char in value
+        )
+    ):
+        raise ValueError(
+            f"Invalid {name}"
+        )
+
+    try:
+        ipaddress.ip_address(value)
+        return value
+    except ValueError:
+        pass
+
+    try:
+        normalized = value.encode("idna").decode("ascii").lower()
+    except UnicodeError as exc:
+        raise ValueError(
+            f"Invalid {name}"
+        ) from exc
+
+    if len(normalized) > 253:
+        raise ValueError(
+            f"Invalid {name}: hostname too long"
+        )
+
+    for label in normalized.split("."):
+        if (
+            not label
+            or len(label) > 63
+            or label.startswith("-")
+            or label.endswith("-")
+            or not all(
+                char.isalnum() or char == "-"
+                for char in label
+            )
+        ):
+            raise ValueError(
+                f"Invalid {name}"
+            )
 
     return normalized
 
@@ -276,48 +371,61 @@ def normalize_validation_targets(validation_targets):
                 "Each validation target must be a dictionary"
             )
 
-        host = target.get("host")
+        host = validate_hostname(
+            target.get("host"),
+            "validation target host"
+        )
+
         port = target.get("port")
-        http_port = target.get("http_port")
+        http_port = target.get("http_port", 80)
         path = target.get("path", "/")
+        proxy_sni = target.get("proxy_sni")
 
-        if not isinstance(host, str) or not host.strip():
+        if (
+            isinstance(port, bool)
+            or not isinstance(port, int)
+            or not 1 <= port <= 65535
+        ):
             raise ValueError(
-                "Validation target host must be a non-empty string"
+                "Validation target port must be between 1 and 65535"
             )
 
-        if isinstance(port, bool) or not isinstance(port, int):
+        if (
+            isinstance(http_port, bool)
+            or not isinstance(http_port, int)
+            or not 1 <= http_port <= 65535
+        ):
             raise ValueError(
-                "Validation target port must be an integer"
+                "Validation target http_port must be between 1 and 65535"
             )
 
-        if not 1 <= port <= 65535:
+        if (
+            not isinstance(path, str)
+            or not path.startswith("/")
+            or any(
+                ord(char) < 32 or ord(char) == 127
+                for char in path
+            )
+        ):
             raise ValueError(
-                "Validation target port is outside the valid range"
+                "Validation target path is invalid"
             )
 
-        if isinstance(http_port, bool) or not isinstance(http_port, int):
-            raise ValueError(
-                "Validation target http_port must be an integer"
-            )
-
-        if not 1 <= http_port <= 65535:
-            raise ValueError(
-                "Validation target http_port is outside the valid range"
-            )
-
-        if not isinstance(path, str) or not path.startswith("/"):
-            raise ValueError(
-                "Validation target path must start with '/'"
-            )
-
-        normalized.append({
+        normalized_target = {
             **target,
-            "host": host.strip(),
+            "host": host,
             "port": port,
             "http_port": http_port,
             "path": path
-        })
+        }
+
+        if proxy_sni is not None:
+            normalized_target["proxy_sni"] = validate_hostname(
+                proxy_sni,
+                "validation target proxy_sni"
+            )
+
+        normalized.append(normalized_target)
 
     return normalized
 
@@ -347,16 +455,6 @@ def build_pipeline_summary(
     protocol_checks = (
         get_result_count(protocol_result, "actual_checks")
         or get_result_count(protocol_result, "total_checks")
-    )
-
-    tcp_open = get_result_count(
-        tcp_result,
-        "open_endpoints"
-    )
-
-    tls_open = get_result_count(
-        tls_result,
-        "tls_open"
     )
 
     raw_protocol_counts = protocol_result.get(
@@ -392,7 +490,10 @@ def build_pipeline_summary(
                 "total_checks"
             ),
             "actual_checks": tcp_checks,
-            "open_endpoints": tcp_open,
+            "open_endpoints": get_result_count(
+                tcp_result,
+                "open_endpoints"
+            ),
             "candidate_endpoints": len(tcp_candidates),
             "elapsed_seconds": get_elapsed_value(
                 tcp_result,
@@ -416,7 +517,10 @@ def build_pipeline_summary(
                 )
             ),
             "actual_checks": tls_checks,
-            "tls_open": tls_open,
+            "tls_open": get_result_count(
+                tls_result,
+                "tls_open"
+            ),
             "sni_hosts": sni_hosts,
             "elapsed_seconds": get_elapsed_value(
                 tls_result,
@@ -494,10 +598,10 @@ async def run_pipeline(
         "batch_size"
     )
 
-    if isinstance(max_ips, bool) or not isinstance(max_ips, int) or max_ips <= 0:
-        raise ValueError(
-            "max_ips must be a positive integer"
-        )
+    max_ips = validate_positive_integer(
+        max_ips,
+        "max_ips"
+    )
 
     validation_targets = normalize_validation_targets(
         validation_targets
@@ -556,9 +660,7 @@ async def run_pipeline(
         )
         stage_loggers.append(pipeline_logger)
 
-        pipeline_logger.info(
-            "Pipeline started"
-        )
+        pipeline_logger.info("Pipeline started")
 
         sampler_logger.info(
             "Stage 1 started: IP sampling"
@@ -577,12 +679,17 @@ async def run_pipeline(
             3
         )
 
-        if not isinstance(ips, (list, tuple, set)) or not ips:
+        if not isinstance(ips, (list, tuple, set)):
+            raise RuntimeError(
+                "IP sampling returned an invalid result"
+            )
+
+        ips = list(dict.fromkeys(ips))
+
+        if not ips:
             raise RuntimeError(
                 "IP sampling returned no valid addresses"
             )
-
-        ips = list(ips)
 
         sampler_logger.info(
             "Stage 1 completed | Selected IPs: %s | Duration: %ss",
@@ -635,7 +742,7 @@ async def run_pipeline(
         )
 
         tcp_logger.info(
-            "Stage 2 completed | Checks: %s | Open endpoints: %s | Candidates: %s | Duration: %ss",
+            "Stage 2 completed | Checks: %s | Open endpoints: %s | Valid candidates: %s | Duration: %ss",
             tcp_checks,
             tcp_open,
             len(tcp_candidates),
@@ -779,12 +886,8 @@ async def run_pipeline(
             total_elapsed=elapsed
         )
 
-        summary_path = (
-            output_dir / "proxy_scan_summary.json"
-        )
-
         save_json_atomic(
-            summary_path,
+            output_dir / "proxy_scan_summary.json",
             summary
         )
 
@@ -835,10 +938,42 @@ def run_proxy_scan(
     logger=None,
     config=None
 ):
+    max_file_size_mb = validate_positive_integer(
+        max_file_size_mb,
+        "max_file_size_mb"
+    )
+
+    if config is not None and not isinstance(config, dict):
+        raise ValueError(
+            "config must be a dictionary"
+        )
+
+    if validation_targets is None:
+        validation_targets = (
+            config.get("validation_targets", [])
+            if isinstance(config, dict)
+            else []
+        )
+
+    if logger is not None:
+        if not isinstance(logger, logging.Logger):
+            raise ValueError(
+                "logger must be a logging.Logger instance"
+            )
+
+        logger.info(
+            "Proxy scan requested | Max IPs: %s | Timeout: %s | Concurrency: %s | Batch size: %s | Max file size: %s MB",
+            max_ips,
+            timeout,
+            max_concurrent,
+            batch_size,
+            max_file_size_mb
+        )
+
     try:
         asyncio.get_running_loop()
     except RuntimeError:
-        return asyncio.run(
+        result = asyncio.run(
             run_pipeline(
                 normalized_cidrs_file=normalized_cidrs_file,
                 output_dir=output_dir,
@@ -850,6 +985,13 @@ def run_proxy_scan(
                 config=config
             )
         )
+
+        if logger is not None:
+            logger.info(
+                "Proxy scan completed successfully"
+            )
+
+        return result
 
     raise RuntimeError(
         "run_proxy_scan cannot be called from an active event loop; use run_pipeline instead"
