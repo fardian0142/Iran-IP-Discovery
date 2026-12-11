@@ -13,7 +13,7 @@ PROTOCOLS = ("http", "https", "socks4", "socks5")
 USER_AGENT = "Arista-IP-Discovery/1.0"
 MAX_RESPONSE_HEADER = 16384
 READ_CHUNK_SIZE = 16384
-PERSISTENT_MAX_BYTES = 5 * 1024 * 1024
+DEFAULT_PERSISTENT_MAX_BYTES = 5 * 1024 * 1024
 
 
 class ProbeFailure(Exception):
@@ -1442,6 +1442,54 @@ async def _probe_protocol(
     )
 
 
+async def probe_http(ip, port, target, timeout, use_tls=False):
+    settings = normalize_settings()
+
+    try:
+        return await _probe_http(
+            ip, port, target, timeout, settings, use_tls=use_tls
+        )
+
+    except ProbeFailure:
+        return None
+
+
+async def probe_socks4(ip, port, target, timeout):
+    settings = normalize_settings()
+
+    try:
+        return await _probe_socks4(
+            ip, port, target, timeout, settings
+        )
+
+    except ProbeFailure:
+        return None
+
+
+async def probe_socks5(ip, port, target, timeout):
+    settings = normalize_settings()
+
+    try:
+        return await _probe_socks5(
+            ip, port, target, timeout, settings
+        )
+
+    except ProbeFailure:
+        return None
+
+
+async def probe_protocol(ip, port, protocol, target, timeout):
+    settings = normalize_settings()
+
+    try:
+        return await _probe_protocol(
+            ip, port, protocol, target, timeout, settings
+        )
+
+    except ProbeFailure:
+        return None
+
+
 async def run_protocol_check(
     tcp_candidates,
     validation_targets,
@@ -1649,64 +1697,77 @@ async def run_protocol_check(
     return output
 
 
-def _load_persistent_lines(path, seen):
-    lines = []
-
-    if not path.exists():
-        return lines
-
-    try:
-        with open(path, "r", encoding="utf-8", errors="replace") as file:
-            for raw in file:
-                value = raw.strip()
-
-                if not value or value in seen:
-                    continue
-
-                seen.add(value)
-                lines.append(value)
-
-    except OSError:
-        return []
-
-    return lines
-
-
-def _write_persistent_capped(path, lines, max_bytes):
+def merge_endpoint_file(path, new_results, max_bytes=None):
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    existing = []
+    seen = set()
 
-    kept_reversed = []
-    current_size = 0
+    if path.exists():
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as file:
+                for line in file:
+                    endpoint = parse_endpoint(line.strip())
 
-    for line in reversed(lines):
-        encoded_size = len(line.encode("utf-8")) + 1
+                    if endpoint is None:
+                        continue
 
-        if current_size + encoded_size > max_bytes:
-            break
+                    normalized = f"{endpoint[0]}:{endpoint[1]}"
 
-        kept_reversed.append(line)
-        current_size += encoded_size
+                    if normalized not in seen:
+                        existing.append(normalized)
+                        seen.add(normalized)
 
-    kept = list(reversed(kept_reversed))
+        except OSError:
+            existing = []
+            seen = set()
 
-    temporary = path.with_suffix(path.suffix + ".tmp")
+    for item in new_results:
+        if not isinstance(item, dict):
+            continue
+
+        endpoint = parse_endpoint(item)
+
+        if endpoint is None:
+            continue
+
+        normalized = f"{endpoint[0]}:{endpoint[1]}"
+
+        if normalized not in seen:
+            existing.append(normalized)
+            seen.add(normalized)
+
+    if max_bytes is not None and max_bytes > 0:
+        kept_reversed = []
+        current_size = 0
+
+        for line in reversed(existing):
+            line_size = len(line.encode("utf-8")) + 1
+
+            if current_size + line_size > max_bytes:
+                break
+
+            kept_reversed.append(line)
+            current_size += line_size
+
+        existing = list(reversed(kept_reversed))
+
+    temp_path = path.with_suffix(path.suffix + ".tmp")
 
     try:
-        with open(temporary, "w", encoding="utf-8", newline="\n") as file:
-            for line in kept:
-                file.write(line + "\n")
+        with open(temp_path, "w", encoding="utf-8", newline="\n") as file:
+            for endpoint in existing:
+                file.write(f"{endpoint}\n")
 
-        temporary.replace(path)
+        temp_path.replace(path)
 
     finally:
-        if temporary.exists():
+        if temp_path.exists():
             try:
-                temporary.unlink()
+                temp_path.unlink()
             except OSError:
                 pass
 
-    return len(kept), current_size
+    return len(existing)
 
 
 def save_protocol_results(result, output_dir, max_file_size_mb=5):
@@ -1715,9 +1776,7 @@ def save_protocol_results(result, output_dir, max_file_size_mb=5):
         or isinstance(max_file_size_mb, bool)
         or max_file_size_mb <= 0
     ):
-        raise ValueError(
-            "max_file_size_mb must be a positive number"
-        )
+        raise ValueError("max_file_size_mb must be a positive number")
 
     max_bytes = int(max_file_size_mb * 1024 * 1024)
 
@@ -1783,26 +1842,18 @@ def save_protocol_results(result, output_dir, max_file_size_mb=5):
 
         persistent_path = persistent_files[protocol]
 
-        existing_lines = _load_persistent_lines(
+        kept_count = merge_endpoint_file(
             persistent_path,
-            set()
+            protocol_results,
+            max_bytes=max_bytes
         )
 
-        combined = list(existing_lines)
-        combined_seen = set(combined)
+        saved_bytes = 0
 
-        for line in latest_lines:
-            if line in combined_seen:
-                continue
-
-            combined_seen.add(line)
-            combined.append(line)
-
-        kept_count, kept_bytes = _write_persistent_capped(
-            persistent_path,
-            combined,
-            max_bytes
-        )
+        try:
+            saved_bytes = persistent_path.stat().st_size
+        except OSError:
+            saved_bytes = 0
 
         saved_paths[protocol] = {
             "latest": latest_path,
@@ -1812,7 +1863,7 @@ def save_protocol_results(result, output_dir, max_file_size_mb=5):
         storage_summary[protocol] = {
             "new_valid": len(latest_lines),
             "total_saved": kept_count,
-            "saved_bytes": kept_bytes,
+            "saved_bytes": saved_bytes,
             "max_bytes": max_bytes
         }
 
