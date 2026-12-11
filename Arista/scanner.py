@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+import math
 import time
 from pathlib import Path
 
@@ -13,11 +14,7 @@ from protocol_check import run_protocol_check, save_protocol_results
 
 def clean_logs(output_dir):
     log_dir = Path(output_dir) / "logs"
-
-    log_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    log_dir.mkdir(parents=True, exist_ok=True)
 
     for log_file in log_dir.glob("*.log"):
         if log_file.is_file():
@@ -26,19 +23,18 @@ def clean_logs(output_dir):
 
 def create_stage_logger(name, output_dir):
     log_dir = Path(output_dir) / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
 
-    log_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    logger = logging.getLogger(
-        f"iran_ip_discovery.{name}"
-    )
-
+    logger = logging.getLogger(f"iran_ip_discovery.{name}")
     logger.setLevel(logging.INFO)
-    logger.handlers.clear()
     logger.propagate = False
+
+    for handler in logger.handlers[:]:
+        try:
+            handler.flush()
+        finally:
+            handler.close()
+            logger.removeHandler(handler)
 
     formatter = logging.Formatter(
         "%(asctime)s | %(levelname)s | %(message)s",
@@ -50,7 +46,6 @@ def create_stage_logger(name, output_dir):
         mode="w",
         encoding="utf-8"
     )
-
     file_handler.setFormatter(formatter)
 
     console_handler = logging.StreamHandler()
@@ -80,29 +75,18 @@ def close_stage_loggers(loggers):
 
 def save_json_atomic(path, data):
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
 
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    temporary = path.with_suffix(
-        path.suffix + ".tmp"
-    )
+    temporary = path.with_suffix(path.suffix + ".tmp")
 
     try:
-        with open(
-            temporary,
-            "w",
-            encoding="utf-8"
-        ) as file:
+        with temporary.open("w", encoding="utf-8") as file:
             json.dump(
                 data,
                 file,
                 ensure_ascii=False,
                 indent=2
             )
-
             file.write("\n")
 
         temporary.replace(path)
@@ -113,12 +97,47 @@ def save_json_atomic(path, data):
 
 
 def get_result_count(result, key):
-    value = result.get(key, 0)
-
-    if not isinstance(value, int):
+    if not isinstance(result, dict):
         return 0
 
-    return value
+    value = result.get(key, 0)
+
+    if isinstance(value, bool) or not isinstance(value, int):
+        return 0
+
+    return max(0, value)
+
+
+def get_result_value(result, key, default=0):
+    if not isinstance(result, dict):
+        return default
+
+    return result.get(key, default)
+
+
+def validate_stage_result(result, stage_name):
+    if not isinstance(result, dict):
+        raise RuntimeError(
+            f"{stage_name} returned an invalid result"
+        )
+
+    return result
+
+
+def normalize_candidates(tcp_result):
+    candidates = tcp_result.get("candidates")
+
+    if not isinstance(candidates, (list, tuple, set)):
+        raise RuntimeError(
+            "TCP scan did not return a valid candidates collection"
+        )
+
+    normalized = list(candidates)
+
+    if len(normalized) != len(set(normalized)):
+        normalized = list(dict.fromkeys(normalized))
+
+    return normalized
 
 
 async def run_pipeline(
@@ -134,17 +153,14 @@ async def run_pipeline(
     started = time.monotonic()
 
     output_dir = Path(output_dir)
-
-    output_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    clean_logs(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     stage_loggers = []
+    pipeline_logger = None
 
     try:
+        clean_logs(output_dir)
+
         sampler_logger = create_stage_logger(
             "sampler",
             output_dir
@@ -175,9 +191,7 @@ async def run_pipeline(
         )
         stage_loggers.append(pipeline_logger)
 
-        pipeline_logger.info(
-            "Pipeline started"
-        )
+        pipeline_logger.info("Pipeline started")
 
         sampler_logger.info(
             "Stage 1 started: IP sampling"
@@ -222,22 +236,14 @@ async def run_pipeline(
             config=config
         )
 
-        if not isinstance(tcp_result, dict):
-            raise RuntimeError(
-                "TCP scan returned an invalid result"
-            )
+        tcp_result = validate_stage_result(
+            tcp_result,
+            "TCP scan"
+        )
 
-        tcp_candidates = tcp_result.get("candidates")
-
-        if not isinstance(tcp_candidates, (list, tuple, set)):
-            raise RuntimeError(
-                "TCP scan did not return a valid candidates list"
-            )
-
-        if not tcp_candidates:
-            raise RuntimeError(
-                "TCP scan returned no open endpoints"
-            )
+        tcp_candidates = normalize_candidates(
+            tcp_result
+        )
 
         save_tcp_results(
             tcp_result,
@@ -254,12 +260,9 @@ async def run_pipeline(
             "open_endpoints"
         )
 
-        tcp_checks = get_result_count(
-            tcp_result,
-            "actual_checks"
-        ) or get_result_count(
-            tcp_result,
-            "total_checks"
+        tcp_checks = (
+            get_result_count(tcp_result, "actual_checks")
+            or get_result_count(tcp_result, "total_checks")
         )
 
         tcp_logger.info(
@@ -287,10 +290,10 @@ async def run_pipeline(
             logger=tls_logger
         )
 
-        if not isinstance(tls_result, dict):
-            raise RuntimeError(
-                "TLS scan returned an invalid result"
-            )
+        tls_result = validate_stage_result(
+            tls_result,
+            "TLS scan"
+        )
 
         save_tls_results(
             tls_result,
@@ -302,12 +305,9 @@ async def run_pipeline(
             3
         )
 
-        tls_checks = get_result_count(
-            tls_result,
-            "actual_checks"
-        ) or get_result_count(
-            tls_result,
-            "total_checks"
+        tls_checks = (
+            get_result_count(tls_result, "actual_checks")
+            or get_result_count(tls_result, "total_checks")
         )
 
         tls_open = get_result_count(
@@ -340,10 +340,10 @@ async def run_pipeline(
             config=config
         )
 
-        if not isinstance(protocol_result, dict):
-            raise RuntimeError(
-                "Protocol validation returned an invalid result"
-            )
+        protocol_result = validate_stage_result(
+            protocol_result,
+            "Protocol validation"
+        )
 
         save_protocol_results(
             protocol_result,
@@ -355,14 +355,17 @@ async def run_pipeline(
             3
         )
 
-        protocol_counts = protocol_result.get(
+        raw_protocol_counts = protocol_result.get(
             "protocols",
             {}
         )
 
+        if not isinstance(raw_protocol_counts, dict):
+            raw_protocol_counts = {}
+
         protocol_counts = {
             protocol: get_result_count(
-                protocol_counts,
+                raw_protocol_counts,
                 protocol
             )
             for protocol in (
@@ -373,14 +376,16 @@ async def run_pipeline(
             )
         }
 
+        protocol_checks = (
+            get_result_count(protocol_result, "actual_checks")
+            or get_result_count(protocol_result, "total_checks")
+        )
+
         protocol_logger.info(
             "Stage 4 completed | Endpoints: %s | Jobs: %s | Checks: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
-            protocol_result.get("total_endpoints", 0),
-            protocol_result.get("total_jobs", 0),
-            protocol_result.get(
-                "actual_checks",
-                protocol_result.get("total_checks", 0)
-            ),
+            get_result_count(protocol_result, "total_endpoints"),
+            get_result_count(protocol_result, "total_jobs"),
+            protocol_checks,
             protocol_counts["http"],
             protocol_counts["https"],
             protocol_counts["socks4"],
@@ -396,65 +401,69 @@ async def run_pipeline(
         summary = {
             "sampled_ips": len(ips),
             "tcp": {
-                "total_checks": tcp_result.get(
-                    "total_checks",
-                    0
+                "total_checks": get_result_count(
+                    tcp_result,
+                    "total_checks"
                 ),
                 "actual_checks": tcp_checks,
                 "open_endpoints": tcp_open,
                 "candidate_endpoints": len(tcp_candidates),
-                "elapsed_seconds": tcp_result.get(
+                "elapsed_seconds": get_result_value(
+                    tcp_result,
                     "elapsed_seconds",
                     tcp_elapsed
                 )
             },
             "tls": {
-                "total_checks": tls_result.get(
-                    "total_checks",
-                    0
+                "total_checks": get_result_count(
+                    tls_result,
+                    "total_checks"
                 ),
-                "planned_checks": tls_result.get(
-                    "planned_checks",
-                    tls_result.get("total_checks", 0)
+                "planned_checks": get_result_count(
+                    tls_result,
+                    "planned_checks"
+                ) or get_result_count(
+                    tls_result,
+                    "total_checks"
                 ),
                 "actual_checks": tls_checks,
                 "tls_open": tls_open,
-                "sni_hosts": tls_result.get(
+                "sni_hosts": get_result_value(
+                    tls_result,
                     "sni_hosts",
                     {}
                 ),
-                "elapsed_seconds": tls_result.get(
+                "elapsed_seconds": get_result_value(
+                    tls_result,
                     "elapsed_seconds",
                     tls_elapsed
                 )
             },
             "protocol_check": {
-                "total_endpoints": protocol_result.get(
-                    "total_endpoints",
-                    0
+                "total_endpoints": get_result_count(
+                    protocol_result,
+                    "total_endpoints"
                 ),
-                "total_targets": protocol_result.get(
-                    "total_targets",
-                    0
+                "total_targets": get_result_count(
+                    protocol_result,
+                    "total_targets"
                 ),
-                "total_jobs": protocol_result.get(
-                    "total_jobs",
-                    0
+                "total_jobs": get_result_count(
+                    protocol_result,
+                    "total_jobs"
                 ),
-                "total_checks": protocol_result.get(
-                    "total_checks",
-                    0
+                "total_checks": get_result_count(
+                    protocol_result,
+                    "total_checks"
                 ),
-                "actual_checks": protocol_result.get(
-                    "actual_checks",
-                    protocol_result.get("total_checks", 0)
-                ),
-                "skipped_cached": protocol_result.get(
-                    "skipped_cached",
-                    0
+                "actual_checks": protocol_checks,
+                "skipped_cached": get_result_count(
+                    protocol_result,
+                    "skipped_cached"
                 ),
                 "protocols": protocol_counts,
-                "elapsed_seconds": protocol_result.get(
+                "elapsed_seconds": get_result_value(
+                    protocol_result,
                     "elapsed_seconds",
                     protocol_elapsed
                 )
@@ -493,12 +502,18 @@ async def run_pipeline(
         return summary
 
     except asyncio.CancelledError:
+        if pipeline_logger:
+            pipeline_logger.warning(
+                "Pipeline cancelled"
+            )
         raise
 
     except Exception:
-        logging.getLogger(
+        logger = pipeline_logger or logging.getLogger(
             "iran_ip_discovery.pipeline"
-        ).exception(
+        )
+
+        logger.exception(
             "Pipeline failed"
         )
         raise
@@ -519,15 +534,22 @@ def run_proxy_scan(
     logger=None,
     config=None
 ):
-    return asyncio.run(
-        run_pipeline(
-            normalized_cidrs_file=normalized_cidrs_file,
-            output_dir=output_dir,
-            max_ips=max_ips,
-            timeout=timeout,
-            max_concurrent=max_concurrent,
-            batch_size=batch_size,
-            validation_targets=validation_targets,
-            config=config
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(
+            run_pipeline(
+                normalized_cidrs_file=normalized_cidrs_file,
+                output_dir=output_dir,
+                max_ips=max_ips,
+                timeout=timeout,
+                max_concurrent=max_concurrent,
+                batch_size=batch_size,
+                validation_targets=validation_targets,
+                config=config
+            )
         )
+
+    raise RuntimeError(
+        "run_proxy_scan cannot be called from an active event loop; use run_pipeline instead"
     )
