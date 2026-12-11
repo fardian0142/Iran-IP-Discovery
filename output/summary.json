@@ -47,48 +47,48 @@
   "overlap_or_containment_reduction": 16195584,
   "stage_times": {
     "source_backup_seconds": 0.0,
-    "parsing_seconds": 0.136,
-    "normalization_seconds": 0.091,
-    "batch_generation_seconds": 0.004,
+    "parsing_seconds": 0.066,
+    "normalization_seconds": 0.063,
+    "batch_generation_seconds": 0.003,
     "output_generation_seconds": 0.001
   },
-  "processing_elapsed_seconds": 0.232,
+  "processing_elapsed_seconds": 0.133,
   "proxy_scan": {
     "sampled_ips": 5000,
     "tcp": {
       "total_checks": 195000,
       "actual_checks": 195000,
-      "open_endpoints": 1264,
-      "elapsed_seconds": 664.196
+      "open_endpoints": 1155,
+      "elapsed_seconds": 663.292
     },
     "tls": {
-      "total_checks": 3018,
-      "planned_checks": 3792,
-      "actual_checks": 3018,
-      "tls_open": 388,
+      "total_checks": 2735,
+      "planned_checks": 3465,
+      "actual_checks": 2735,
+      "tls_open": 365,
       "sni_hosts": [
         "www.cloudflare.com",
         "www.google.com",
         "www.wikipedia.org"
       ],
-      "elapsed_seconds": 22.899
+      "elapsed_seconds": 21.584
     },
     "protocol_check": {
-      "total_endpoints": 1264,
+      "total_endpoints": 1155,
       "total_targets": 3,
-      "total_jobs": 1294,
-      "total_checks": 3662,
-      "actual_checks": 3662,
+      "total_jobs": 1175,
+      "total_checks": 3301,
+      "actual_checks": 3301,
       "protocols": {
-        "http": 293,
+        "http": 265,
         "https": 0,
-        "socks4": 0,
+        "socks4": 1,
         "socks5": 0
       },
-      "elapsed_seconds": 39.541
+      "elapsed_seconds": 37.505
     },
-    "sampling_elapsed_seconds": 0.042,
-    "total_elapsed_seconds": 726.698
+    "sampling_elapsed_seconds": 0.025,
+    "total_elapsed_seconds": 722.418
   },
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
@@ -115,5 +115,5 @@
     "successful": 3,
     "failed": 0
   },
-  "elapsed_seconds": 729.008
+  "elapsed_seconds": 724.364
 }
