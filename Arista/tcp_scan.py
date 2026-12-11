@@ -54,8 +54,7 @@ async def run_tcp_scan(
     timeout=1.5,
     max_concurrent=400,
     batch_size=500,
-    logger=None,
-    cache=None
+    logger=None
 ):
     if (
         not isinstance(max_concurrent, int)
@@ -87,7 +86,6 @@ async def run_tcp_scan(
             },
             "total_checks": 0,
             "actual_checks": 0,
-            "skipped_cached": 0,
             "open_endpoints": 0,
             "elapsed_seconds": 0
         }
@@ -115,7 +113,6 @@ async def run_tcp_scan(
     total_checks = len(ips) * len(ports)
     completed = 0
     actual_checks = 0
-    skipped_cached = 0
     opened = 0
     started = time.monotonic()
 
@@ -142,7 +139,7 @@ async def run_tcp_scan(
             await queue.put(None)
 
     async def worker():
-        nonlocal completed, actual_checks, skipped_cached, opened
+        nonlocal completed, actual_checks, opened
 
         while True:
             job = await queue.get()
@@ -152,48 +149,30 @@ async def run_tcp_scan(
                     return
 
                 ip, port = job
+                actual_checks += 1
 
-                if cache and cache.is_blocked(
-                    scope="tcp",
-                    ip=ip,
-                    port=port
-                ):
-                    skipped_cached += 1
+                is_open = await check_tcp(
+                    ip,
+                    port,
+                    timeout
+                )
 
-                else:
-                    actual_checks += 1
+                if is_open:
+                    endpoint = f"{ip}:{port}"
+                    candidates.add(endpoint)
+                    opened += 1
 
-                    is_open = await check_tcp(
-                        ip,
-                        port,
-                        timeout
-                    )
-
-                    if is_open:
-                        endpoint = f"{ip}:{port}"
-                        candidates.add(endpoint)
-                        opened += 1
-
-                        for protocol in port_protocols[port]:
-                            protocol_candidates[protocol].add(endpoint)
-
-                    elif cache:
-                        cache.mark_failed(
-                            scope="tcp",
-                            ip=ip,
-                            port=port,
-                            reason="tcp_connection_failed"
-                        )
+                    for protocol in port_protocols[port]:
+                        protocol_candidates[protocol].add(endpoint)
 
                 completed += 1
 
                 if logger and completed % 5000 == 0:
                     logger.info(
-                        "TCP progress | Processed: %s/%s | Actual checks: %s | Cached skips: %s | Open: %s",
+                        "TCP progress | Processed: %s/%s | Actual checks: %s | Open: %s",
                         completed,
                         total_checks,
                         actual_checks,
-                        skipped_cached,
                         opened
                     )
 
@@ -208,9 +187,10 @@ async def run_tcp_scan(
     producer_task = asyncio.create_task(producer())
 
     try:
-        await producer_task
-        await queue.join()
-        await asyncio.gather(*workers)
+        await asyncio.gather(
+            producer_task,
+            *workers
+        )
 
     except BaseException:
         producer_task.cancel()
@@ -239,17 +219,14 @@ async def run_tcp_scan(
         },
         "total_checks": total_checks,
         "actual_checks": actual_checks,
-        "skipped_cached": skipped_cached,
         "open_endpoints": len(candidates),
         "elapsed_seconds": elapsed
     }
 
     if logger:
         logger.info(
-            "TCP completed | Planned: %s | Actual checks: %s | Cached skips: %s | Unique open endpoints: %s | Duration: %ss",
+            "TCP completed | Checks: %s | Unique open endpoints: %s | Duration: %ss",
             total_checks,
-            actual_checks,
-            skipped_cached,
             len(candidates),
             elapsed
         )
