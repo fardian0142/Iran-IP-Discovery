@@ -1,11 +1,10 @@
-2026-12-11 14:11:38 | INFO | Stage 3 started: TLS discovery
-2026-12-11 14:11:40 | INFO | TLS progress | Processed: 250/3621 | Actual checks: 399 | TLS endpoints: 55
-2026-12-11 14:11:41 | INFO | TLS progress | Processed: 500/3621 | Actual checks: 649 | TLS endpoints: 94
-2026-12-11 14:11:42 | INFO | TLS progress | Processed: 750/3621 | Actual checks: 899 | TLS endpoints: 140
-2026-12-11 14:11:46 | INFO | TLS progress | Processed: 1250/3621 | Actual checks: 1399 | TLS endpoints: 238
-2026-12-11 14:11:48 | INFO | TLS progress | Processed: 1500/3621 | Actual checks: 1649 | TLS endpoints: 276
-2026-12-11 14:11:52 | INFO | TLS progress | Processed: 2000/3621 | Actual checks: 2149 | TLS endpoints: 364
-2026-12-11 14:11:53 | INFO | TLS progress | Processed: 2250/3621 | Actual checks: 2399 | TLS endpoints: 400
-2026-12-11 14:11:55 | INFO | TLS progress | Processed: 2500/3621 | Actual checks: 2634 | TLS endpoints: 439
-2026-12-11 14:12:02 | INFO | TLS completed | Planned: 3621 | Processed: 2723 | Actual checks: 2723 | TLS endpoints: 452 | Duration: 24.03s
-2026-12-11 14:12:02 | INFO | Stage 3 completed | Checks: 2723 | TLS endpoints: 452 | Concurrency: 150 | Duration: 24.036s
+2026-12-11 14:31:40 | INFO | Stage 3 started: TLS discovery
+2026-12-11 14:31:41 | INFO | TLS progress | Processed: 250/3624 | Actual checks: 399 | TLS endpoints: 65
+2026-12-11 14:31:42 | INFO | TLS progress | Processed: 500/3624 | Actual checks: 649 | TLS endpoints: 110
+2026-12-11 14:31:45 | INFO | TLS progress | Processed: 1000/3624 | Actual checks: 1149 | TLS endpoints: 183
+2026-12-11 14:31:47 | INFO | TLS progress | Processed: 1250/3624 | Actual checks: 1399 | TLS endpoints: 222
+2026-12-11 14:31:49 | INFO | TLS progress | Processed: 1500/3624 | Actual checks: 1649 | TLS endpoints: 264
+2026-12-11 14:31:51 | INFO | TLS progress | Processed: 1750/3624 | Actual checks: 1899 | TLS endpoints: 310
+2026-12-11 14:31:56 | INFO | TLS progress | Processed: 2250/3624 | Actual checks: 2399 | TLS endpoints: 385
+2026-12-11 14:32:06 | INFO | TLS completed | Planned: 3624 | Processed: 2744 | Actual checks: 2744 | TLS endpoints: 442 | Duration: 26.499s
+2026-12-11 14:32:06 | INFO | Stage 3 completed | Checks: 2744 | TLS endpoints: 442 | Concurrency: 150 | Duration: 26.503s
