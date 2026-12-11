@@ -3,6 +3,7 @@ import asyncio
 import ipaddress
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -55,10 +56,10 @@ def validate_positive_number(value, name):
 
     try:
         normalized = float(value)
-    except (TypeError, ValueError, OverflowError):
+    except (TypeError, ValueError, OverflowError) as error:
         raise ValueError(
             f"{name} must be a positive finite number"
-        )
+        ) from error
 
     if not math.isfinite(normalized) or normalized <= 0:
         raise ValueError(
@@ -444,7 +445,13 @@ async def run_tcp_scan(
         3
     )
 
-    sorted_candidates = sorted(candidates)
+    sorted_candidates = sorted(
+        candidates,
+        key=lambda endpoint: (
+            int(ipaddress.IPv4Address(endpoint.rsplit(":", 1)[0])),
+            int(endpoint.rsplit(":", 1)[1])
+        )
+    )
 
     result = {
         "candidates": sorted_candidates,
@@ -477,14 +484,16 @@ def validate_endpoint(endpoint):
             "Invalid endpoint: expected a string"
         )
 
-    if not endpoint or endpoint != endpoint.strip():
+    if (
+        not endpoint
+        or endpoint != endpoint.strip()
+        or any(
+            ord(char) < 33 or ord(char) == 127
+            for char in endpoint
+        )
+    ):
         raise ValueError(
             "Invalid empty or whitespace-padded endpoint"
-        )
-
-    if "\n" in endpoint or "\r" in endpoint:
-        raise ValueError(
-            "Invalid endpoint: newline characters are not allowed"
         )
 
     host, separator, port_text = endpoint.rpartition(":")
@@ -555,19 +564,23 @@ def save_tcp_results(result, output_dir):
             encoding="utf-8",
             newline="\n"
         ) as file:
-            for endpoint in sorted(normalized):
+            for endpoint in sorted(
+                normalized,
+                key=lambda value: (
+                    int(ipaddress.IPv4Address(value.rsplit(":", 1)[0])),
+                    int(value.rsplit(":", 1)[1])
+                )
+            ):
                 file.write(
                     endpoint + "\n"
                 )
 
+            file.flush()
+            os.fsync(file.fileno())
+
         temporary.replace(path)
 
-    except BaseException:
-        try:
-            temporary.unlink(missing_ok=True)
-        except Exception:
-            pass
-
-        raise
+    finally:
+        temporary.unlink(missing_ok=True)
 
     return path
