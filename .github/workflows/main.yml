@@ -39,7 +39,14 @@ jobs:
       - name: Prepare root output directory
         run: |
           mkdir -p output
-          rm -rf output/logs
+
+          find output -mindepth 1 -maxdepth 1 \
+            ! -name 'http.txt' \
+            ! -name 'https.txt' \
+            ! -name 'socks4.txt' \
+            ! -name 'socks5.txt' \
+            -exec rm -rf {} +
+
           mkdir -p output/logs
 
       - name: Run pipeline
@@ -55,13 +62,17 @@ jobs:
             output/tcp/
             output/tls/
             output/protocols/
+            output/http.txt
+            output/https.txt
+            output/socks4.txt
+            output/socks5.txt
             output/summary.json
             output/proxy_scan_summary.json
           if-no-files-found: warn
           retention-days: 7
 
       - name: Delete previous artifacts
-        if: always()
+        if: success()
         env:
           GH_TOKEN: ${{ github.token }}
           CURRENT_ARTIFACT: iran-ip-discovery-${{ github.run_id }}-${{ github.run_attempt }}
@@ -70,7 +81,7 @@ jobs:
             "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
             --jq '.artifacts[] | [.id, .name] | @tsv')
 
-          if ! grep -Fq $'\t'"$CURRENT_ARTIFACT" <<< "$artifacts"; then
+          if ! awk -F '\t' -v current="$CURRENT_ARTIFACT" '$2 == current { found=1 } END { exit !found }' <<< "$artifacts"; then
             echo "Current artifact not found. Keeping existing artifacts."
             exit 0
           fi
