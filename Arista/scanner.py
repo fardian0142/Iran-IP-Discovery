@@ -89,7 +89,9 @@ def save_json_atomic(path, data):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary = path.with_suffix(
+        path.suffix + ".tmp"
+    )
 
     try:
         with temporary.open("w", encoding="utf-8") as file:
@@ -106,10 +108,7 @@ def save_json_atomic(path, data):
 
     finally:
         if temporary.exists():
-            try:
-                temporary.unlink()
-            except OSError:
-                pass
+            temporary.unlink()
 
 
 def get_result_count(result, key):
@@ -132,7 +131,11 @@ def get_result_value(result, key, default=0):
 
 
 def get_elapsed_value(result, key, fallback):
-    value = get_result_value(result, key, fallback)
+    value = get_result_value(
+        result,
+        key,
+        fallback
+    )
 
     if isinstance(value, bool):
         return fallback
@@ -150,32 +153,44 @@ def get_elapsed_value(result, key, fallback):
 
 def validate_stage_result(result, stage_name):
     if not isinstance(result, dict):
-        raise RuntimeError(f"{stage_name} returned an invalid result")
+        raise RuntimeError(
+            f"{stage_name} returned an invalid result"
+        )
 
     return result
 
 
 def validate_positive_number(value, name):
     if isinstance(value, bool):
-        raise ValueError(f"{name} must be a positive finite number")
+        raise ValueError(
+            f"{name} must be a positive finite number"
+        )
 
     try:
         normalized = float(value)
     except (TypeError, ValueError, OverflowError):
-        raise ValueError(f"{name} must be a positive finite number")
+        raise ValueError(
+            f"{name} must be a positive finite number"
+        )
 
     if not math.isfinite(normalized) or normalized <= 0:
-        raise ValueError(f"{name} must be a positive finite number")
+        raise ValueError(
+            f"{name} must be a positive finite number"
+        )
 
     return normalized
 
 
 def validate_positive_integer(value, name):
     if isinstance(value, bool):
-        raise ValueError(f"{name} must be a positive integer")
+        raise ValueError(
+            f"{name} must be a positive integer"
+        )
 
     if not isinstance(value, int) or value <= 0:
-        raise ValueError(f"{name} must be a positive integer")
+        raise ValueError(
+            f"{name} must be a positive integer"
+        )
 
     return value
 
@@ -185,11 +200,16 @@ def get_config_concurrency(config, key, default):
         return default
 
     if not isinstance(config, dict):
-        raise ValueError("config must be a dictionary")
+        raise ValueError(
+            "config must be a dictionary"
+        )
 
     value = config.get(key, default)
 
-    return validate_positive_integer(value, key)
+    return validate_positive_integer(
+        value,
+        key
+    )
 
 
 def candidate_key(candidate):
@@ -238,10 +258,14 @@ def normalize_candidates(tcp_result):
 
 def normalize_validation_targets(validation_targets):
     if not isinstance(validation_targets, (list, tuple)):
-        raise ValueError("validation_targets must be a list or tuple")
+        raise ValueError(
+            "validation_targets must be a list or tuple"
+        )
 
     if not validation_targets:
-        raise ValueError("validation_targets cannot be empty")
+        raise ValueError(
+            "validation_targets cannot be empty"
+        )
 
     normalized = []
 
@@ -324,20 +348,37 @@ def build_pipeline_summary(
         or get_result_count(protocol_result, "total_checks")
     )
 
-    tcp_open = get_result_count(tcp_result, "open_endpoints")
-    tls_open = get_result_count(tls_result, "tls_open")
+    tcp_open = get_result_count(
+        tcp_result,
+        "open_endpoints"
+    )
 
-    raw_protocol_counts = protocol_result.get("protocols", {})
+    tls_open = get_result_count(
+        tls_result,
+        "tls_open"
+    )
+
+    raw_protocol_counts = protocol_result.get(
+        "protocols",
+        {}
+    )
 
     if not isinstance(raw_protocol_counts, dict):
         raw_protocol_counts = {}
 
     protocol_counts = {
-        protocol: get_result_count(raw_protocol_counts, protocol)
+        protocol: get_result_count(
+            raw_protocol_counts,
+            protocol
+        )
         for protocol in PROTOCOLS
     }
 
-    sni_hosts = get_result_value(tls_result, "sni_hosts", {})
+    sni_hosts = get_result_value(
+        tls_result,
+        "sni_hosts",
+        {}
+    )
 
     if not isinstance(sni_hosts, dict):
         sni_hosts = {}
@@ -345,44 +386,70 @@ def build_pipeline_summary(
     return {
         "sampled_ips": len(ips),
         "tcp": {
-            "total_checks": get_result_count(tcp_result, "total_checks"),
+            "total_checks": get_result_count(
+                tcp_result,
+                "total_checks"
+            ),
             "actual_checks": tcp_checks,
             "open_endpoints": tcp_open,
             "candidate_endpoints": len(tcp_candidates),
             "elapsed_seconds": get_elapsed_value(
-                tcp_result, "elapsed_seconds", tcp_elapsed
+                tcp_result,
+                "elapsed_seconds",
+                tcp_elapsed
             )
         },
         "tls": {
-            "total_checks": get_result_count(tls_result, "total_checks"),
+            "total_checks": get_result_count(
+                tls_result,
+                "total_checks"
+            ),
             "planned_checks": (
-                get_result_count(tls_result, "planned_checks")
-                or get_result_count(tls_result, "total_checks")
+                get_result_count(
+                    tls_result,
+                    "planned_checks"
+                )
+                or get_result_count(
+                    tls_result,
+                    "total_checks"
+                )
             ),
             "actual_checks": tls_checks,
             "tls_open": tls_open,
             "sni_hosts": sni_hosts,
             "elapsed_seconds": get_elapsed_value(
-                tls_result, "elapsed_seconds", tls_elapsed
+                tls_result,
+                "elapsed_seconds",
+                tls_elapsed
             )
         },
         "protocol_check": {
             "total_endpoints": get_result_count(
-                protocol_result, "total_endpoints"
+                protocol_result,
+                "total_endpoints"
             ),
             "total_targets": get_result_count(
-                protocol_result, "total_targets"
+                protocol_result,
+                "total_targets"
             ),
             "total_jobs": get_result_count(
-                protocol_result, "total_jobs"
+                protocol_result,
+                "total_jobs"
             ),
             "total_checks": get_result_count(
-                protocol_result, "total_checks"
+                protocol_result,
+                "total_checks"
             ),
             "actual_checks": protocol_checks,
+            "skipped_cached": get_result_count(
+                protocol_result,
+                "skipped_cached"
+            ),
             "protocols": protocol_counts,
             "elapsed_seconds": get_elapsed_value(
-                protocol_result, "elapsed_seconds", protocol_elapsed
+                protocol_result,
+                "elapsed_seconds",
+                protocol_elapsed
             )
         },
         "stage_durations": {
@@ -396,31 +463,6 @@ def build_pipeline_summary(
     }
 
 
-def resolve_persistent_max_mb(config, max_file_size_mb):
-    if isinstance(config, dict):
-        raw_mb = config.get(
-            "protocol_persistent_max_file_size_mb",
-            None
-        )
-
-        if raw_mb is not None:
-            if (
-                isinstance(raw_mb, (int, float))
-                and not isinstance(raw_mb, bool)
-                and raw_mb > 0
-            ):
-                return float(raw_mb)
-
-            raise ValueError(
-                "protocol_persistent_max_file_size_mb must be a positive number"
-            )
-
-    return validate_positive_number(
-        max_file_size_mb,
-        "max_file_size_mb"
-    )
-
-
 async def run_pipeline(
     normalized_cidrs_file,
     output_dir,
@@ -428,7 +470,6 @@ async def run_pipeline(
     timeout,
     max_concurrent,
     batch_size,
-    max_file_size_mb,
     validation_targets,
     config=None
 ):
@@ -437,23 +478,25 @@ async def run_pipeline(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    timeout = validate_positive_number(timeout, "timeout")
+    timeout = validate_positive_number(
+        timeout,
+        "timeout"
+    )
+
     max_concurrent = validate_positive_integer(
-        max_concurrent, "max_concurrent"
+        max_concurrent,
+        "max_concurrent"
     )
-    batch_size = validate_positive_integer(batch_size, "batch_size")
 
-    if (
-        isinstance(max_ips, bool)
-        or not isinstance(max_ips, int)
-        or max_ips <= 0
-    ):
-        raise ValueError("max_ips must be a positive integer")
-
-    persistent_max_mb = resolve_persistent_max_mb(
-        config,
-        max_file_size_mb
+    batch_size = validate_positive_integer(
+        batch_size,
+        "batch_size"
     )
+
+    if isinstance(max_ips, bool) or not isinstance(max_ips, int) or max_ips <= 0:
+        raise ValueError(
+            "max_ips must be a positive integer"
+        )
 
     validation_targets = normalize_validation_targets(
         validation_targets
@@ -471,7 +514,10 @@ async def run_pipeline(
         DEFAULT_PROTOCOL_CONCURRENCY
     )
 
-    validation_timeout = max(timeout, MIN_VALIDATION_TIMEOUT)
+    validation_timeout = max(
+        timeout,
+        MIN_VALIDATION_TIMEOUT
+    )
 
     stage_loggers = []
     pipeline_logger = None
@@ -479,28 +525,43 @@ async def run_pipeline(
     try:
         clean_logs(output_dir)
 
-        sampler_logger = create_stage_logger("sampler", output_dir)
+        sampler_logger = create_stage_logger(
+            "sampler",
+            output_dir
+        )
         stage_loggers.append(sampler_logger)
 
-        tcp_logger = create_stage_logger("tcp_scan", output_dir)
+        tcp_logger = create_stage_logger(
+            "tcp_scan",
+            output_dir
+        )
         stage_loggers.append(tcp_logger)
 
-        tls_logger = create_stage_logger("tls_scan", output_dir)
+        tls_logger = create_stage_logger(
+            "tls_scan",
+            output_dir
+        )
         stage_loggers.append(tls_logger)
 
         protocol_logger = create_stage_logger(
-            "protocol_check", output_dir
+            "protocol_check",
+            output_dir
         )
         stage_loggers.append(protocol_logger)
 
         pipeline_logger = create_stage_logger(
-            "pipeline", output_dir
+            "pipeline",
+            output_dir
         )
         stage_loggers.append(pipeline_logger)
 
-        pipeline_logger.info("Pipeline started")
+        pipeline_logger.info(
+            "Pipeline started"
+        )
 
-        sampler_logger.info("Stage 1 started: IP sampling")
+        sampler_logger.info(
+            "Stage 1 started: IP sampling"
+        )
 
         sampling_started = time.monotonic()
 
@@ -511,7 +572,8 @@ async def run_pipeline(
         )
 
         sampling_elapsed = round(
-            time.monotonic() - sampling_started, 3
+            time.monotonic() - sampling_started,
+            3
         )
 
         if not isinstance(ips, (list, tuple, set)) or not ips:
@@ -527,7 +589,9 @@ async def run_pipeline(
             sampling_elapsed
         )
 
-        tcp_logger.info("Stage 2 started: TCP discovery")
+        tcp_logger.info(
+            "Stage 2 started: TCP discovery"
+        )
 
         tcp_started = time.monotonic()
 
@@ -540,20 +604,29 @@ async def run_pipeline(
             config=config
         )
 
-        tcp_result = validate_stage_result(tcp_result, "TCP scan")
+        tcp_result = validate_stage_result(
+            tcp_result,
+            "TCP scan"
+        )
 
-        tcp_candidates = normalize_candidates(tcp_result)
+        tcp_candidates = normalize_candidates(
+            tcp_result
+        )
 
-        protocol_candidates = tcp_result.get("protocol_candidates")
+        save_tcp_results(
+            tcp_result,
+            output_dir
+        )
 
-        if not isinstance(protocol_candidates, dict):
-            protocol_candidates = None
+        tcp_elapsed = round(
+            time.monotonic() - tcp_started,
+            3
+        )
 
-        save_tcp_results(tcp_result, output_dir)
-
-        tcp_elapsed = round(time.monotonic() - tcp_started, 3)
-
-        tcp_open = get_result_count(tcp_result, "open_endpoints")
+        tcp_open = get_result_count(
+            tcp_result,
+            "open_endpoints"
+        )
 
         tcp_checks = (
             get_result_count(tcp_result, "actual_checks")
@@ -568,7 +641,9 @@ async def run_pipeline(
             tcp_elapsed
         )
 
-        tls_logger.info("Stage 3 started: TLS discovery")
+        tls_logger.info(
+            "Stage 3 started: TLS discovery"
+        )
 
         tls_started = time.monotonic()
 
@@ -580,18 +655,30 @@ async def run_pipeline(
             logger=tls_logger
         )
 
-        tls_result = validate_stage_result(tls_result, "TLS scan")
+        tls_result = validate_stage_result(
+            tls_result,
+            "TLS scan"
+        )
 
-        save_tls_results(tls_result, output_dir)
+        save_tls_results(
+            tls_result,
+            output_dir
+        )
 
-        tls_elapsed = round(time.monotonic() - tls_started, 3)
+        tls_elapsed = round(
+            time.monotonic() - tls_started,
+            3
+        )
 
         tls_checks = (
             get_result_count(tls_result, "actual_checks")
             or get_result_count(tls_result, "total_checks")
         )
 
-        tls_open = get_result_count(tls_result, "tls_open")
+        tls_open = get_result_count(
+            tls_result,
+            "tls_open"
+        )
 
         tls_logger.info(
             "Stage 3 completed | Checks: %s | TLS endpoints: %s | Concurrency: %s | Duration: %ss",
@@ -605,29 +692,18 @@ async def run_pipeline(
             "Stage 4 started: Proxy protocol validation"
         )
 
-        protocol_input = (
-            {"protocol_candidates": protocol_candidates}
-            if protocol_candidates
-            else tcp_candidates
-        )
-
-        if protocol_candidates:
-            expected_jobs = sum(
-                len(values) for values in protocol_candidates.values()
-            )
-        else:
-            expected_jobs = len(tcp_candidates) * len(PROTOCOLS)
-
         protocol_logger.info(
-            "Protocol validation input | Expected jobs: %s | Concurrency: %s",
-            expected_jobs,
+            "Protocol validation input | TCP candidates: %s | Protocols per endpoint: %s | Expected jobs: %s | Concurrency: %s",
+            len(tcp_candidates),
+            len(PROTOCOLS),
+            len(tcp_candidates) * len(PROTOCOLS),
             protocol_max_concurrent
         )
 
         protocol_started = time.monotonic()
 
         protocol_result = await run_protocol_check(
-            tcp_candidates=protocol_input,
+            tcp_candidates=tcp_candidates,
             validation_targets=validation_targets,
             timeout=validation_timeout,
             max_concurrent=protocol_max_concurrent,
@@ -642,21 +718,27 @@ async def run_pipeline(
 
         save_protocol_results(
             protocol_result,
-            output_dir,
-            max_file_size_mb=persistent_max_mb
+            output_dir
         )
 
         protocol_elapsed = round(
-            time.monotonic() - protocol_started, 3
+            time.monotonic() - protocol_started,
+            3
         )
 
-        raw_protocol_counts = protocol_result.get("protocols", {})
+        raw_protocol_counts = protocol_result.get(
+            "protocols",
+            {}
+        )
 
         if not isinstance(raw_protocol_counts, dict):
             raw_protocol_counts = {}
 
         protocol_counts = {
-            protocol: get_result_count(raw_protocol_counts, protocol)
+            protocol: get_result_count(
+                raw_protocol_counts,
+                protocol
+            )
             for protocol in PROTOCOLS
         }
 
@@ -678,7 +760,10 @@ async def run_pipeline(
             protocol_elapsed
         )
 
-        elapsed = round(time.monotonic() - started, 3)
+        elapsed = round(
+            time.monotonic() - started,
+            3
+        )
 
         summary = build_pipeline_summary(
             ips=ips,
@@ -693,9 +778,14 @@ async def run_pipeline(
             total_elapsed=elapsed
         )
 
-        summary_path = output_dir / "proxy_scan_summary.json"
+        summary_path = (
+            output_dir / "proxy_scan_summary.json"
+        )
 
-        save_json_atomic(summary_path, summary)
+        save_json_atomic(
+            summary_path,
+            summary
+        )
 
         pipeline_logger.info(
             "Pipeline completed | Sampled: %s | TCP open: %s | TLS open: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
@@ -713,7 +803,9 @@ async def run_pipeline(
 
     except asyncio.CancelledError:
         if pipeline_logger:
-            pipeline_logger.warning("Pipeline cancelled")
+            pipeline_logger.warning(
+                "Pipeline cancelled"
+            )
         raise
 
     except Exception:
@@ -721,7 +813,9 @@ async def run_pipeline(
             "iran_ip_discovery.pipeline"
         )
 
-        logger.exception("Pipeline failed")
+        logger.exception(
+            "Pipeline failed"
+        )
         raise
 
     finally:
@@ -742,7 +836,6 @@ def run_proxy_scan(
 ):
     try:
         asyncio.get_running_loop()
-
     except RuntimeError:
         return asyncio.run(
             run_pipeline(
@@ -752,7 +845,6 @@ def run_proxy_scan(
                 timeout=timeout,
                 max_concurrent=max_concurrent,
                 batch_size=batch_size,
-                max_file_size_mb=max_file_size_mb,
                 validation_targets=validation_targets,
                 config=config
             )
