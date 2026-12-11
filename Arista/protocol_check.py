@@ -2,6 +2,7 @@
 import asyncio
 import ipaddress
 import json
+import socket
 import ssl
 import time
 from collections import defaultdict
@@ -211,9 +212,11 @@ def normalize_targets(validation_targets):
 
         host = str(item.get("host", "")).strip()
         path = str(item.get("path", "/")).strip()
+        proxy_sni = str(item.get("proxy_sni", "")).strip()
 
         try:
             port = int(item.get("port", 443))
+            http_port = int(item.get("http_port", 80))
         except (ValueError, TypeError):
             continue
 
@@ -222,7 +225,10 @@ def normalize_targets(validation_targets):
             or any(char in host for char in "/:@?#")
             or any(char.isspace() for char in host)
             or not 1 <= port <= 65535
+            or not 1 <= http_port <= 65535
             or any(char in path for char in "\r\n")
+            or any(char in proxy_sni for char in "/:@?#")
+            or any(char.isspace() for char in proxy_sni)
         ):
             continue
 
@@ -231,10 +237,20 @@ def normalize_targets(validation_targets):
 
         try:
             host = host.encode("idna").decode("ascii")
+
+            if proxy_sni:
+                proxy_sni = proxy_sni.encode("idna").decode("ascii")
+
         except UnicodeError:
             continue
 
-        key = (host.lower(), port, path)
+        key = (
+            host.lower(),
+            port,
+            http_port,
+            path,
+            proxy_sni.lower()
+        )
 
         if key in seen:
             continue
@@ -244,7 +260,9 @@ def normalize_targets(validation_targets):
         targets.append({
             "host": host,
             "port": port,
-            "path": path
+            "http_port": http_port,
+            "path": path,
+            "proxy_sni": proxy_sni or None
         })
 
     if not targets:
@@ -324,7 +342,13 @@ def normalize_candidate_sets(tcp_candidates):
     return candidate_sets
 
 
-async def open_connection(ip, port, timeout, use_tls=False):
+async def open_connection(
+    ip,
+    port,
+    timeout,
+    use_tls=False,
+    server_hostname=None
+):
     try:
         reader, writer = await asyncio.wait_for(
             asyncio.open_connection(
@@ -359,7 +383,7 @@ async def open_connection(ip, port, timeout, use_tls=False):
         await asyncio.wait_for(
             writer.start_tls(
                 context,
-                server_hostname=None,
+                server_hostname=server_hostname,
                 ssl_handshake_timeout=timeout
             ),
             timeout=timeout + 0.5
@@ -596,7 +620,81 @@ async def validate_https_response(channel, target, timeout):
     return status_code
 
 
-async def _probe_http(ip, port, target, timeout, use_tls=False):
+async def validate_http_proxy_response(reader, writer, target, timeout):
+    port = target["http_port"]
+    host = target["host"]
+
+    authority = host
+
+    if port != 80:
+        authority = f"{host}:{port}"
+
+    url = f"http://{authority}{target['path']}"
+
+    try:
+        request = (
+            f"GET {url} HTTP/1.1\r\n"
+            f"Host: {authority}\r\n"
+            f"User-Agent: {USER_AGENT}\r\n"
+            "Accept: */*\r\n"
+            "Connection: close\r\n"
+            "\r\n"
+        ).encode("ascii")
+
+    except UnicodeError as exc:
+        raise ProbeFailure(
+            "http_response",
+            "Invalid HTTP request encoding"
+        ) from exc
+
+    try:
+        writer.write(request)
+
+        await asyncio.wait_for(
+            writer.drain(),
+            timeout=timeout
+        )
+
+        status_code = await read_http_response(
+            reader,
+            timeout,
+            failure_stage="http_response"
+        )
+
+    except asyncio.CancelledError:
+        raise
+
+    except ProbeFailure:
+        raise
+
+    except asyncio.TimeoutError as exc:
+        raise ProbeFailure(
+            "http_response",
+            "HTTP proxy request timeout"
+        ) from exc
+
+    except Exception as exc:
+        raise ProbeFailure(
+            "http_response",
+            type(exc).__name__
+        ) from exc
+
+    if not 200 <= status_code < 400:
+        raise ProbeFailure(
+            "http_response",
+            f"HTTP status {status_code}"
+        )
+
+    return status_code
+
+
+async def _probe_http_connect(
+    ip,
+    port,
+    target,
+    timeout,
+    use_tls=False
+):
     writer = None
     stage = "proxy_handshake"
 
@@ -605,7 +703,8 @@ async def _probe_http(ip, port, target, timeout, use_tls=False):
             ip,
             port,
             timeout,
-            use_tls=use_tls
+            use_tls=use_tls,
+            server_hostname=target.get("proxy_sni")
         )
 
         destination = f"{target['host']}:{target['port']}"
@@ -661,6 +760,7 @@ async def _probe_http(ip, port, target, timeout, use_tls=False):
             "port": port,
             "protocol": "https" if use_tls else "http",
             "status": "valid",
+            "method": "CONNECT",
             "connect_status": connect_status,
             "response_status": response_status,
             "target": target
@@ -688,9 +788,8 @@ async def _probe_http(ip, port, target, timeout, use_tls=False):
         await close_connection(writer)
 
 
-async def _probe_socks4(ip, port, target, timeout):
+async def _probe_http_forward(ip, port, target, timeout):
     writer = None
-    stage = "proxy_handshake"
 
     try:
         reader, writer = await open_connection(
@@ -699,54 +798,9 @@ async def _probe_socks4(ip, port, target, timeout):
             timeout
         )
 
-        domain = target["host"].encode("ascii")
-
-        if not 1 <= len(domain) <= 255:
-            raise ProbeFailure(
-                "proxy_handshake",
-                "Invalid SOCKS4a domain length"
-            )
-
-        request = (
-            b"\x04\x01"
-            + target["port"].to_bytes(2, "big")
-            + b"\x00\x00\x00\x01"
-            + b"\x00"
-            + domain
-            + b"\x00"
-        )
-
-        writer.write(request)
-
-        await asyncio.wait_for(
-            writer.drain(),
-            timeout=timeout
-        )
-
-        response = await asyncio.wait_for(
-            reader.readexactly(8),
-            timeout=timeout
-        )
-
-        if response[0] != 0 or response[1] != 90:
-            raise ProbeFailure(
-                "proxy_handshake",
-                f"SOCKS4 reply {response[1]}"
-            )
-
-        stage = "target_tls"
-
-        channel = await establish_tls_tunnel(
+        response_status = await validate_http_proxy_response(
             reader,
             writer,
-            target,
-            timeout
-        )
-
-        stage = "http_response"
-
-        response_status = await validate_https_response(
-            channel,
             target,
             timeout
         )
@@ -754,9 +808,9 @@ async def _probe_socks4(ip, port, target, timeout):
         return {
             "ip": ip,
             "port": port,
-            "protocol": "socks4",
+            "protocol": "http",
             "status": "valid",
-            "reply_code": response[1],
+            "method": "GET",
             "response_status": response_status,
             "target": target
         }
@@ -769,13 +823,260 @@ async def _probe_socks4(ip, port, target, timeout):
 
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
-            stage,
-            "Operation timeout"
+            "http_response",
+            "HTTP proxy request timeout"
         ) from exc
 
     except Exception as exc:
         raise ProbeFailure(
-            stage,
+            "http_response",
+            type(exc).__name__
+        ) from exc
+
+    finally:
+        await close_connection(writer)
+
+
+async def _probe_http(ip, port, target, timeout, use_tls=False):
+    try:
+        return await _probe_http_connect(
+            ip,
+            port,
+            target,
+            timeout,
+            use_tls=use_tls
+        )
+
+    except asyncio.CancelledError:
+        raise
+
+    except ProbeFailure as connect_failure:
+        if use_tls:
+            raise
+
+        try:
+            return await _probe_http_forward(
+                ip,
+                port,
+                target,
+                timeout
+            )
+
+        except asyncio.CancelledError:
+            raise
+
+        except ProbeFailure as forward_failure:
+            raise ProbeFailure(
+                forward_failure.stage,
+                (
+                    f"CONNECT failed: {connect_failure.reason}; "
+                    f"HTTP GET failed: {forward_failure.reason}"
+                )
+            ) from forward_failure
+
+
+async def resolve_ipv4(host, timeout):
+    try:
+        return str(ipaddress.IPv4Address(host))
+
+    except ValueError:
+        pass
+
+    try:
+        loop = asyncio.get_running_loop()
+
+        addresses = await asyncio.wait_for(
+            loop.getaddrinfo(
+                host,
+                None,
+                family=socket.AF_INET,
+                type=socket.SOCK_STREAM
+            ),
+            timeout=timeout
+        )
+
+        for item in addresses:
+            address = item[4][0]
+
+            try:
+                return str(ipaddress.IPv4Address(address))
+            except ValueError:
+                continue
+
+        raise ProbeFailure(
+            "proxy_handshake",
+            "No IPv4 address available for SOCKS4"
+        )
+
+    except asyncio.CancelledError:
+        raise
+
+    except asyncio.TimeoutError as exc:
+        raise ProbeFailure(
+            "proxy_handshake",
+            "SOCKS4 target DNS timeout"
+        ) from exc
+
+    except ProbeFailure:
+        raise
+
+    except Exception as exc:
+        raise ProbeFailure(
+            "proxy_handshake",
+            f"SOCKS4 target DNS failed: {type(exc).__name__}"
+        ) from exc
+
+
+async def _probe_socks4(ip, port, target, timeout):
+    reader = None
+    writer = None
+    last_failure = None
+    selected_mode = None
+    reply_code = None
+
+    domain = target["host"].encode("ascii")
+
+    if not 1 <= len(domain) <= 255:
+        raise ProbeFailure(
+            "proxy_handshake",
+            "Invalid SOCKS4a domain length"
+        )
+
+    modes = ("socks4a", "socks4")
+
+    for mode in modes:
+        current_writer = None
+        stage = "proxy_handshake"
+
+        try:
+            current_reader, current_writer = await open_connection(
+                ip,
+                port,
+                timeout
+            )
+
+            if mode == "socks4a":
+                destination_ip = b"\x00\x00\x00\x01"
+
+                request = (
+                    b"\x04\x01"
+                    + target["port"].to_bytes(2, "big")
+                    + destination_ip
+                    + b"\x00"
+                    + domain
+                    + b"\x00"
+                )
+
+            else:
+                destination_ip = await resolve_ipv4(
+                    target["host"],
+                    timeout
+                )
+
+                request = (
+                    b"\x04\x01"
+                    + target["port"].to_bytes(2, "big")
+                    + ipaddress.IPv4Address(destination_ip).packed
+                    + b"\x00"
+                )
+
+            current_writer.write(request)
+
+            await asyncio.wait_for(
+                current_writer.drain(),
+                timeout=timeout
+            )
+
+            response = await asyncio.wait_for(
+                current_reader.readexactly(8),
+                timeout=timeout
+            )
+
+            if response[0] != 0:
+                raise ProbeFailure(
+                    "proxy_handshake",
+                    "Invalid SOCKS4 reply version"
+                )
+
+            if response[1] != 90:
+                raise ProbeFailure(
+                    "proxy_handshake",
+                    f"SOCKS4 reply {response[1]} ({mode})"
+                )
+
+            reader = current_reader
+            writer = current_writer
+            reply_code = response[1]
+            selected_mode = mode
+            current_writer = None
+            break
+
+        except asyncio.CancelledError:
+            await close_connection(current_writer)
+            raise
+
+        except ProbeFailure as exc:
+            last_failure = exc
+
+        except asyncio.TimeoutError:
+            last_failure = ProbeFailure(
+                stage,
+                f"SOCKS4 operation timeout ({mode})"
+            )
+
+        except Exception as exc:
+            last_failure = ProbeFailure(
+                stage,
+                f"{type(exc).__name__} ({mode})"
+            )
+
+        finally:
+            if current_writer is not None:
+                await close_connection(current_writer)
+
+    if writer is None:
+        if last_failure is not None:
+            raise last_failure
+
+        raise ProbeFailure(
+            "proxy_handshake",
+            "SOCKS4 handshake failed"
+        )
+
+    try:
+        channel = await establish_tls_tunnel(
+            reader,
+            writer,
+            target,
+            timeout
+        )
+
+        response_status = await validate_https_response(
+            channel,
+            target,
+            timeout
+        )
+
+        return {
+            "ip": ip,
+            "port": port,
+            "protocol": "socks4",
+            "status": "valid",
+            "mode": selected_mode,
+            "reply_code": reply_code,
+            "response_status": response_status,
+            "target": target
+        }
+
+    except asyncio.CancelledError:
+        raise
+
+    except ProbeFailure:
+        raise
+
+    except Exception as exc:
+        raise ProbeFailure(
+            "target_tls",
             type(exc).__name__
         ) from exc
 
