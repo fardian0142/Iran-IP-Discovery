@@ -1,7 +1,9 @@
 import argparse
 import json
 import logging
+import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -70,10 +72,14 @@ def load_config(path):
         "request_timeout_seconds": 30,
         "download_retries": 4,
         "retry_backoff_seconds": 2,
+        "allow_single_ipv4": True,
+        "keep_batch_files": True,
+        "proxy_scan_enabled": False,
         "proxy_scan_max_ips": 10000,
         "proxy_scan_max_concurrent": 400,
         "proxy_scan_batch_size": 500,
         "proxy_scan_max_file_size_mb": 5,
+        "proxy_scan_timeout_seconds": 1.5,
         "proxy_scan_http_forward_enabled": True,
         "proxy_scan_socks4_classic_fallback_enabled": True,
         "proxy_scan_verify_target_tls": True,
@@ -114,7 +120,7 @@ def load_config(path):
 
             raise ValueError(f"{key} must be an integer {expected}")
 
-    timeout = config.get("proxy_scan_timeout_seconds", 1.5)
+    timeout = config.get("proxy_scan_timeout_seconds")
 
     if (
         not isinstance(timeout, (int, float))
@@ -140,10 +146,6 @@ def load_config(path):
         if not isinstance(config[key], bool):
             raise ValueError(f"{key} must be a boolean")
 
-    config.setdefault("allow_single_ipv4", True)
-    config.setdefault("keep_batch_files", True)
-    config.setdefault("proxy_scan_enabled", False)
-
     if config["proxy_scan_enabled"]:
         targets = config.get("validation_targets")
 
@@ -151,6 +153,8 @@ def load_config(path):
             raise ValueError(
                 "validation_targets must be a non-empty list"
             )
+
+        normalized_targets = []
 
         for target in targets:
             if not isinstance(target, dict):
@@ -161,6 +165,7 @@ def load_config(path):
             http_port = target.get("http_port", 80)
             path = target.get("path", "/")
             proxy_sni = target.get("proxy_sni")
+            priority = target.get("priority", 0)
 
             if (
                 not isinstance(host, str)
@@ -177,10 +182,13 @@ def load_config(path):
                 or not path.startswith("/")
                 or "\r" in path
                 or "\n" in path
+                or not isinstance(priority, int)
+                or isinstance(priority, bool)
                 or (
                     proxy_sni is not None
                     and (
                         not isinstance(proxy_sni, str)
+                        or not proxy_sni.strip()
                         or any(char in proxy_sni for char in "/:@?#")
                         or any(char.isspace() for char in proxy_sni)
                     )
@@ -190,11 +198,18 @@ def load_config(path):
                     f"Invalid validation target: {target}"
                 )
 
-            target["host"] = host.strip()
-            target["path"] = path
+            normalized_target = dict(target)
+            normalized_target["host"] = host.strip()
+            normalized_target["path"] = path
+            normalized_target["http_port"] = http_port
+            normalized_target["priority"] = priority
 
             if proxy_sni is not None:
-                target["proxy_sni"] = proxy_sni.strip()
+                normalized_target["proxy_sni"] = proxy_sni.strip()
+
+            normalized_targets.append(normalized_target)
+
+        config["validation_targets"] = normalized_targets
 
     return config
 
@@ -204,10 +219,21 @@ def save_summary(summary, output_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     summary_path = output_dir / "summary.json"
-    temporary_path = output_dir / "summary.json.tmp"
+    temporary_path = None
 
     try:
-        with open(temporary_path, "w", encoding="utf-8") as file:
+        file_descriptor, temporary_name = tempfile.mkstemp(
+            prefix=".summary_",
+            suffix=".tmp",
+            dir=output_dir
+        )
+        temporary_path = Path(temporary_name)
+
+        with os.fdopen(
+            file_descriptor,
+            "w",
+            encoding="utf-8"
+        ) as file:
             json.dump(
                 summary,
                 file,
@@ -216,11 +242,13 @@ def save_summary(summary, output_dir):
             )
             file.write("\n")
             file.flush()
+            os.fsync(file.fileno())
 
-        temporary_path.replace(summary_path)
+        os.replace(temporary_path, summary_path)
 
     finally:
-        temporary_path.unlink(missing_ok=True)
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 def log_summary(logger, summary):
@@ -357,10 +385,30 @@ def download_sources(source_urls, output_dir, config, logger):
         )
 
     source_path = output_dir / "source_latest.txt"
+    temporary_path = None
 
-    with open(source_path, "w", encoding="utf-8") as file:
-        file.write("\n".join(combined_content))
-        file.flush()
+    try:
+        file_descriptor, temporary_name = tempfile.mkstemp(
+            prefix=".source_latest_",
+            suffix=".tmp",
+            dir=output_dir
+        )
+        temporary_path = Path(temporary_name)
+
+        with os.fdopen(
+            file_descriptor,
+            "w",
+            encoding="utf-8"
+        ) as file:
+            file.write("\n".join(combined_content))
+            file.flush()
+            os.fsync(file.fileno())
+
+        os.replace(temporary_path, source_path)
+
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
     if not source_path.is_file() or source_path.stat().st_size == 0:
         raise ValueError("Combined source file is empty")
@@ -416,6 +464,12 @@ def main():
 
         logger.info("Stage 2: Processing IPv4 CIDRs")
 
+        normalized_cidrs_file = (
+            OUTPUT_DIR
+            / "cidrs"
+            / "normalized_cidrs.txt"
+        )
+
         summary = process_cidrs(
             source_file=source_path,
             output_dir=OUTPUT_DIR,
@@ -433,12 +487,6 @@ def main():
 
         if config["proxy_scan_enabled"]:
             logger.info("Stage 3: Starting TCP/TLS pipeline")
-
-            normalized_cidrs_file = (
-                OUTPUT_DIR
-                / "cidrs"
-                / "normalized_cidrs.txt"
-            )
 
             if not normalized_cidrs_file.is_file():
                 raise FileNotFoundError(
