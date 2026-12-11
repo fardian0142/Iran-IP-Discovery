@@ -1,3 +1,4 @@
+
 import asyncio
 import ipaddress
 import json
@@ -13,13 +14,22 @@ PROTOCOLS = ("http", "https", "socks4", "socks5")
 USER_AGENT = "Arista-IP-Discovery/1.0"
 MAX_RESPONSE_HEADER = 16384
 READ_CHUNK_SIZE = 16384
+MAX_FAILURE_SAMPLES = 100
 
 
 class ProbeFailure(Exception):
-    def __init__(self, stage, reason=""):
+    def __init__(self, stage, reason="", details=None):
         self.stage = stage
-        self.reason = reason or stage
+        self.reason = str(reason or stage)
+        self.details = details if isinstance(details, dict) else {}
         super().__init__(self.reason)
+
+
+def exception_details(exc):
+    return {
+        "exception": type(exc).__name__,
+        "message": str(exc)[:500]
+    }
 
 
 def normalize_sni_hosts(values):
@@ -52,13 +62,30 @@ def normalize_sni_hosts(values):
 
         try:
             host = host.encode("idna").decode("ascii").lower()
+        except UnicodeError as exc:
+            raise ValueError(f"Invalid SNI hostname: {value}") from exc
+
+        try:
             ipaddress.ip_address(host)
         except ValueError:
             pass
-        except UnicodeError as exc:
-            raise ValueError(f"Invalid SNI hostname: {value}") from exc
         else:
             raise ValueError("SNI hosts must be DNS names, not IP addresses")
+
+        if len(host) > 253:
+            raise ValueError(f"Invalid SNI hostname: {value}")
+
+        labels = host.split(".")
+
+        if any(
+            not label
+            or len(label) > 63
+            or label.startswith("-")
+            or label.endswith("-")
+            or not all(char.isalnum() or char == "-" for char in label)
+            for label in labels
+        ):
+            raise ValueError(f"Invalid SNI hostname: {value}")
 
         if host not in seen:
             hosts.append(host)
@@ -133,8 +160,11 @@ def normalize_settings(config=None):
     if not isinstance(username, str) or not isinstance(password, str):
         raise ValueError("SOCKS5 credentials must be strings")
 
-    username_bytes = username.encode("utf-8")
-    password_bytes = password.encode("utf-8")
+    try:
+        username_bytes = username.encode("utf-8")
+        password_bytes = password.encode("utf-8")
+    except UnicodeError as exc:
+        raise ValueError("Invalid SOCKS5 credentials encoding") from exc
 
     if bool(username_bytes) != bool(password_bytes):
         raise ValueError(
@@ -420,6 +450,13 @@ def normalize_targets(validation_targets):
                     "idna"
                 ).decode("ascii").lower()
 
+                try:
+                    ipaddress.ip_address(proxy_sni)
+                except ValueError:
+                    pass
+                else:
+                    continue
+
         except (ValueError, UnicodeError):
             continue
 
@@ -605,13 +642,15 @@ async def open_connection(
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
             "tcp_connect",
-            "TCP connection timeout"
+            "TCP connection timeout",
+            exception_details(exc)
         ) from exc
 
     except Exception as exc:
         raise ProbeFailure(
             "tcp_connect",
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            exception_details(exc)
         ) from exc
 
     if not use_tls:
@@ -639,14 +678,22 @@ async def open_connection(
         await close_connection(writer)
         raise ProbeFailure(
             "proxy_tls_handshake",
-            "HTTPS proxy TLS handshake timeout"
+            "HTTPS proxy TLS handshake timeout",
+            {
+                **exception_details(exc),
+                "sni": server_hostname
+            }
         ) from exc
 
     except Exception as exc:
         await close_connection(writer)
         raise ProbeFailure(
             "proxy_tls_handshake",
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            {
+                **exception_details(exc),
+                "sni": server_hostname
+            }
         ) from exc
 
 
@@ -769,19 +816,22 @@ async def read_http_response_details(
         except asyncio.TimeoutError as exc:
             raise ProbeFailure(
                 failure_stage,
-                "HTTP header read timeout"
+                "HTTP header read timeout",
+                exception_details(exc)
             ) from exc
 
         except asyncio.LimitOverrunError as exc:
             raise ProbeFailure(
                 failure_stage,
-                "HTTP response header exceeds limit"
+                "HTTP response header exceeds limit",
+                exception_details(exc)
             ) from exc
 
         except asyncio.IncompleteReadError as exc:
             raise ProbeFailure(
                 failure_stage,
-                "Incomplete HTTP response"
+                "Incomplete HTTP response",
+                exception_details(exc)
             ) from exc
 
         if len(response) > max_response_header_bytes:
@@ -801,7 +851,9 @@ async def read_http_response_details(
         if 100 <= status_code < 200 and status_code != 101:
             continue
 
-        return status_code, parse_http_headers(response)
+        headers = parse_http_headers(response)
+
+        return status_code, headers
 
 
 async def read_http_response(
@@ -836,7 +888,8 @@ async def read_tls_http_response(channel, timeout):
         except asyncio.TimeoutError as exc:
             raise ProbeFailure(
                 "http_response",
-                "Target HTTP response timeout"
+                "Target HTTP response timeout",
+                exception_details(exc)
             ) from exc
 
         except ProbeFailure:
@@ -845,7 +898,8 @@ async def read_tls_http_response(channel, timeout):
         except Exception as exc:
             raise ProbeFailure(
                 "http_response",
-                type(exc).__name__
+                f"{type(exc).__name__}: {str(exc)[:300]}",
+                exception_details(exc)
             ) from exc
 
         status_code = parse_http_status(response)
@@ -891,7 +945,8 @@ async def establish_tls_tunnel(
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
             "target_tls",
-            "Target TLS handshake timeout"
+            "Target TLS handshake timeout",
+            exception_details(exc)
         ) from exc
 
     except ProbeFailure:
@@ -900,7 +955,8 @@ async def establish_tls_tunnel(
     except Exception as exc:
         raise ProbeFailure(
             "target_tls",
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            exception_details(exc)
         ) from exc
 
     return channel
@@ -941,13 +997,15 @@ async def validate_https_response(channel, target, timeout):
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
             "http_response",
-            "Target HTTP response timeout"
+            "Target HTTP response timeout",
+            exception_details(exc)
         ) from exc
 
     except Exception as exc:
         raise ProbeFailure(
             "http_response",
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            exception_details(exc)
         ) from exc
 
 
@@ -969,10 +1027,7 @@ def is_valid_forward_proxy_response(status_code, headers):
         for name in proxy_headers
     )
 
-    if status_code in (403, 429) and has_proxy_evidence:
-        return True
-
-    return False
+    return status_code in (403, 429) and has_proxy_evidence
 
 
 async def validate_http_proxy_response(
@@ -1022,19 +1077,40 @@ async def validate_http_proxy_response(
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
             "http_response",
-            "HTTP proxy request timeout"
+            "HTTP proxy request timeout",
+            exception_details(exc)
         ) from exc
 
     except Exception as exc:
         raise ProbeFailure(
             "http_response",
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            exception_details(exc)
         ) from exc
+
+    header_summary = {
+        key: values[:3]
+        for key, values in headers.items()
+    }
+
+    if status_code == 407:
+        raise ProbeFailure(
+            "authentication_required",
+            "HTTP proxy requires authentication",
+            {
+                "response_status": status_code,
+                "response_headers": header_summary
+            }
+        )
 
     if not is_valid_forward_proxy_response(status_code, headers):
         raise ProbeFailure(
             "http_response",
-            f"HTTP forward response rejected: {status_code}"
+            f"HTTP forward response rejected: {status_code}",
+            {
+                "response_status": status_code,
+                "response_headers": header_summary
+            }
         )
 
     return status_code
@@ -1101,7 +1177,7 @@ async def _probe_http_connect_once(
 
         stage = "connect_tunnel"
 
-        connect_status = await read_http_response(
+        connect_status, connect_headers = await read_http_response_details(
             reader,
             timeout,
             failure_stage="connect_tunnel",
@@ -1110,10 +1186,31 @@ async def _probe_http_connect_once(
             ]
         )
 
+        header_summary = {
+            key: values[:3]
+            for key, values in connect_headers.items()
+        }
+
+        if connect_status == 407:
+            raise ProbeFailure(
+                "authentication_required",
+                "HTTP CONNECT proxy requires authentication",
+                {
+                    "connect_status": connect_status,
+                    "connect_headers": header_summary,
+                    "proxy_sni": proxy_sni
+                }
+            )
+
         if not 200 <= connect_status < 300:
             raise ProbeFailure(
                 "connect_tunnel",
-                f"CONNECT status {connect_status}"
+                f"CONNECT status {connect_status}",
+                {
+                    "connect_status": connect_status,
+                    "connect_headers": header_summary,
+                    "proxy_sni": proxy_sni
+                }
             )
 
         stage = "target_tls"
@@ -1141,6 +1238,7 @@ async def _probe_http_connect_once(
             "status": "valid",
             "method": "CONNECT",
             "connect_status": connect_status,
+            "connect_headers": header_summary,
             "response_status": response_status,
             "target": target
         }
@@ -1159,13 +1257,15 @@ async def _probe_http_connect_once(
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
             stage,
-            "Operation timeout"
+            "Operation timeout",
+            exception_details(exc)
         ) from exc
 
     except Exception as exc:
         raise ProbeFailure(
             stage,
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            exception_details(exc)
         ) from exc
 
     finally:
@@ -1212,7 +1312,12 @@ async def _probe_http_connect(
             raise
 
         except ProbeFailure as exc:
-            failures.append((proxy_sni, exc))
+            failures.append({
+                "sni": proxy_sni,
+                "stage": exc.stage,
+                "reason": exc.reason,
+                "details": exc.details
+            })
 
             if exc.stage not in (
                 "proxy_tls_handshake",
@@ -1222,16 +1327,20 @@ async def _probe_http_connect(
                 raise
 
     if failures:
-        last_sni, last_failure = failures[-1]
+        last_failure = failures[-1]
         reasons = "; ".join(
-            f"{sni}: {failure.reason}"
-            for sni, failure in failures
+            f"{item['sni']}: {item['reason']}"
+            for item in failures
         )
 
         raise ProbeFailure(
-            last_failure.stage,
-            f"All HTTPS proxy SNI attempts failed: {reasons}"
-        ) from last_failure
+            last_failure["stage"],
+            f"All HTTPS proxy SNI attempts failed: {reasons}",
+            {
+                "sni_attempts": failures,
+                "sni_candidates": sni_candidates
+            }
+        )
 
     raise ProbeFailure(
         "proxy_tls_handshake",
@@ -1285,13 +1394,15 @@ async def _probe_http_forward(
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
             "http_response",
-            "HTTP proxy request timeout"
+            "HTTP proxy request timeout",
+            exception_details(exc)
         ) from exc
 
     except Exception as exc:
         raise ProbeFailure(
             "http_response",
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            exception_details(exc)
         ) from exc
 
     finally:
@@ -1345,12 +1456,27 @@ async def _probe_http(
             raise
 
         except ProbeFailure as forward_failure:
+            if forward_failure.stage == "authentication_required":
+                raise
+
             raise ProbeFailure(
                 forward_failure.stage,
                 (
                     f"CONNECT failed: {connect_failure.reason}; "
                     f"HTTP GET failed: {forward_failure.reason}"
-                )
+                ),
+                {
+                    "connect_failure": {
+                        "stage": connect_failure.stage,
+                        "reason": connect_failure.reason,
+                        "details": connect_failure.details
+                    },
+                    "forward_failure": {
+                        "stage": forward_failure.stage,
+                        "reason": forward_failure.reason,
+                        "details": forward_failure.details
+                    }
+                }
             ) from forward_failure
 
 
@@ -1390,7 +1516,8 @@ async def resolve_ipv4(host, timeout):
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
             "proxy_handshake",
-            "SOCKS4 target DNS timeout"
+            "SOCKS4 target DNS timeout",
+            exception_details(exc)
         ) from exc
 
     except ProbeFailure:
@@ -1399,7 +1526,8 @@ async def resolve_ipv4(host, timeout):
     except Exception as exc:
         raise ProbeFailure(
             "proxy_handshake",
-            f"SOCKS4 target DNS failed: {type(exc).__name__}"
+            f"SOCKS4 target DNS failed: {type(exc).__name__}",
+            exception_details(exc)
         ) from exc
 
 
@@ -1415,6 +1543,7 @@ async def _probe_socks4(
     last_failure = None
     selected_mode = None
     reply_code = None
+    mode_diagnostics = []
 
     domain = target["host"].encode("ascii")
 
@@ -1485,13 +1614,27 @@ async def _probe_socks4(
             if response[0] != 0:
                 raise ProbeFailure(
                     "proxy_handshake",
-                    "Invalid SOCKS4 reply version"
+                    f"Invalid SOCKS4 reply version: {response[0]}",
+                    {
+                        "mode": mode,
+                        "reply_version": response[0],
+                        "reply_code": response[1]
+                    }
                 )
 
             if response[1] != 90:
                 raise ProbeFailure(
                     "proxy_handshake",
-                    f"SOCKS4 reply {response[1]} ({mode})"
+                    f"SOCKS4 reply {response[1]} ({mode})",
+                    {
+                        "mode": mode,
+                        "reply_code": response[1],
+                        "reply_codes": {
+                            91: "Request rejected or failed",
+                            92: "IdentD unavailable",
+                            93: "User ID mismatch"
+                        }
+                    }
                 )
 
             reader = current_reader
@@ -1499,6 +1642,13 @@ async def _probe_socks4(
             reply_code = response[1]
             selected_mode = mode
             current_writer = None
+
+            mode_diagnostics.append({
+                "mode": mode,
+                "status": "accepted",
+                "reply_code": response[1]
+            })
+
             break
 
         except asyncio.CancelledError:
@@ -1507,18 +1657,37 @@ async def _probe_socks4(
 
         except ProbeFailure as exc:
             last_failure = exc
+            mode_diagnostics.append({
+                "mode": mode,
+                "status": "failed",
+                "stage": exc.stage,
+                "reason": exc.reason,
+                "details": exc.details
+            })
 
-        except asyncio.TimeoutError:
+        except asyncio.TimeoutError as exc:
             last_failure = ProbeFailure(
                 "proxy_handshake",
-                f"SOCKS4 operation timeout ({mode})"
+                f"SOCKS4 operation timeout ({mode})",
+                exception_details(exc)
             )
+            mode_diagnostics.append({
+                "mode": mode,
+                "status": "failed",
+                "reason": last_failure.reason
+            })
 
         except Exception as exc:
             last_failure = ProbeFailure(
                 "proxy_handshake",
-                f"{type(exc).__name__} ({mode})"
+                f"{type(exc).__name__} ({mode})",
+                exception_details(exc)
             )
+            mode_diagnostics.append({
+                "mode": mode,
+                "status": "failed",
+                "reason": last_failure.reason
+            })
 
         finally:
             if current_writer is not None:
@@ -1526,11 +1695,19 @@ async def _probe_socks4(
 
     if writer is None:
         if last_failure is not None:
-            raise last_failure
+            raise ProbeFailure(
+                last_failure.stage,
+                last_failure.reason,
+                {
+                    **last_failure.details,
+                    "socks4_attempts": mode_diagnostics
+                }
+            )
 
         raise ProbeFailure(
             "proxy_handshake",
-            "SOCKS4 handshake failed"
+            "SOCKS4 handshake failed",
+            {"socks4_attempts": mode_diagnostics}
         )
 
     try:
@@ -1555,6 +1732,7 @@ async def _probe_socks4(
             "status": "valid",
             "mode": selected_mode,
             "reply_code": reply_code,
+            "mode_attempts": mode_diagnostics,
             "response_status": response_status,
             "target": target
         }
@@ -1568,7 +1746,8 @@ async def _probe_socks4(
     except Exception as exc:
         raise ProbeFailure(
             "target_tls",
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            exception_details(exc)
         ) from exc
 
     finally:
@@ -1587,7 +1766,12 @@ async def read_socks5_reply(reader, timeout):
         if version != 5 or reserved != 0:
             raise ProbeFailure(
                 "proxy_handshake",
-                "Invalid SOCKS5 reply header"
+                "Invalid SOCKS5 reply header",
+                {
+                    "version": version,
+                    "reserved": reserved,
+                    "reply_code": reply
+                }
             )
 
         if address_type == 1:
@@ -1622,15 +1806,20 @@ async def read_socks5_reply(reader, timeout):
         else:
             raise ProbeFailure(
                 "proxy_handshake",
-                "Invalid SOCKS5 address type"
+                f"Invalid SOCKS5 address type: {address_type}",
+                {"address_type": address_type}
             )
 
-        await asyncio.wait_for(
+        bound_port = await asyncio.wait_for(
             reader.readexactly(2),
             timeout=timeout
         )
 
-        return reply
+        return {
+            "reply_code": reply,
+            "address_type": address_type,
+            "bound_port": int.from_bytes(bound_port, "big")
+        }
 
     except asyncio.CancelledError:
         raise
@@ -1641,19 +1830,25 @@ async def read_socks5_reply(reader, timeout):
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
             "proxy_handshake",
-            "SOCKS5 reply timeout"
+            "SOCKS5 reply timeout",
+            exception_details(exc)
         ) from exc
 
     except asyncio.IncompleteReadError as exc:
         raise ProbeFailure(
             "proxy_handshake",
-            "Incomplete SOCKS5 reply"
+            "Incomplete SOCKS5 reply",
+            {
+                **exception_details(exc),
+                "partial_bytes": len(exc.partial)
+            }
         ) from exc
 
     except Exception as exc:
         raise ProbeFailure(
             "proxy_handshake",
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            exception_details(exc)
         ) from exc
 
 
@@ -1666,6 +1861,12 @@ async def _probe_socks5(
 ):
     writer = None
     stage = "proxy_handshake"
+    negotiation = {
+        "offered_methods": ["none", "username_password"],
+        "selected_method": None,
+        "authentication": None,
+        "connect_reply": None
+    }
 
     try:
         reader, writer = await open_connection(
@@ -1692,22 +1893,29 @@ async def _probe_socks5(
         if greeting[0] != 5:
             raise ProbeFailure(
                 "proxy_handshake",
-                "Invalid SOCKS5 greeting version"
+                f"Invalid SOCKS5 greeting version: {greeting[0]}",
+                {"greeting_version": greeting[0]}
             )
 
         method = greeting[1]
+        negotiation["selected_method"] = method
 
         if method == 255:
             raise ProbeFailure(
                 "proxy_handshake",
-                "SOCKS5 has no acceptable authentication method"
+                "SOCKS5 has no acceptable authentication method",
+                {"negotiation": negotiation}
             )
 
         if method == 2:
             if not settings["socks5_credentials_configured"]:
                 raise ProbeFailure(
                     "authentication_required",
-                    "SOCKS5 requires username/password authentication"
+                    "SOCKS5 requires username/password authentication",
+                    {
+                        "negotiation": negotiation,
+                        "authentication_method": "username_password"
+                    }
                 )
 
             username = settings["socks5_username"].encode("utf-8")
@@ -1733,27 +1941,40 @@ async def _probe_socks5(
                 timeout=timeout
             )
 
+            negotiation["authentication"] = {
+                "method": "username_password",
+                "version": auth_response[0],
+                "status": auth_response[1]
+            }
+
             if auth_response[0] != 1:
                 raise ProbeFailure(
                     "proxy_handshake",
-                    "Invalid SOCKS5 authentication response"
+                    "Invalid SOCKS5 authentication response version",
+                    {"negotiation": negotiation}
                 )
 
             if auth_response[1] != 0:
                 raise ProbeFailure(
                     "authentication_failed",
-                    "SOCKS5 username/password authentication failed"
+                    "SOCKS5 username/password authentication failed",
+                    {"negotiation": negotiation}
                 )
 
             auth_method = "username_password"
 
         elif method == 0:
             auth_method = "none"
+            negotiation["authentication"] = {
+                "method": "none",
+                "status": "accepted"
+            }
 
         else:
             raise ProbeFailure(
                 "proxy_handshake",
-                f"Unsupported SOCKS5 authentication method: {method}"
+                f"Unsupported SOCKS5 authentication method: {method}",
+                {"negotiation": negotiation}
             )
 
         domain = target["host"].encode("ascii")
@@ -1783,7 +2004,9 @@ async def _probe_socks5(
             timeout
         )
 
-        if reply != 0:
+        negotiation["connect_reply"] = reply
+
+        if reply["reply_code"] != 0:
             reply_messages = {
                 1: "General SOCKS server failure",
                 2: "Connection not allowed by ruleset",
@@ -1795,12 +2018,15 @@ async def _probe_socks5(
                 8: "Address type not supported"
             }
 
+            code = reply["reply_code"]
+
             raise ProbeFailure(
                 "proxy_handshake",
                 reply_messages.get(
-                    reply,
-                    f"Unknown SOCKS5 reply: {reply}"
-                )
+                    code,
+                    f"Unknown SOCKS5 reply: {code}"
+                ),
+                {"negotiation": negotiation}
             )
 
         stage = "target_tls"
@@ -1827,7 +2053,8 @@ async def _probe_socks5(
             "protocol": "socks5",
             "status": "valid",
             "auth": auth_method,
-            "reply_code": reply,
+            "negotiation": negotiation,
+            "reply_code": reply["reply_code"],
             "response_status": response_status,
             "target": target
         }
@@ -1841,19 +2068,32 @@ async def _probe_socks5(
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
             stage,
-            "Operation timeout"
+            "Operation timeout",
+            {
+                **exception_details(exc),
+                "negotiation": negotiation
+            }
         ) from exc
 
     except asyncio.IncompleteReadError as exc:
         raise ProbeFailure(
             stage,
-            "Incomplete SOCKS5 response"
+            "Incomplete SOCKS5 response",
+            {
+                **exception_details(exc),
+                "partial_bytes": len(exc.partial),
+                "negotiation": negotiation
+            }
         ) from exc
 
     except Exception as exc:
         raise ProbeFailure(
             stage,
-            type(exc).__name__
+            f"{type(exc).__name__}: {str(exc)[:300]}",
+            {
+                **exception_details(exc),
+                "negotiation": negotiation
+            }
         ) from exc
 
     finally:
@@ -1964,6 +2204,55 @@ async def probe_protocol(ip, port, protocol, target, timeout):
         return None
 
 
+def is_retryable_failure(failure):
+    if failure.stage in (
+        "tcp_connect",
+        "proxy_tls_handshake",
+        "target_tls",
+        "http_response",
+        "authentication_required",
+        "authentication_failed"
+    ):
+        return True
+
+    reason = failure.reason.lower()
+
+    transient_markers = (
+        "timeout",
+        "timed out",
+        "connection reset",
+        "connection refused",
+        "connection closed",
+        "incomplete",
+        "temporarily unavailable",
+        "temporary failure",
+        "network is unreachable",
+        "no route to host",
+        "server disconnected"
+    )
+
+    return any(marker in reason for marker in transient_markers)
+
+
+def failure_is_cacheable(failures):
+    if not failures:
+        return False
+
+    if any(
+        failure.stage in (
+            "authentication_required",
+            "authentication_failed"
+        )
+        for failure in failures
+    ):
+        return False
+
+    if any(is_retryable_failure(failure) for failure in failures):
+        return False
+
+    return True
+
+
 async def run_protocol_check(
     tcp_candidates,
     validation_targets,
@@ -2035,9 +2324,16 @@ async def run_protocol_check(
         for protocol in PROTOCOLS
     }
 
+    failure_samples = {
+        protocol: []
+        for protocol in PROTOCOLS
+    }
+
     completed_jobs = 0
     total_checks = 0
     skipped_cached = 0
+    cache_marked_failed = 0
+    cache_preserved_retryable = 0
 
     async def log_progress():
         if not logger:
@@ -2070,6 +2366,8 @@ async def run_protocol_check(
         nonlocal completed_jobs
         nonlocal total_checks
         nonlocal skipped_cached
+        nonlocal cache_marked_failed
+        nonlocal cache_preserved_retryable
 
         while True:
             job = await queue.get()
@@ -2092,6 +2390,7 @@ async def run_protocol_check(
 
                 endpoint_valid = False
                 endpoint_auth_required = False
+                endpoint_failures = []
 
                 for target in targets:
                     total_checks += 1
@@ -2115,46 +2414,82 @@ async def run_protocol_check(
                         raise
 
                     except ProbeFailure as exc:
+                        endpoint_failures.append(exc)
                         failures[protocol][exc.stage] += 1
                         failure_reasons[protocol][
                             exc.reason
                         ] += 1
 
-                        if (
-                            protocol == "socks5"
-                            and exc.stage == "authentication_required"
-                        ):
+                        if len(failure_samples[protocol]) < MAX_FAILURE_SAMPLES:
+                            failure_samples[protocol].append({
+                                "ip": ip,
+                                "port": port,
+                                "protocol": protocol,
+                                "target": target,
+                                "stage": exc.stage,
+                                "reason": exc.reason,
+                                "details": exc.details
+                            })
+
+                        if exc.stage == "authentication_required":
                             authentication_required.append({
                                 "ip": ip,
                                 "port": port,
                                 "protocol": protocol,
                                 "status": "authentication_required",
-                                "target": target
+                                "target": target,
+                                "details": exc.details
                             })
                             endpoint_auth_required = True
                             break
 
+                        if exc.stage == "authentication_failed":
+                            endpoint_auth_required = True
+                            break
+
                     except Exception as exc:
+                        endpoint_failures.append(
+                            ProbeFailure(
+                                "unexpected_error",
+                                type(exc).__name__,
+                                exception_details(exc)
+                            )
+                        )
                         failures[protocol]["unexpected_error"] += 1
                         failure_reasons[protocol][
                             type(exc).__name__
                         ] += 1
 
+                        if len(failure_samples[protocol]) < MAX_FAILURE_SAMPLES:
+                            failure_samples[protocol].append({
+                                "ip": ip,
+                                "port": port,
+                                "protocol": protocol,
+                                "target": target,
+                                "stage": "unexpected_error",
+                                "reason": type(exc).__name__,
+                                "details": exception_details(exc)
+                            })
+
                     if logger and total_checks % 250 == 0:
                         await log_progress()
 
-                if (
-                    not endpoint_valid
-                    and not endpoint_auth_required
-                    and cache
-                ):
-                    cache.mark_failed(
-                        scope="protocol",
-                        ip=ip,
-                        port=port,
-                        protocol=protocol,
-                        reason="all_validation_targets_failed"
-                    )
+                if not endpoint_valid and cache:
+                    if endpoint_auth_required:
+                        cache_preserved_retryable += 1
+
+                    elif failure_is_cacheable(endpoint_failures):
+                        cache.mark_failed(
+                            scope="protocol",
+                            ip=ip,
+                            port=port,
+                            protocol=protocol,
+                            reason="all_validation_targets_failed"
+                        )
+                        cache_marked_failed += 1
+
+                    elif endpoint_failures:
+                        cache_preserved_retryable += 1
 
                 completed_jobs += 1
 
@@ -2223,11 +2558,14 @@ async def run_protocol_check(
             authentication_required
         ),
         "authentication_required": authentication_required,
+        "cache_marked_failed": cache_marked_failed,
+        "cache_preserved_retryable": cache_preserved_retryable,
         "protocols": {
             name: len(items)
             for name, items in results.items()
         },
         "failures": failure_summary,
+        "failure_samples": failure_samples,
         "results": results,
         "validation_targets": targets,
         "settings": output_settings,
@@ -2236,7 +2574,7 @@ async def run_protocol_check(
 
     if logger:
         logger.info(
-            "Protocol check completed | Endpoints: %s | Jobs: %s | Checks: %s | Cached skips: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Auth required: %s | Duration: %ss",
+            "Protocol check completed | Endpoints: %s | Jobs: %s | Checks: %s | Cached skips: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Auth required: %s | Cache marked failed: %s | Cache preserved: %s | Duration: %ss",
             len(endpoints),
             total_jobs,
             total_checks,
@@ -2246,6 +2584,8 @@ async def run_protocol_check(
             len(results["socks4"]),
             len(results["socks5"]),
             len(authentication_required),
+            cache_marked_failed,
+            cache_preserved_retryable,
             elapsed
         )
 
