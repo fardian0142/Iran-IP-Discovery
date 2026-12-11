@@ -155,7 +155,8 @@ async def run_pipeline(
             timeout=timeout,
             max_concurrent=max_concurrent,
             batch_size=batch_size,
-            logger=tcp_logger
+            logger=tcp_logger,
+            config=config
         )
 
         save_tcp_results(
