@@ -135,56 +135,6 @@ def load_config(path):
     config.setdefault("keep_batch_files", True)
     config.setdefault("proxy_scan_enabled", False)
 
-    cache_defaults = {
-        "enabled": False,
-        "path": "output/cache/proxy_scan_cache.sqlite",
-        "ttl_days": 60,
-        "max_entries": 200000
-    }
-
-    cache_config = config.get("proxy_scan_cache", {})
-
-    if not isinstance(cache_config, dict):
-        raise ValueError("proxy_scan_cache must be a JSON object")
-
-    for key, default in cache_defaults.items():
-        cache_config.setdefault(key, default)
-
-    if not isinstance(cache_config["enabled"], bool):
-        raise ValueError("proxy_scan_cache.enabled must be a boolean")
-
-    cache_path = cache_config["path"]
-
-    if (
-        not isinstance(cache_path, str)
-        or not cache_path.strip()
-    ):
-        raise ValueError(
-            "proxy_scan_cache.path must be a non-empty string"
-        )
-
-    cache_config["path"] = cache_path.strip()
-
-    cache_integer_settings = {
-        "ttl_days": (1, 3650),
-        "max_entries": (1000, 5_000_000)
-    }
-
-    for key, (minimum, maximum) in cache_integer_settings.items():
-        value = cache_config[key]
-
-        if (
-            not isinstance(value, int)
-            or isinstance(value, bool)
-            or not minimum <= value <= maximum
-        ):
-            raise ValueError(
-                f"proxy_scan_cache.{key} must be an integer "
-                f"between {minimum} and {maximum}"
-            )
-
-    config["proxy_scan_cache"] = cache_config
-
     if config["proxy_scan_enabled"]:
         targets = config.get("validation_targets")
 
@@ -277,7 +227,6 @@ def log_summary(logger, summary):
     tcp = scan_summary.get("tcp", {})
     tls = scan_summary.get("tls", {})
     protocol = scan_summary.get("protocol_check", {})
-    cache = scan_summary.get("cache", {})
 
     logger.info(
         "Endpoint scan completed | Sampled IPs: %s | "
@@ -299,12 +248,6 @@ def log_summary(logger, summary):
         protocol.get("protocols", {}).get("socks4", 0),
         protocol.get("protocols", {}).get("socks5", 0)
     )
-
-    if isinstance(cache, dict) and cache.get("enabled"):
-        logger.info(
-            "Scan cache statistics: %s",
-            cache.get("stats", {})
-        )
 
 
 def download_sources(source_urls, output_dir, config, logger):
@@ -489,8 +432,7 @@ def main():
                 batch_size=config["proxy_scan_batch_size"],
                 max_file_size_mb=config["proxy_scan_max_file_size_mb"],
                 validation_targets=config.get("validation_targets", []),
-                logger=logger,
-                cache_config=config["proxy_scan_cache"]
+                logger=logger
             )
 
             if not isinstance(proxy_summary, dict):
