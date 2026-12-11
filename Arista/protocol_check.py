@@ -1,20 +1,19 @@
-
 import asyncio
 import ipaddress
 import json
 import math
-import os
 import socket
 import ssl
 import time
 from collections import defaultdict
 from pathlib import Path
 
+
 PROTOCOLS = ("http", "https", "socks4", "socks5")
 USER_AGENT = "Arista-IP-Discovery/1.0"
 MAX_RESPONSE_HEADER = 16384
 READ_CHUNK_SIZE = 16384
-MAX_CONCURRENCY = 1000
+PERSISTENT_MAX_BYTES = 5 * 1024 * 1024
 
 
 class ProbeFailure(Exception):
@@ -55,10 +54,7 @@ def normalize_settings(config=None):
         if not isinstance(settings[key], bool):
             raise ValueError(f"{key} must be a boolean")
 
-    for key in (
-        "max_response_header_bytes",
-        "read_chunk_size"
-    ):
+    for key in ("max_response_header_bytes", "read_chunk_size"):
         value = settings[key]
 
         if (
@@ -71,31 +67,6 @@ def normalize_settings(config=None):
             )
 
     return settings
-
-
-def normalize_timeout(value):
-    if (
-        not isinstance(value, (int, float))
-        or isinstance(value, bool)
-        or not math.isfinite(value)
-        or value <= 0
-    ):
-        raise ValueError("timeout must be a positive finite number")
-
-    return float(value)
-
-
-def normalize_concurrency(value):
-    if (
-        not isinstance(value, int)
-        or isinstance(value, bool)
-        or not 1 <= value <= MAX_CONCURRENCY
-    ):
-        raise ValueError(
-            f"max_concurrent must be an integer between 1 and {MAX_CONCURRENCY}"
-        )
-
-    return value
 
 
 class TLSChannel:
@@ -428,93 +399,39 @@ def parse_endpoint(endpoint):
         return None
 
 
-def normalize_protocol_ports(config=None):
-    config = config if isinstance(config, dict) else {}
-    configured = config.get("proxy_scan_protocol_ports", {})
-
-    defaults = {
-        "http": [
-            80, 8080, 3128, 8000, 8888, 8081, 8118, 9090,
-            8001, 8082, 8083, 8088, 8090, 8091, 8123,
-            8880, 8889, 9000, 9999, 10000
-        ],
-        "https": [443, 8443, 9443, 4443, 2053, 2083, 2087, 2096, 8448],
-        "socks4": [1080, 1081, 4145, 9050, 1085, 1086, 1090],
-        "socks5": [1080, 1081, 1088, 9050, 9150, 1085, 1086, 1090, 10800]
-    }
-
-    output = {}
-
-    for protocol in PROTOCOLS:
-        values = configured.get(protocol) if isinstance(configured, dict) else None
-
-        if values is None:
-            values = defaults[protocol]
-
-        if isinstance(values, int) and not isinstance(values, bool):
-            values = [values]
-
-        if not isinstance(values, (list, tuple, set)):
-            raise ValueError(
-                f"Invalid port configuration for {protocol}"
-            )
-
-        ports = set()
-
-        for value in values:
-            if (
-                not isinstance(value, int)
-                or isinstance(value, bool)
-                or not 1 <= value <= 65535
-            ):
-                raise ValueError(
-                    f"Invalid port in {protocol} configuration"
-                )
-
-            ports.add(value)
-
-        output[protocol] = ports
-
-    return output
-
-
-def normalize_candidate_sets(tcp_candidates, config=None):
-    candidate_sets = {
-        protocol: set()
-        for protocol in PROTOCOLS
-    }
-
+def normalize_candidate_sets(tcp_candidates):
     if isinstance(tcp_candidates, dict):
         protocol_candidates = tcp_candidates.get("protocol_candidates")
 
         if isinstance(protocol_candidates, dict):
+            normalized = {}
+
             for protocol in PROTOCOLS:
-                values = protocol_candidates.get(protocol)
+                values = protocol_candidates.get(protocol, [])
 
-                if values is None:
-                    values = protocol_candidates.get(protocol.upper())
-
-                if values is None:
-                    continue
-
-                if isinstance(values, (str, bytes, dict)):
+                if isinstance(values, (str, bytes)):
                     values = [values]
 
-                for endpoint in values:
+                endpoints = set()
+
+                for endpoint in values or []:
                     parsed = parse_endpoint(endpoint)
 
                     if parsed is not None:
-                        candidate_sets[protocol].add(parsed)
+                        endpoints.add(parsed)
 
-            if any(candidate_sets.values()):
-                return candidate_sets
+                normalized[protocol] = endpoints
 
-        has_protocol_keys = any(
-            protocol in tcp_candidates or protocol.upper() in tcp_candidates
-            for protocol in PROTOCOLS
-        )
+            return normalized
 
-        if has_protocol_keys:
+        all_candidates = tcp_candidates.get("candidates")
+
+        if all_candidates is None:
+            all_candidates = tcp_candidates.get("endpoints")
+
+        if all_candidates is None:
+            all_candidates = []
+
             for protocol in PROTOCOLS:
                 values = tcp_candidates.get(protocol)
 
@@ -524,47 +441,36 @@ def normalize_candidate_sets(tcp_candidates, config=None):
                 if values is None:
                     continue
 
-                if isinstance(values, (str, bytes, dict)):
+                if isinstance(values, (str, bytes)):
                     values = [values]
 
-                for endpoint in values:
-                    parsed = parse_endpoint(endpoint)
+                all_candidates.extend(values)
 
-                    if parsed is not None:
-                        candidate_sets[protocol].add(parsed)
+        elif isinstance(all_candidates, (str, bytes)):
+            all_candidates = [all_candidates]
 
-            if any(candidate_sets.values()):
-                return candidate_sets
+        endpoints = set()
 
-        all_candidates = tcp_candidates.get("candidates")
+        for endpoint in all_candidates:
+            parsed = parse_endpoint(endpoint)
 
-        if all_candidates is None:
-            all_candidates = tcp_candidates.get("endpoints")
+            if parsed is not None:
+                endpoints.add(parsed)
 
-    else:
-        all_candidates = tcp_candidates
+        return {protocol: set(endpoints) for protocol in PROTOCOLS}
 
-    if isinstance(all_candidates, (str, bytes, dict)):
-        all_candidates = [all_candidates]
+    if isinstance(tcp_candidates, (str, bytes)):
+        tcp_candidates = [tcp_candidates]
 
-    if all_candidates is None:
-        all_candidates = []
+    endpoints = set()
 
-    port_groups = normalize_protocol_ports(config)
-
-    for endpoint in all_candidates:
+    for endpoint in tcp_candidates or []:
         parsed = parse_endpoint(endpoint)
 
-        if parsed is None:
-            continue
+        if parsed is not None:
+            endpoints.add(parsed)
 
-        _, port = parsed
-
-        for protocol in PROTOCOLS:
-            if port in port_groups[protocol]:
-                candidate_sets[protocol].add(parsed)
-
-    return candidate_sets
+    return {protocol: set(endpoints) for protocol in PROTOCOLS}
 
 
 async def open_connection(
@@ -645,10 +551,7 @@ async def close_connection(writer):
     try:
         writer.close()
 
-        await asyncio.wait_for(
-            writer.wait_closed(),
-            timeout=1.0
-        )
+        await asyncio.wait_for(writer.wait_closed(), timeout=1.0)
 
     except asyncio.CancelledError:
         try:
@@ -743,10 +646,7 @@ async def read_http_response(
         return parse_http_status(response)
 
     except ProbeFailure as exc:
-        raise ProbeFailure(
-            failure_stage,
-            exc.reason
-        ) from exc
+        raise ProbeFailure(failure_stage, exc.reason) from exc
 
 
 async def establish_tls_tunnel(
@@ -767,9 +667,7 @@ async def establish_tls_tunnel(
         target["host"],
         timeout,
         read_chunk_size=settings["read_chunk_size"],
-        max_response_header_bytes=settings[
-            "max_response_header_bytes"
-        ]
+        max_response_header_bytes=settings["max_response_header_bytes"]
     )
 
     try:
@@ -876,18 +774,13 @@ async def validate_http_proxy_response(
     try:
         writer.write(request)
 
-        await asyncio.wait_for(
-            writer.drain(),
-            timeout=timeout
-        )
+        await asyncio.wait_for(writer.drain(), timeout=timeout)
 
         status_code = await read_http_response(
             reader,
             timeout,
             failure_stage="http_response",
-            max_response_header_bytes=settings[
-                "max_response_header_bytes"
-            ]
+            max_response_header_bytes=settings["max_response_header_bytes"]
         )
 
     except asyncio.CancelledError:
@@ -935,9 +828,7 @@ async def _probe_http_connect(
             timeout,
             use_tls=use_tls,
             server_hostname=target.get("proxy_sni"),
-            max_response_header_bytes=settings[
-                "max_response_header_bytes"
-            ]
+            max_response_header_bytes=settings["max_response_header_bytes"]
         )
 
         destination = f"{target['host']}:{target['port']}"
@@ -952,10 +843,7 @@ async def _probe_http_connect(
 
         writer.write(request)
 
-        await asyncio.wait_for(
-            writer.drain(),
-            timeout=timeout
-        )
+        await asyncio.wait_for(writer.drain(), timeout=timeout)
 
         stage = "connect_tunnel"
 
@@ -963,9 +851,7 @@ async def _probe_http_connect(
             reader,
             timeout,
             failure_stage="connect_tunnel",
-            max_response_header_bytes=settings[
-                "max_response_header_bytes"
-            ]
+            max_response_header_bytes=settings["max_response_header_bytes"]
         )
 
         if not 200 <= connect_status < 300:
@@ -977,19 +863,13 @@ async def _probe_http_connect(
         stage = "target_tls"
 
         channel = await establish_tls_tunnel(
-            reader,
-            writer,
-            target,
-            timeout,
-            settings
+            reader, writer, target, timeout, settings
         )
 
         stage = "http_response"
 
         response_status = await validate_https_response(
-            channel,
-            target,
-            timeout
+            channel, target, timeout
         )
 
         return {
@@ -1010,16 +890,10 @@ async def _probe_http_connect(
         raise
 
     except asyncio.TimeoutError as exc:
-        raise ProbeFailure(
-            stage,
-            "Operation timeout"
-        ) from exc
+        raise ProbeFailure(stage, "Operation timeout") from exc
 
     except Exception as exc:
-        raise ProbeFailure(
-            stage,
-            type(exc).__name__
-        ) from exc
+        raise ProbeFailure(stage, type(exc).__name__) from exc
 
     finally:
         await close_connection(writer)
@@ -1039,17 +913,11 @@ async def _probe_http_forward(
             ip,
             port,
             timeout,
-            max_response_header_bytes=settings[
-                "max_response_header_bytes"
-            ]
+            max_response_header_bytes=settings["max_response_header_bytes"]
         )
 
         response_status = await validate_http_proxy_response(
-            reader,
-            writer,
-            target,
-            timeout,
-            settings
+            reader, writer, target, timeout, settings
         )
 
         return {
@@ -1094,22 +962,14 @@ async def _probe_http(
 ):
     try:
         return await _probe_http_connect(
-            ip,
-            port,
-            target,
-            timeout,
-            settings,
-            use_tls=use_tls
+            ip, port, target, timeout, settings, use_tls=use_tls
         )
 
     except asyncio.CancelledError:
         raise
 
     except ProbeFailure as connect_failure:
-        fallback_stages = {
-            "proxy_handshake",
-            "connect_tunnel"
-        }
+        fallback_stages = {"proxy_handshake", "connect_tunnel"}
 
         if (
             use_tls
@@ -1120,11 +980,7 @@ async def _probe_http(
 
         try:
             return await _probe_http_forward(
-                ip,
-                port,
-                target,
-                timeout,
-                settings
+                ip, port, target, timeout, settings
             )
 
         except asyncio.CancelledError:
@@ -1227,9 +1083,7 @@ async def _probe_socks4(
                 ip,
                 port,
                 timeout,
-                max_response_header_bytes=settings[
-                    "max_response_header_bytes"
-                ]
+                max_response_header_bytes=settings["max_response_header_bytes"]
             )
 
             if mode == "socks4a":
@@ -1246,16 +1100,13 @@ async def _probe_socks4(
 
             else:
                 destination_ip = await resolve_ipv4(
-                    target["host"],
-                    timeout
+                    target["host"], timeout
                 )
 
                 request = (
                     b"\x04\x01"
                     + target["port"].to_bytes(2, "big")
-                    + ipaddress.IPv4Address(
-                        destination_ip
-                    ).packed
+                    + ipaddress.IPv4Address(destination_ip).packed
                     + b"\x00"
                 )
 
@@ -1324,17 +1175,11 @@ async def _probe_socks4(
 
     try:
         channel = await establish_tls_tunnel(
-            reader,
-            writer,
-            target,
-            timeout,
-            settings
+            reader, writer, target, timeout, settings
         )
 
         response_status = await validate_https_response(
-            channel,
-            target,
-            timeout
+            channel, target, timeout
         )
 
         return {
@@ -1449,17 +1294,12 @@ async def _probe_socks5(
             ip,
             port,
             timeout,
-            max_response_header_bytes=settings[
-                "max_response_header_bytes"
-            ]
+            max_response_header_bytes=settings["max_response_header_bytes"]
         )
 
         writer.write(b"\x05\x01\x00")
 
-        await asyncio.wait_for(
-            writer.drain(),
-            timeout=timeout
-        )
+        await asyncio.wait_for(writer.drain(), timeout=timeout)
 
         greeting = await asyncio.wait_for(
             reader.readexactly(2),
@@ -1509,15 +1349,9 @@ async def _probe_socks5(
 
         writer.write(request)
 
-        await asyncio.wait_for(
-            writer.drain(),
-            timeout=timeout
-        )
+        await asyncio.wait_for(writer.drain(), timeout=timeout)
 
-        reply = await read_socks5_reply(
-            reader,
-            timeout
-        )
+        reply = await read_socks5_reply(reader, timeout)
 
         if reply != 0:
             reply_messages = {
@@ -1542,19 +1376,13 @@ async def _probe_socks5(
         stage = "target_tls"
 
         channel = await establish_tls_tunnel(
-            reader,
-            writer,
-            target,
-            timeout,
-            settings
+            reader, writer, target, timeout, settings
         )
 
         stage = "http_response"
 
         response_status = await validate_https_response(
-            channel,
-            target,
-            timeout
+            channel, target, timeout
         )
 
         return {
@@ -1575,16 +1403,10 @@ async def _probe_socks5(
         raise
 
     except asyncio.TimeoutError as exc:
-        raise ProbeFailure(
-            stage,
-            "Operation timeout"
-        ) from exc
+        raise ProbeFailure(stage, "Operation timeout") from exc
 
     except Exception as exc:
-        raise ProbeFailure(
-            stage,
-            type(exc).__name__
-        ) from exc
+        raise ProbeFailure(stage, type(exc).__name__) from exc
 
     finally:
         await close_connection(writer)
@@ -1600,30 +1422,18 @@ async def _probe_protocol(
 ):
     if protocol in ("http", "https"):
         return await _probe_http(
-            ip,
-            port,
-            target,
-            timeout,
-            settings,
+            ip, port, target, timeout, settings,
             use_tls=(protocol == "https")
         )
 
     if protocol == "socks4":
         return await _probe_socks4(
-            ip,
-            port,
-            target,
-            timeout,
-            settings
+            ip, port, target, timeout, settings
         )
 
     if protocol == "socks5":
         return await _probe_socks5(
-            ip,
-            port,
-            target,
-            timeout,
-            settings
+            ip, port, target, timeout, settings
         )
 
     raise ProbeFailure(
@@ -1632,190 +1442,74 @@ async def _probe_protocol(
     )
 
 
-async def probe_http(ip, port, target, timeout, use_tls=False):
-    settings = normalize_settings()
-
-    try:
-        return await _probe_http(
-            ip,
-            port,
-            target,
-            normalize_timeout(timeout),
-            settings,
-            use_tls=use_tls
-        )
-
-    except ProbeFailure:
-        return None
-
-
-async def probe_socks4(ip, port, target, timeout):
-    settings = normalize_settings()
-
-    try:
-        return await _probe_socks4(
-            ip,
-            port,
-            target,
-            normalize_timeout(timeout),
-            settings
-        )
-
-    except ProbeFailure:
-        return None
-
-
-async def probe_socks5(ip, port, target, timeout):
-    settings = normalize_settings()
-
-    try:
-        return await _probe_socks5(
-            ip,
-            port,
-            target,
-            normalize_timeout(timeout),
-            settings
-        )
-
-    except ProbeFailure:
-        return None
-
-
-async def probe_protocol(ip, port, protocol, target, timeout):
-    settings = normalize_settings()
-
-    try:
-        return await _probe_protocol(
-            ip,
-            port,
-            protocol,
-            target,
-            normalize_timeout(timeout),
-            settings
-        )
-
-    except ProbeFailure:
-        return None
-
-
 async def run_protocol_check(
     tcp_candidates,
     validation_targets,
     timeout=2.5,
     max_concurrent=150,
     logger=None,
-    cache=None,
     config=None
 ):
-    timeout = normalize_timeout(timeout)
-    max_concurrent = normalize_concurrency(max_concurrent)
+    if (
+        not isinstance(timeout, (int, float))
+        or isinstance(timeout, bool)
+        or not math.isfinite(timeout)
+        or timeout <= 0
+    ):
+        raise ValueError("timeout must be a positive finite number")
+
+    if (
+        not isinstance(max_concurrent, int)
+        or isinstance(max_concurrent, bool)
+        or max_concurrent < 1
+    ):
+        raise ValueError("max_concurrent must be a positive integer")
 
     settings = normalize_settings(config)
     started = time.monotonic()
-    candidate_sets = normalize_candidate_sets(
-        tcp_candidates,
-        config=config
-    )
+    targets = normalize_targets(validation_targets)
+    candidate_sets = normalize_candidate_sets(tcp_candidates)
 
     endpoints = set()
 
     for values in candidate_sets.values():
         endpoints.update(values)
 
-    targets = normalize_targets(validation_targets)
-
     total_jobs = sum(
-        len(candidate_sets[protocol])
-        for protocol in PROTOCOLS
+        len(candidate_sets[protocol]) for protocol in PROTOCOLS
     )
 
-    results = {
-        protocol: []
-        for protocol in PROTOCOLS
-    }
+    queue = asyncio.Queue(maxsize=max_concurrent * 4)
 
+    results = {protocol: [] for protocol in PROTOCOLS}
     failures = {
-        protocol: defaultdict(int)
-        for protocol in PROTOCOLS
+        protocol: defaultdict(int) for protocol in PROTOCOLS
     }
-
     failure_reasons = {
-        protocol: defaultdict(int)
-        for protocol in PROTOCOLS
+        protocol: defaultdict(int) for protocol in PROTOCOLS
     }
 
     completed_jobs = 0
     total_checks = 0
-    skipped_cached = 0
-
-    if total_jobs == 0:
-        elapsed = round(time.monotonic() - started, 3)
-
-        output = {
-            "total_endpoints": 0,
-            "total_targets": len(targets),
-            "total_jobs": 0,
-            "total_checks": 0,
-            "actual_checks": 0,
-            "skipped_cached": 0,
-            "protocols": {
-                protocol: 0
-                for protocol in PROTOCOLS
-            },
-            "failures": {
-                protocol: {
-                    "stages": {},
-                    "reasons": {}
-                }
-                for protocol in PROTOCOLS
-            },
-            "results": results,
-            "validation_targets": targets,
-            "settings": settings,
-            "elapsed_seconds": elapsed
-        }
-
-        if logger:
-            logger.info(
-                "Protocol check skipped | No TCP candidates matched configured protocol ports"
-            )
-
-        return output
-
-    queue = asyncio.Queue(
-        maxsize=max_concurrent * 4
-    )
 
     async def log_progress():
         if not logger:
             return
 
-        counts = {
-            name: len(items)
-            for name, items in results.items()
-        }
+        counts = {name: len(items) for name, items in results.items()}
 
         logger.info(
-            "Protocol progress | Jobs: %s/%s | Checks: %s | Cached skips: %s | Valid: %s",
+            "Protocol progress | Jobs: %s/%s | Checks: %s | Valid: %s",
             completed_jobs,
             total_jobs,
             total_checks,
-            skipped_cached,
             counts
         )
 
     async def producer():
         for protocol in PROTOCOLS:
-            for ip, port in sorted(
-                candidate_sets[protocol],
-                key=lambda item: (
-                    int(ipaddress.IPv4Address(item[0])),
-                    item[1]
-                )
-            ):
-                await queue.put(
-                    (ip, port, protocol)
-                )
+            for ip, port in sorted(candidate_sets[protocol]):
+                await queue.put((ip, port, protocol))
 
         for _ in range(max_concurrent):
             await queue.put(None)
@@ -1823,7 +1517,6 @@ async def run_protocol_check(
     async def worker():
         nonlocal completed_jobs
         nonlocal total_checks
-        nonlocal skipped_cached
 
         while True:
             job = await queue.get()
@@ -1833,30 +1526,6 @@ async def run_protocol_check(
                     return
 
                 ip, port, protocol = job
-
-                if cache is not None:
-                    try:
-                        blocked = cache.is_blocked(
-                            scope="protocol",
-                            ip=ip,
-                            port=port,
-                            protocol=protocol
-                        )
-                    except Exception as exc:
-                        blocked = False
-
-                        if logger:
-                            logger.warning(
-                                "Protocol cache lookup failed | %s:%s | %s",
-                                ip,
-                                port,
-                                type(exc).__name__
-                            )
-
-                    if blocked:
-                        skipped_cached += 1
-                        completed_jobs += 1
-                        continue
 
                 endpoint_valid = False
 
@@ -1883,9 +1552,7 @@ async def run_protocol_check(
 
                     except ProbeFailure as exc:
                         failures[protocol][exc.stage] += 1
-                        failure_reasons[protocol][
-                            exc.reason
-                        ] += 1
+                        failure_reasons[protocol][exc.reason] += 1
 
                         if (
                             protocol == "socks5"
@@ -1894,34 +1561,13 @@ async def run_protocol_check(
                             break
 
                     except Exception as exc:
-                        failures[protocol][
-                            "unexpected_error"
-                        ] += 1
-
+                        failures[protocol]["unexpected_error"] += 1
                         failure_reasons[protocol][
                             type(exc).__name__
                         ] += 1
 
                     if logger and total_checks % 250 == 0:
                         await log_progress()
-
-                if not endpoint_valid and cache is not None:
-                    try:
-                        cache.mark_failed(
-                            scope="protocol",
-                            ip=ip,
-                            port=port,
-                            protocol=protocol,
-                            reason="all_validation_targets_failed"
-                        )
-                    except Exception as exc:
-                        if logger:
-                            logger.warning(
-                                "Protocol cache update failed | %s:%s | %s",
-                                ip,
-                                port,
-                                type(exc).__name__
-                            )
 
                 completed_jobs += 1
 
@@ -1932,17 +1578,13 @@ async def run_protocol_check(
                 queue.task_done()
 
     workers = [
-        asyncio.create_task(worker())
-        for _ in range(max_concurrent)
+        asyncio.create_task(worker()) for _ in range(max_concurrent)
     ]
 
     producer_task = asyncio.create_task(producer())
 
     try:
-        await asyncio.gather(
-            producer_task,
-            *workers
-        )
+        await asyncio.gather(producer_task, *workers)
 
     except BaseException:
         producer_task.cancel()
@@ -1958,10 +1600,7 @@ async def run_protocol_check(
 
         raise
 
-    elapsed = round(
-        time.monotonic() - started,
-        3
-    )
+    elapsed = round(time.monotonic() - started, 3)
 
     failure_summary = {
         protocol: {
@@ -1977,10 +1616,8 @@ async def run_protocol_check(
         "total_jobs": total_jobs,
         "total_checks": total_checks,
         "actual_checks": total_checks,
-        "skipped_cached": skipped_cached,
         "protocols": {
-            name: len(items)
-            for name, items in results.items()
+            name: len(items) for name, items in results.items()
         },
         "failures": failure_summary,
         "results": results,
@@ -1991,11 +1628,10 @@ async def run_protocol_check(
 
     if logger:
         logger.info(
-            "Protocol check completed | Endpoints: %s | Jobs: %s | Checks: %s | Cached skips: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
+            "Protocol check completed | Endpoints: %s | Jobs: %s | Checks: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
             len(endpoints),
             total_jobs,
             total_checks,
-            skipped_cached,
             len(results["http"]),
             len(results["https"]),
             len(results["socks4"]),
@@ -2013,199 +1649,159 @@ async def run_protocol_check(
     return output
 
 
-def atomic_write_text(path, lines):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+def _load_persistent_lines(path, seen):
+    lines = []
 
-    temp_path = path.with_suffix(
-        path.suffix + ".tmp"
-    )
+    if not path.exists():
+        return lines
 
     try:
-        with open(
-            temp_path,
-            "w",
-            encoding="utf-8"
-        ) as file:
-            for line in lines:
-                file.write(f"{line}\n")
+        with open(path, "r", encoding="utf-8", errors="replace") as file:
+            for raw in file:
+                value = raw.strip()
 
-            file.flush()
-            os.fsync(file.fileno())
-
-        temp_path.replace(path)
-
-    finally:
-        if temp_path.exists():
-            temp_path.unlink()
-
-
-def atomic_write_json(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    temp_path = path.with_suffix(
-        path.suffix + ".tmp"
-    )
-
-    try:
-        with open(
-            temp_path,
-            "w",
-            encoding="utf-8"
-        ) as file:
-            json.dump(
-                data,
-                file,
-                ensure_ascii=False,
-                indent=2,
-                allow_nan=False
-            )
-
-            file.write("\n")
-            file.flush()
-            os.fsync(file.fileno())
-
-        temp_path.replace(path)
-
-    finally:
-        if temp_path.exists():
-            temp_path.unlink()
-
-
-def merge_endpoint_file(path, new_results):
-    path = Path(path)
-    existing = []
-    seen = set()
-
-    if path.exists():
-        with open(
-            path,
-            "r",
-            encoding="utf-8"
-        ) as file:
-            for line in file:
-                endpoint = parse_endpoint(
-                    line.strip()
-                )
-
-                if endpoint is None:
+                if not value or value in seen:
                     continue
 
-                normalized = (
-                    f"{endpoint[0]}:{endpoint[1]}"
-                )
+                seen.add(value)
+                lines.append(value)
 
-                if normalized not in seen:
-                    existing.append(normalized)
-                    seen.add(normalized)
+    except OSError:
+        return []
 
-    for item in new_results:
-        if not isinstance(item, dict):
-            continue
+    return lines
 
-        endpoint = parse_endpoint(item)
 
-        if endpoint is None:
-            continue
+def _write_persistent_capped(path, lines, max_bytes):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
 
-        normalized = (
-            f"{endpoint[0]}:{endpoint[1]}"
+    kept_reversed = []
+    current_size = 0
+
+    for line in reversed(lines):
+        encoded_size = len(line.encode("utf-8")) + 1
+
+        if current_size + encoded_size > max_bytes:
+            break
+
+        kept_reversed.append(line)
+        current_size += encoded_size
+
+    kept = list(reversed(kept_reversed))
+
+    temporary = path.with_suffix(path.suffix + ".tmp")
+
+    try:
+        with open(temporary, "w", encoding="utf-8", newline="\n") as file:
+            for line in kept:
+                file.write(line + "\n")
+
+        temporary.replace(path)
+
+    finally:
+        if temporary.exists():
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+
+    return len(kept), current_size
+
+
+def save_protocol_results(result, output_dir, max_file_size_mb=5):
+    if (
+        not isinstance(max_file_size_mb, (int, float))
+        or isinstance(max_file_size_mb, bool)
+        or max_file_size_mb <= 0
+    ):
+        raise ValueError(
+            "max_file_size_mb must be a positive number"
         )
 
-        if normalized not in seen:
-            existing.append(normalized)
-            seen.add(normalized)
+    max_bytes = int(max_file_size_mb * 1024 * 1024)
 
-    atomic_write_text(path, existing)
-
-    return len(existing)
-
-
-def save_protocol_results(result, output_dir):
     output_dir = Path(output_dir)
     protocols_dir = output_dir / "protocols"
 
-    output_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+    protocols_dir.mkdir(parents=True, exist_ok=True)
 
-    protocols_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    files = {
-        "http": {
-            "latest": "http_candidates.txt",
-            "persistent": "http.txt"
-        },
-        "https": {
-            "latest": "https_candidates.txt",
-            "persistent": "https.txt"
-        },
-        "socks4": {
-            "latest": "socks4_candidates.txt",
-            "persistent": "socks4.txt"
-        },
-        "socks5": {
-            "latest": "socks5_candidates.txt",
-            "persistent": "socks5.txt"
-        }
+    persistent_files = {
+        "http": output_dir / "http.txt",
+        "https": output_dir / "https.txt",
+        "socks4": output_dir / "socks4.txt",
+        "socks5": output_dir / "socks5.txt"
     }
 
-    saved_paths = {}
+    latest_files = {
+        "http": protocols_dir / "http_candidates.txt",
+        "https": protocols_dir / "https_candidates.txt",
+        "socks4": protocols_dir / "socks4_candidates.txt",
+        "socks5": protocols_dir / "socks5_candidates.txt"
+    }
+
     storage_summary = {}
+    saved_paths = {}
 
-    result_data = result if isinstance(result, dict) else {}
-    result_groups = result_data.get("results", {})
+    for protocol in PROTOCOLS:
+        protocol_results = result.get("results", {}).get(protocol, [])
 
-    if not isinstance(result_groups, dict):
-        result_groups = {}
-
-    for protocol, filenames in files.items():
-        protocol_results = result_groups.get(protocol, [])
-
-        if not isinstance(protocol_results, (list, tuple)):
-            protocol_results = []
-
-        latest_path = (
-            protocols_dir / filenames["latest"]
-        )
-
-        latest_endpoints = []
+        latest_lines = []
         latest_seen = set()
 
         for item in protocol_results:
-            if not isinstance(item, dict):
-                continue
-
             endpoint = parse_endpoint(item)
 
             if endpoint is None:
                 continue
 
-            normalized = (
-                f"{endpoint[0]}:{endpoint[1]}"
-            )
+            normalized = f"{endpoint[0]}:{endpoint[1]}"
 
-            if normalized not in latest_seen:
-                latest_endpoints.append(normalized)
-                latest_seen.add(normalized)
+            if normalized in latest_seen:
+                continue
 
-        atomic_write_text(
-            latest_path,
-            latest_endpoints
-        )
+            latest_seen.add(normalized)
+            latest_lines.append(normalized)
 
-        persistent_path = (
-            output_dir / filenames["persistent"]
-        )
+        latest_path = latest_files[protocol]
+        latest_temp = latest_path.with_suffix(latest_path.suffix + ".tmp")
 
-        total_saved = merge_endpoint_file(
+        try:
+            with open(latest_temp, "w", encoding="utf-8", newline="\n") as file:
+                for line in latest_lines:
+                    file.write(line + "\n")
+
+            latest_temp.replace(latest_path)
+
+        finally:
+            if latest_temp.exists():
+                try:
+                    latest_temp.unlink()
+                except OSError:
+                    pass
+
+        persistent_path = persistent_files[protocol]
+
+        existing_lines = _load_persistent_lines(
             persistent_path,
-            protocol_results
+            set()
+        )
+
+        combined = list(existing_lines)
+        combined_seen = set(combined)
+
+        for line in latest_lines:
+            if line in combined_seen:
+                continue
+
+            combined_seen.add(line)
+            combined.append(line)
+
+        kept_count, kept_bytes = _write_persistent_capped(
+            persistent_path,
+            combined,
+            max_bytes
         )
 
         saved_paths[protocol] = {
@@ -2214,27 +1810,32 @@ def save_protocol_results(result, output_dir):
         }
 
         storage_summary[protocol] = {
-            "new_valid": len(latest_endpoints),
-            "total_saved": total_saved
+            "new_valid": len(latest_lines),
+            "total_saved": kept_count,
+            "saved_bytes": kept_bytes,
+            "max_bytes": max_bytes
         }
 
-    details = dict(result_data)
-    details["summary"] = dict(
-        details.get("summary") or {}
-    )
+    details = dict(result)
+    details["summary"] = dict(details.get("summary") or {})
+    details["summary"]["persistent_storage"] = storage_summary
 
-    details["summary"]["persistent_storage"] = (
-        storage_summary
-    )
+    json_path = protocols_dir / "protocol_details.json"
+    json_temp = json_path.with_suffix(json_path.suffix + ".tmp")
 
-    json_path = (
-        protocols_dir / "protocol_details.json"
-    )
+    try:
+        with open(json_temp, "w", encoding="utf-8") as file:
+            json.dump(details, file, ensure_ascii=False, indent=2)
+            file.write("\n")
 
-    atomic_write_json(
-        json_path,
-        details
-    )
+        json_temp.replace(json_path)
+
+    finally:
+        if json_temp.exists():
+            try:
+                json_temp.unlink()
+            except OSError:
+                pass
 
     saved_paths["details"] = json_path
 
