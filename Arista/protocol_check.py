@@ -1,3 +1,4 @@
+
 import asyncio
 import ipaddress
 import json
@@ -298,7 +299,7 @@ def normalize_targets(validation_targets):
         ):
             continue
 
-        host = host.strip()
+        host = host.strip().rstrip(".")
         path = path.strip()
         proxy_sni = proxy_sni.strip()
 
@@ -334,22 +335,22 @@ def normalize_targets(validation_targets):
             continue
 
         try:
-            host = host.encode("idna").decode("ascii")
+            host = host.encode("idna").decode("ascii").lower()
 
             if proxy_sni:
                 proxy_sni = proxy_sni.encode(
                     "idna"
-                ).decode("ascii")
+                ).decode("ascii").lower()
 
         except UnicodeError:
             continue
 
         key = (
-            host.lower(),
+            host,
             port,
             http_port,
             path,
-            proxy_sni.lower()
+            proxy_sni
         )
 
         if key in seen:
@@ -406,16 +407,64 @@ def parse_endpoint(endpoint):
 
 
 def normalize_candidate_sets(tcp_candidates):
-    endpoints = set()
+    all_endpoints = set()
+    protocol_endpoints = {
+        protocol: set()
+        for protocol in PROTOCOLS
+    }
 
     if isinstance(tcp_candidates, dict):
-        all_candidates = tcp_candidates.get("candidates")
+        raw_candidates = tcp_candidates.get("candidates")
 
-        if all_candidates is None:
-            all_candidates = tcp_candidates.get("endpoints")
+        if raw_candidates is None:
+            raw_candidates = tcp_candidates.get("endpoints")
 
-        if all_candidates is None:
-            all_candidates = []
+        raw_protocol_candidates = tcp_candidates.get(
+            "protocol_candidates"
+        )
+
+        if isinstance(raw_protocol_candidates, dict):
+            for protocol in PROTOCOLS:
+                values = raw_protocol_candidates.get(protocol)
+
+                if values is None:
+                    values = raw_protocol_candidates.get(
+                        protocol.upper()
+                    )
+
+                if values is None:
+                    continue
+
+                if isinstance(values, (str, bytes)):
+                    values = [values]
+
+                for endpoint in values:
+                    parsed = parse_endpoint(endpoint)
+
+                    if parsed is not None:
+                        protocol_endpoints[protocol].add(parsed)
+                        all_endpoints.add(parsed)
+
+            for protocol in PROTOCOLS:
+                if not protocol_endpoints[protocol]:
+                    protocol_endpoints[protocol].update(
+                        all_endpoints
+                    )
+
+            if raw_candidates is not None:
+                if isinstance(raw_candidates, (str, bytes)):
+                    raw_candidates = [raw_candidates]
+
+                for endpoint in raw_candidates:
+                    parsed = parse_endpoint(endpoint)
+
+                    if parsed is not None:
+                        all_endpoints.add(parsed)
+
+            return protocol_endpoints
+
+        if raw_candidates is None:
+            raw_candidates = []
 
             for protocol in PROTOCOLS:
                 values = tcp_candidates.get(protocol)
@@ -429,16 +478,30 @@ def normalize_candidate_sets(tcp_candidates):
                 if isinstance(values, (str, bytes)):
                     values = [values]
 
-                all_candidates.extend(values)
+                for endpoint in values:
+                    parsed = parse_endpoint(endpoint)
 
-        elif isinstance(all_candidates, (str, bytes)):
-            all_candidates = [all_candidates]
+                    if parsed is not None:
+                        protocol_endpoints[protocol].add(parsed)
+                        all_endpoints.add(parsed)
 
-        for endpoint in all_candidates:
+            if any(protocol_endpoints.values()):
+                for protocol in PROTOCOLS:
+                    if not protocol_endpoints[protocol]:
+                        protocol_endpoints[protocol].update(
+                            all_endpoints
+                        )
+
+                return protocol_endpoints
+
+        if isinstance(raw_candidates, (str, bytes)):
+            raw_candidates = [raw_candidates]
+
+        for endpoint in raw_candidates:
             parsed = parse_endpoint(endpoint)
 
             if parsed is not None:
-                endpoints.add(parsed)
+                all_endpoints.add(parsed)
 
     else:
         if isinstance(tcp_candidates, (str, bytes)):
@@ -448,10 +511,10 @@ def normalize_candidate_sets(tcp_candidates):
             parsed = parse_endpoint(endpoint)
 
             if parsed is not None:
-                endpoints.add(parsed)
+                all_endpoints.add(parsed)
 
     return {
-        protocol: set(endpoints)
+        protocol: set(all_endpoints)
         for protocol in PROTOCOLS
     }
 
@@ -498,7 +561,7 @@ async def open_connection(
         await asyncio.wait_for(
             writer.start_tls(
                 context,
-                server_hostname=server_hostname,
+                server_hostname=server_hostname or ip,
                 ssl_handshake_timeout=timeout
             ),
             timeout=timeout + 0.5
@@ -689,9 +752,14 @@ async def establish_tls_tunnel(
 
 
 async def validate_https_response(channel, target, timeout):
+    authority = target["host"]
+
+    if target["port"] != 443:
+        authority = f"{authority}:{target['port']}"
+
     request = (
         f"GET {target['path']} HTTP/1.1\r\n"
-        f"Host: {target['host']}\r\n"
+        f"Host: {authority}\r\n"
         f"User-Agent: {USER_AGENT}\r\n"
         "Accept: */*\r\n"
         "Connection: close\r\n"
@@ -731,12 +799,6 @@ async def validate_https_response(channel, target, timeout):
         ) from exc
 
     status_code = parse_http_status(response)
-
-    if not 200 <= status_code < 400:
-        raise ProbeFailure(
-            "http_response",
-            f"HTTP status {status_code}"
-        )
 
     return status_code
 
@@ -797,10 +859,10 @@ async def validate_http_proxy_response(
             type(exc).__name__
         ) from exc
 
-    if not 200 <= status_code < 400:
+    if status_code == 407 or status_code >= 500:
         raise ProbeFailure(
             "http_response",
-            f"HTTP status {status_code}"
+            f"HTTP proxy response status {status_code}"
         )
 
     return status_code
@@ -823,7 +885,7 @@ async def _probe_http_connect(
             port,
             timeout,
             use_tls=use_tls,
-            server_hostname=target.get("proxy_sni"),
+            server_hostname=target.get("proxy_sni") or target["host"],
             max_response_header_bytes=settings[
                 "max_response_header_bytes"
             ]
@@ -1279,6 +1341,12 @@ async def read_socks5_reply(reader, timeout):
                 reader.readexactly(1),
                 timeout=timeout
             )
+
+            if length[0] == 0:
+                raise ProbeFailure(
+                    "proxy_handshake",
+                    "Invalid SOCKS5 domain address length"
+                )
 
             await asyncio.wait_for(
                 reader.readexactly(length[0]),
@@ -1853,6 +1921,8 @@ async def run_protocol_check(
 
 def merge_endpoint_file(path, new_results):
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
     existing = []
     seen = set()
 
@@ -2047,7 +2117,8 @@ def save_protocol_results(result, output_dir):
                 details,
                 file,
                 ensure_ascii=False,
-                indent=2
+                indent=2,
+                allow_nan=False
             )
 
             file.write("\n")
