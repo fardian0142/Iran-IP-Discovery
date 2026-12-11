@@ -1,6 +1,8 @@
+
 import asyncio
 import ipaddress
 import json
+import math
 import socket
 import ssl
 import time
@@ -24,25 +26,6 @@ class ProbeFailure(Exception):
 def normalize_settings(config=None):
     config = config if isinstance(config, dict) else {}
 
-    username = config.get("proxy_scan_socks5_username", "")
-    password = config.get("proxy_scan_socks5_password", "")
-
-    if not isinstance(username, str) or not isinstance(password, str):
-        raise ValueError("SOCKS5 credentials must be strings")
-
-    username = username.encode("utf-8")
-    password = password.encode("utf-8")
-
-    if bool(username) != bool(password):
-        raise ValueError(
-            "SOCKS5 username and password must both be configured"
-        )
-
-    if len(username) > 255 or len(password) > 255:
-        raise ValueError(
-            "SOCKS5 username and password must not exceed 255 bytes"
-        )
-
     settings = {
         "http_forward_enabled": config.get(
             "proxy_scan_http_forward_enabled", True
@@ -60,10 +43,7 @@ def normalize_settings(config=None):
         "read_chunk_size": config.get(
             "proxy_scan_read_chunk_size",
             READ_CHUNK_SIZE
-        ),
-        "socks5_username": username,
-        "socks5_password": password,
-        "socks5_auth_enabled": bool(username)
+        )
     }
 
     for key in (
@@ -127,6 +107,7 @@ class TLSChannel:
                 break
 
             self.writer.write(data)
+
             await asyncio.wait_for(
                 self.writer.drain(),
                 timeout=self.timeout
@@ -155,6 +136,7 @@ class TLSChannel:
                 self.ssl_object.do_handshake()
                 await self.flush()
                 return
+
             except ssl.SSLWantReadError:
                 await self.flush()
 
@@ -163,6 +145,7 @@ class TLSChannel:
                         "target_tls",
                         "Connection closed during TLS handshake"
                     )
+
             except ssl.SSLWantWriteError:
                 await self.flush()
 
@@ -200,7 +183,9 @@ class TLSChannel:
 
         while True:
             try:
-                return self.ssl_object.read(size)
+                data = self.ssl_object.read(size)
+                await self.flush()
+                return data
 
             except ssl.SSLWantReadError:
                 await self.flush()
@@ -208,8 +193,10 @@ class TLSChannel:
                 if not await self.receive():
                     try:
                         return self.ssl_object.read(size)
+
                     except (
                         ssl.SSLWantReadError,
+                        ssl.SSLWantWriteError,
                         ssl.SSLZeroReturnError,
                         ssl.SSLEOFError
                     ):
@@ -247,6 +234,7 @@ class TLSChannel:
                 )
 
             remaining = limit - len(self.buffer)
+
             data = await self.read(
                 min(self.read_chunk_size, remaining)
             )
@@ -276,44 +264,83 @@ def build_tls_context(verify=True):
     return context
 
 
+def normalize_port(value, default):
+    if value is None:
+        value = default
+
+    if (
+        not isinstance(value, int)
+        or isinstance(value, bool)
+        or not 1 <= value <= 65535
+    ):
+        raise ValueError("Invalid port")
+
+    return value
+
+
 def normalize_targets(validation_targets):
     targets = []
     seen = set()
 
-    for item in validation_targets or []:
+    if not isinstance(validation_targets, (list, tuple)):
+        raise ValueError("validation_targets must be a list")
+
+    for item in validation_targets:
         if not isinstance(item, dict):
             continue
 
-        host = str(item.get("host", "")).strip()
-        path = str(item.get("path", "/")).strip()
-        proxy_sni = str(item.get("proxy_sni", "")).strip()
+        host = item.get("host", "")
+        path = item.get("path", "/")
+        proxy_sni = item.get("proxy_sni", "")
 
-        try:
-            port = int(item.get("port", 443))
-            http_port = int(item.get("http_port", 80))
-        except (ValueError, TypeError):
+        if not all(
+            isinstance(value, str)
+            for value in (host, path, proxy_sni)
+        ):
+            continue
+
+        host = host.strip()
+        path = path.strip()
+        proxy_sni = proxy_sni.strip()
+
+        if not host:
             continue
 
         if (
-            not host
-            or any(char in host for char in "/:@?#")
+            any(char in host for char in "/:@?#")
             or any(char.isspace() for char in host)
-            or not 1 <= port <= 65535
-            or not 1 <= http_port <= 65535
-            or any(char in path for char in "\r\n")
             or any(char in proxy_sni for char in "/:@?#")
             or any(char.isspace() for char in proxy_sni)
         ):
             continue
 
+        try:
+            port = normalize_port(item.get("port"), 443)
+            http_port = normalize_port(
+                item.get("http_port"), 80
+            )
+        except ValueError:
+            continue
+
+        if not path:
+            path = "/"
+
         if not path.startswith("/"):
             path = "/" + path
+
+        if (
+            any(ord(char) <= 32 or ord(char) >= 127 for char in path)
+            or "\\" in path
+        ):
+            continue
 
         try:
             host = host.encode("idna").decode("ascii")
 
             if proxy_sni:
-                proxy_sni = proxy_sni.encode("idna").decode("ascii")
+                proxy_sni = proxy_sni.encode(
+                    "idna"
+                ).decode("ascii")
 
         except UnicodeError:
             continue
@@ -364,6 +391,10 @@ def parse_endpoint(endpoint):
     try:
         ip_text, port_text = endpoint.strip().rsplit(":", 1)
         ip = str(ipaddress.IPv4Address(ip_text))
+
+        if not port_text.isdigit():
+            return None
+
         port = int(port_text)
 
         if not 1 <= port <= 65535:
@@ -503,6 +534,7 @@ async def close_connection(writer):
 
     try:
         writer.close()
+
         await asyncio.wait_for(
             writer.wait_closed(),
             timeout=1.0
@@ -1301,7 +1333,6 @@ async def _probe_socks5(
 ):
     writer = None
     stage = "proxy_handshake"
-    selected_auth = None
 
     try:
         reader, writer = await open_connection(
@@ -1313,7 +1344,7 @@ async def _probe_socks5(
             ]
         )
 
-        writer.write(b"\x05\x02\x00\x02")
+        writer.write(b"\x05\x01\x00")
 
         await asyncio.wait_for(
             writer.drain(),
@@ -1333,60 +1364,19 @@ async def _probe_socks5(
 
         method = greeting[1]
 
-        if method == 0:
-            selected_auth = "none"
-
-        elif method == 2:
-            selected_auth = "username_password"
-
-            if not settings["socks5_auth_enabled"]:
-                raise ProbeFailure(
-                    "authentication_required",
-                    "SOCKS5 requires username/password authentication"
-                )
-
-            username = settings["socks5_username"]
-            password = settings["socks5_password"]
-
-            auth_request = (
-                b"\x01"
-                + bytes([len(username)])
-                + username
-                + bytes([len(password)])
-                + password
+        if method == 2:
+            raise ProbeFailure(
+                "authentication_required",
+                "SOCKS5 requires username/password authentication"
             )
 
-            writer.write(auth_request)
-
-            await asyncio.wait_for(
-                writer.drain(),
-                timeout=timeout
-            )
-
-            auth_response = await asyncio.wait_for(
-                reader.readexactly(2),
-                timeout=timeout
-            )
-
-            if auth_response[0] != 1:
-                raise ProbeFailure(
-                    "authentication",
-                    "Invalid SOCKS5 authentication response"
-                )
-
-            if auth_response[1] != 0:
-                raise ProbeFailure(
-                    "authentication",
-                    "SOCKS5 username/password authentication rejected"
-                )
-
-        elif method == 255:
+        if method == 255:
             raise ProbeFailure(
                 "proxy_handshake",
                 "SOCKS5 has no acceptable authentication method"
             )
 
-        else:
+        if method != 0:
             raise ProbeFailure(
                 "proxy_handshake",
                 f"Unsupported SOCKS5 authentication method: {method}"
@@ -1462,7 +1452,7 @@ async def _probe_socks5(
             "port": port,
             "protocol": "socks5",
             "status": "valid",
-            "auth": selected_auth,
+            "auth": "none",
             "reply_code": reply,
             "response_status": response_status,
             "target": target
@@ -1610,10 +1600,11 @@ async def run_protocol_check(
     if (
         not isinstance(timeout, (int, float))
         or isinstance(timeout, bool)
+        or not math.isfinite(timeout)
         or timeout <= 0
     ):
         raise ValueError(
-            "timeout must be a positive number"
+            "timeout must be a positive finite number"
         )
 
     if (
@@ -1744,6 +1735,12 @@ async def run_protocol_check(
                             exc.reason
                         ] += 1
 
+                        if (
+                            protocol == "socks5"
+                            and exc.stage == "authentication_required"
+                        ):
+                            break
+
                     except Exception as exc:
                         failures[protocol][
                             "unexpected_error"
@@ -1813,15 +1810,6 @@ async def run_protocol_check(
         for protocol in PROTOCOLS
     }
 
-    output_settings = {
-        key: value
-        for key, value in settings.items()
-        if key not in (
-            "socks5_username",
-            "socks5_password"
-        )
-    }
-
     output = {
         "total_endpoints": len(endpoints),
         "total_targets": len(targets),
@@ -1836,7 +1824,7 @@ async def run_protocol_check(
         "failures": failure_summary,
         "results": results,
         "validation_targets": targets,
-        "settings": output_settings,
+        "settings": settings,
         "elapsed_seconds": elapsed
     }
 
