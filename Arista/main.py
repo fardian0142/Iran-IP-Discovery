@@ -74,7 +74,12 @@ def load_config(path):
         "proxy_scan_max_ips": 10000,
         "proxy_scan_max_concurrent": 400,
         "proxy_scan_batch_size": 500,
-        "proxy_scan_max_file_size_mb": 5
+        "proxy_scan_max_file_size_mb": 5,
+        "proxy_scan_http_forward_enabled": True,
+        "proxy_scan_socks4_classic_fallback_enabled": True,
+        "proxy_scan_verify_target_tls": True,
+        "proxy_scan_max_response_header_bytes": 16384,
+        "proxy_scan_read_chunk_size": 16384
     }
 
     for key, default in defaults.items():
@@ -89,7 +94,9 @@ def load_config(path):
         "proxy_scan_max_ips": (1, 10_000_000),
         "proxy_scan_max_concurrent": (1, 2000),
         "proxy_scan_batch_size": (1, 100_000),
-        "proxy_scan_max_file_size_mb": (1, 1024)
+        "proxy_scan_max_file_size_mb": (1, 1024),
+        "proxy_scan_max_response_header_bytes": (1024, 1048576),
+        "proxy_scan_read_chunk_size": (1024, 1048576)
     }
 
     for key, (minimum, maximum) in integer_settings.items():
@@ -124,11 +131,14 @@ def load_config(path):
     boolean_settings = (
         "allow_single_ipv4",
         "keep_batch_files",
-        "proxy_scan_enabled"
+        "proxy_scan_enabled",
+        "proxy_scan_http_forward_enabled",
+        "proxy_scan_socks4_classic_fallback_enabled",
+        "proxy_scan_verify_target_tls"
     )
 
     for key in boolean_settings:
-        if key in config and not isinstance(config[key], bool):
+        if not isinstance(config[key], bool):
             raise ValueError(f"{key} must be a boolean")
 
     config.setdefault("allow_single_ipv4", True)
@@ -149,7 +159,9 @@ def load_config(path):
 
             host = target.get("host")
             port = target.get("port")
+            http_port = target.get("http_port", 80)
             path = target.get("path", "/")
+            proxy_sni = target.get("proxy_sni")
 
             if (
                 not isinstance(host, str)
@@ -159,10 +171,21 @@ def load_config(path):
                 or not isinstance(port, int)
                 or isinstance(port, bool)
                 or not 1 <= port <= 65535
+                or not isinstance(http_port, int)
+                or isinstance(http_port, bool)
+                or not 1 <= http_port <= 65535
                 or not isinstance(path, str)
                 or not path.startswith("/")
                 or "\r" in path
                 or "\n" in path
+                or (
+                    proxy_sni is not None
+                    and (
+                        not isinstance(proxy_sni, str)
+                        or any(char in proxy_sni for char in "/:@?#")
+                        or any(char.isspace() for char in proxy_sni)
+                    )
+                )
             ):
                 raise ValueError(
                     f"Invalid validation target: {target}"
@@ -170,6 +193,9 @@ def load_config(path):
 
             target["host"] = host.strip()
             target["path"] = path
+
+            if proxy_sni is not None:
+                target["proxy_sni"] = proxy_sni.strip()
 
     return config
 
@@ -432,7 +458,8 @@ def main():
                 batch_size=config["proxy_scan_batch_size"],
                 max_file_size_mb=config["proxy_scan_max_file_size_mb"],
                 validation_targets=config.get("validation_targets", []),
-                logger=logger
+                logger=logger,
+                config=config
             )
 
             if not isinstance(proxy_summary, dict):
