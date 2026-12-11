@@ -2,51 +2,51 @@
   "sampled_ips": 5000,
   "tcp": {
     "total_checks": 195000,
-    "actual_checks": 194573,
-    "skipped_cached": 427,
-    "open_endpoints": 1295,
-    "elapsed_seconds": 662.778
+    "actual_checks": 194342,
+    "skipped_cached": 658,
+    "open_endpoints": 1118,
+    "elapsed_seconds": 665.9
   },
   "tls": {
-    "total_checks": 2928,
-    "planned_checks": 3885,
-    "actual_checks": 2928,
-    "skipped_cached": 6,
-    "tls_open": 477,
+    "total_checks": 2541,
+    "planned_checks": 3354,
+    "actual_checks": 2541,
+    "skipped_cached": 21,
+    "tls_open": 397,
     "sni_hosts": [
       "www.cloudflare.com",
       "www.google.com",
       "www.wikipedia.org"
     ],
-    "elapsed_seconds": 27.237
+    "elapsed_seconds": 21.115
   },
   "protocol_check": {
-    "total_endpoints": 1295,
+    "total_endpoints": 1118,
     "total_targets": 3,
-    "total_jobs": 1325,
-    "total_checks": 3961,
-    "actual_checks": 3961,
-    "skipped_cached": 4,
+    "total_jobs": 1141,
+    "total_checks": 3399,
+    "actual_checks": 3399,
+    "skipped_cached": 8,
     "protocols": {
-      "http": 1,
+      "http": 0,
       "https": 0,
       "socks4": 0,
       "socks5": 0
     },
-    "elapsed_seconds": 29.12
+    "elapsed_seconds": 25.686
   },
   "cache": {
     "enabled": true,
     "stats": {
-      "entries": 200049,
-      "tcp": 193278,
-      "tls": 4265,
-      "protocol": 2506,
+      "entries": 200001,
+      "tcp": 193224,
+      "tls": 4324,
+      "protocol": 2453,
       "ttl_days": 60,
       "max_entries": 200000,
       "path": "/home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output/cache/proxy_scan_cache.sqlite"
     }
   },
-  "sampling_elapsed_seconds": 0.042,
-  "total_elapsed_seconds": 719.234
+  "sampling_elapsed_seconds": 0.04,
+  "total_elapsed_seconds": 712.792
 }
