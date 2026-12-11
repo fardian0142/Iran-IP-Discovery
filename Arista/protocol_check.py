@@ -1,4 +1,3 @@
-
 import asyncio
 import ipaddress
 import json
@@ -25,6 +24,25 @@ class ProbeFailure(Exception):
 def normalize_settings(config=None):
     config = config if isinstance(config, dict) else {}
 
+    username = config.get("proxy_scan_socks5_username", "")
+    password = config.get("proxy_scan_socks5_password", "")
+
+    if not isinstance(username, str) or not isinstance(password, str):
+        raise ValueError("SOCKS5 credentials must be strings")
+
+    username = username.encode("utf-8")
+    password = password.encode("utf-8")
+
+    if bool(username) != bool(password):
+        raise ValueError(
+            "SOCKS5 username and password must both be configured"
+        )
+
+    if len(username) > 255 or len(password) > 255:
+        raise ValueError(
+            "SOCKS5 username and password must not exceed 255 bytes"
+        )
+
     settings = {
         "http_forward_enabled": config.get(
             "proxy_scan_http_forward_enabled", True
@@ -42,7 +60,10 @@ def normalize_settings(config=None):
         "read_chunk_size": config.get(
             "proxy_scan_read_chunk_size",
             READ_CHUNK_SIZE
-        )
+        ),
+        "socks5_username": username,
+        "socks5_password": password,
+        "socks5_auth_enabled": bool(username)
     }
 
     for key in (
@@ -355,29 +376,39 @@ def parse_endpoint(endpoint):
 
 
 def normalize_candidate_sets(tcp_candidates):
-    candidate_sets = {
-        protocol: set()
-        for protocol in PROTOCOLS
-    }
+    endpoints = set()
 
     if isinstance(tcp_candidates, dict):
-        for protocol in PROTOCOLS:
-            values = tcp_candidates.get(protocol)
+        all_candidates = tcp_candidates.get("candidates")
 
-            if values is None:
-                values = tcp_candidates.get(protocol.upper())
+        if all_candidates is None:
+            all_candidates = tcp_candidates.get("endpoints")
 
-            if values is None:
-                continue
+        if all_candidates is None:
+            all_candidates = []
 
-            if isinstance(values, (str, bytes)):
-                values = [values]
+            for protocol in PROTOCOLS:
+                values = tcp_candidates.get(protocol)
 
-            for endpoint in values:
-                parsed = parse_endpoint(endpoint)
+                if values is None:
+                    values = tcp_candidates.get(protocol.upper())
 
-                if parsed is not None:
-                    candidate_sets[protocol].add(parsed)
+                if values is None:
+                    continue
+
+                if isinstance(values, (str, bytes)):
+                    values = [values]
+
+                all_candidates.extend(values)
+
+        elif isinstance(all_candidates, (str, bytes)):
+            all_candidates = [all_candidates]
+
+        for endpoint in all_candidates:
+            parsed = parse_endpoint(endpoint)
+
+            if parsed is not None:
+                endpoints.add(parsed)
 
     else:
         if isinstance(tcp_candidates, (str, bytes)):
@@ -387,10 +418,12 @@ def normalize_candidate_sets(tcp_candidates):
             parsed = parse_endpoint(endpoint)
 
             if parsed is not None:
-                for protocol in PROTOCOLS:
-                    candidate_sets[protocol].add(parsed)
+                endpoints.add(parsed)
 
-    return candidate_sets
+    return {
+        protocol: set(endpoints)
+        for protocol in PROTOCOLS
+    }
 
 
 async def open_connection(
@@ -1268,6 +1301,7 @@ async def _probe_socks5(
 ):
     writer = None
     stage = "proxy_handshake"
+    selected_auth = None
 
     try:
         reader, writer = await open_connection(
@@ -1279,7 +1313,7 @@ async def _probe_socks5(
             ]
         )
 
-        writer.write(b"\x05\x01\x00")
+        writer.write(b"\x05\x02\x00\x02")
 
         await asyncio.wait_for(
             writer.drain(),
@@ -1291,10 +1325,71 @@ async def _probe_socks5(
             timeout=timeout
         )
 
-        if greeting != b"\x05\x00":
+        if greeting[0] != 5:
             raise ProbeFailure(
                 "proxy_handshake",
-                "SOCKS5 no-auth method rejected"
+                "Invalid SOCKS5 greeting version"
+            )
+
+        method = greeting[1]
+
+        if method == 0:
+            selected_auth = "none"
+
+        elif method == 2:
+            selected_auth = "username_password"
+
+            if not settings["socks5_auth_enabled"]:
+                raise ProbeFailure(
+                    "authentication_required",
+                    "SOCKS5 requires username/password authentication"
+                )
+
+            username = settings["socks5_username"]
+            password = settings["socks5_password"]
+
+            auth_request = (
+                b"\x01"
+                + bytes([len(username)])
+                + username
+                + bytes([len(password)])
+                + password
+            )
+
+            writer.write(auth_request)
+
+            await asyncio.wait_for(
+                writer.drain(),
+                timeout=timeout
+            )
+
+            auth_response = await asyncio.wait_for(
+                reader.readexactly(2),
+                timeout=timeout
+            )
+
+            if auth_response[0] != 1:
+                raise ProbeFailure(
+                    "authentication",
+                    "Invalid SOCKS5 authentication response"
+                )
+
+            if auth_response[1] != 0:
+                raise ProbeFailure(
+                    "authentication",
+                    "SOCKS5 username/password authentication rejected"
+                )
+
+        elif method == 255:
+            raise ProbeFailure(
+                "proxy_handshake",
+                "SOCKS5 has no acceptable authentication method"
+            )
+
+        else:
+            raise ProbeFailure(
+                "proxy_handshake",
+                f"Unsupported SOCKS5 authentication method: {method}"
             )
 
         domain = target["host"].encode("ascii")
@@ -1325,9 +1420,23 @@ async def _probe_socks5(
         )
 
         if reply != 0:
+            reply_messages = {
+                1: "General SOCKS server failure",
+                2: "Connection not allowed by ruleset",
+                3: "Network unreachable",
+                4: "Host unreachable",
+                5: "Connection refused",
+                6: "TTL expired",
+                7: "Command not supported",
+                8: "Address type not supported"
+            }
+
             raise ProbeFailure(
                 "proxy_handshake",
-                f"SOCKS5 reply {reply}"
+                reply_messages.get(
+                    reply,
+                    f"Unknown SOCKS5 reply: {reply}"
+                )
             )
 
         stage = "target_tls"
@@ -1353,6 +1462,7 @@ async def _probe_socks5(
             "port": port,
             "protocol": "socks5",
             "status": "valid",
+            "auth": selected_auth,
             "reply_code": reply,
             "response_status": response_status,
             "target": target
@@ -1703,6 +1813,15 @@ async def run_protocol_check(
         for protocol in PROTOCOLS
     }
 
+    output_settings = {
+        key: value
+        for key, value in settings.items()
+        if key not in (
+            "socks5_username",
+            "socks5_password"
+        )
+    }
+
     output = {
         "total_endpoints": len(endpoints),
         "total_targets": len(targets),
@@ -1717,7 +1836,7 @@ async def run_protocol_check(
         "failures": failure_summary,
         "results": results,
         "validation_targets": targets,
-        "settings": settings,
+        "settings": output_settings,
         "elapsed_seconds": elapsed
     }
 
