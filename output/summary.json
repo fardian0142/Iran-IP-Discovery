@@ -47,48 +47,48 @@
   "overlap_or_containment_reduction": 16195584,
   "stage_times": {
     "source_backup_seconds": 0.0,
-    "parsing_seconds": 0.13,
-    "normalization_seconds": 0.094,
+    "parsing_seconds": 0.099,
+    "normalization_seconds": 0.087,
     "batch_generation_seconds": 0.004,
     "output_generation_seconds": 0.001
   },
-  "processing_elapsed_seconds": 0.23,
+  "processing_elapsed_seconds": 0.192,
   "proxy_scan": {
     "sampled_ips": 5000,
     "tcp": {
       "total_checks": 195000,
       "actual_checks": 195000,
-      "open_endpoints": 1199,
-      "elapsed_seconds": 663.388
+      "open_endpoints": 1375,
+      "elapsed_seconds": 666.236
     },
     "tls": {
-      "total_checks": 2750,
-      "planned_checks": 3597,
-      "actual_checks": 2750,
-      "tls_open": 425,
+      "total_checks": 3257,
+      "planned_checks": 4125,
+      "actual_checks": 3257,
+      "tls_open": 437,
       "sni_hosts": [
         "www.cloudflare.com",
         "www.google.com",
         "www.wikipedia.org"
       ],
-      "elapsed_seconds": 21.184
+      "elapsed_seconds": 27.61
     },
     "protocol_check": {
-      "total_endpoints": 1199,
+      "total_endpoints": 1375,
       "total_targets": 3,
-      "total_jobs": 1217,
-      "total_checks": 3651,
-      "actual_checks": 3651,
+      "total_jobs": 1424,
+      "total_checks": 4272,
+      "actual_checks": 4272,
       "protocols": {
         "http": 0,
         "https": 0,
         "socks4": 0,
         "socks5": 0
       },
-      "elapsed_seconds": 24.772
+      "elapsed_seconds": 31.821
     },
-    "sampling_elapsed_seconds": 0.042,
-    "total_elapsed_seconds": 709.397
+    "sampling_elapsed_seconds": 0.031,
+    "total_elapsed_seconds": 725.707
   },
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
@@ -115,5 +115,5 @@
     "successful": 3,
     "failed": 0
   },
-  "elapsed_seconds": 711.395
+  "elapsed_seconds": 728.091
 }
