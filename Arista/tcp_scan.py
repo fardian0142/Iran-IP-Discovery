@@ -1,11 +1,14 @@
 
 import asyncio
+import ipaddress
 import json
+import math
 import time
 from pathlib import Path
 
 
 CONFIG_PATH = Path(__file__).resolve().with_name("config.json")
+SUPPORTED_PROTOCOLS = ("http", "https", "socks4", "socks5")
 
 
 def load_scan_config():
@@ -31,13 +34,14 @@ def load_scan_config():
 
 def validate_positive_number(value, name):
     if (
-        not isinstance(value, (int, float))
-        or isinstance(value, bool)
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
         or value <= 0
     ):
-        raise ValueError(f"{name} must be a positive number")
+        raise ValueError(f"{name} must be a positive finite number")
 
-    return value
+    return float(value)
 
 
 def validate_positive_integer(value, name):
@@ -53,17 +57,26 @@ def validate_positive_integer(value, name):
 
 def normalize_protocol_ports(protocol_ports):
     if not isinstance(protocol_ports, dict) or not protocol_ports:
-        raise ValueError("protocol_ports must be a non-empty dictionary")
+        raise ValueError(
+            "protocol_ports must be a non-empty dictionary"
+        )
 
     normalized = {}
 
     for protocol, values in protocol_ports.items():
-        if protocol not in ("http", "https", "socks4", "socks5"):
-            raise ValueError(f"Unsupported protocol: {protocol}")
-
-        if not isinstance(values, list) or not values:
+        if protocol not in SUPPORTED_PROTOCOLS:
             raise ValueError(
-                f"Ports for {protocol} must be a non-empty list"
+                f"Unsupported protocol: {protocol}"
+            )
+
+        if not isinstance(values, (list, tuple, set)):
+            raise ValueError(
+                f"Ports for {protocol} must be a list"
+            )
+
+        if not values:
+            raise ValueError(
+                f"Ports for {protocol} must not be empty"
             )
 
         ports = set()
@@ -81,6 +94,49 @@ def normalize_protocol_ports(protocol_ports):
             ports.add(port)
 
         normalized[protocol] = sorted(ports)
+
+    return normalized
+
+
+def normalize_ips(ips):
+    if ips is None or isinstance(ips, (str, bytes)):
+        raise ValueError("ips must be an iterable of IPv4 addresses")
+
+    normalized = []
+    seen = set()
+
+    try:
+        iterator = iter(ips)
+    except TypeError as error:
+        raise ValueError(
+            "ips must be an iterable of IPv4 addresses"
+        ) from error
+
+    for index, value in enumerate(iterator):
+        if not isinstance(value, str):
+            raise ValueError(
+                f"Invalid IP at index {index}: expected a string"
+            )
+
+        value = value.strip()
+
+        try:
+            address = ipaddress.ip_address(value)
+        except ValueError as error:
+            raise ValueError(
+                f"Invalid IP at index {index}: {value}"
+            ) from error
+
+        if not isinstance(address, ipaddress.IPv4Address):
+            raise ValueError(
+                f"IPv6 address is not supported at index {index}: {value}"
+            )
+
+        normalized_ip = str(address)
+
+        if normalized_ip not in seen:
+            seen.add(normalized_ip)
+            normalized.append(normalized_ip)
 
     return normalized
 
@@ -156,9 +212,13 @@ async def run_tcp_scan(
         "batch_size"
     )
 
-    protocol_ports = normalize_protocol_ports(protocol_ports)
+    protocol_ports = normalize_protocol_ports(
+        protocol_ports
+    )
 
-    if not ips:
+    normalized_ips = normalize_ips(ips)
+
+    if not normalized_ips:
         return {
             "candidates": [],
             "protocol_candidates": {
@@ -194,25 +254,31 @@ async def run_tcp_scan(
         for protocol in protocol_ports
     }
 
-    total_checks = len(ips) * len(ports)
+    total_checks = len(normalized_ips) * len(ports)
+
     completed = 0
     actual_checks = 0
-    opened = 0
 
     started = time.monotonic()
 
-    batches = [
-        ips[index:index + batch_size]
-        for index in range(0, len(ips), batch_size)
-    ]
-
     async def producer():
-        for batch_number, batch in enumerate(batches, start=1):
+        total_batches = (
+            len(normalized_ips) + batch_size - 1
+        ) // batch_size
+
+        for batch_index, start in enumerate(
+            range(0, len(normalized_ips), batch_size),
+            start=1
+        ):
+            batch = normalized_ips[
+                start:start + batch_size
+            ]
+
             if logger:
                 logger.info(
                     "TCP batch started | Batch: %s/%s | IPs: %s",
-                    batch_number,
-                    len(batches),
+                    batch_index,
+                    total_batches,
                     len(batch)
                 )
 
@@ -224,7 +290,7 @@ async def run_tcp_scan(
             await queue.put(None)
 
     async def worker():
-        nonlocal completed, actual_checks, opened
+        nonlocal completed, actual_checks
 
         while True:
             job = await queue.get()
@@ -246,10 +312,11 @@ async def run_tcp_scan(
                     endpoint = f"{ip}:{port}"
 
                     candidates.add(endpoint)
-                    opened += 1
 
                     for protocol in port_protocols[port]:
-                        protocol_candidates[protocol].add(endpoint)
+                        protocol_candidates[protocol].add(
+                            endpoint
+                        )
 
                 completed += 1
 
@@ -259,7 +326,7 @@ async def run_tcp_scan(
                         completed,
                         total_checks,
                         actual_checks,
-                        opened
+                        len(candidates)
                     )
 
             finally:
@@ -270,7 +337,9 @@ async def run_tcp_scan(
         for _ in range(max_concurrent)
     ]
 
-    producer_task = asyncio.create_task(producer())
+    producer_task = asyncio.create_task(
+        producer()
+    )
 
     try:
         await asyncio.gather(
@@ -297,23 +366,26 @@ async def run_tcp_scan(
         3
     )
 
+    sorted_candidates = sorted(candidates)
+
     result = {
-        "candidates": sorted(candidates),
+        "candidates": sorted_candidates,
         "protocol_candidates": {
             protocol: sorted(values)
             for protocol, values in protocol_candidates.items()
         },
         "total_checks": total_checks,
         "actual_checks": actual_checks,
-        "open_endpoints": len(candidates),
+        "open_endpoints": len(sorted_candidates),
         "elapsed_seconds": elapsed
     }
 
     if logger:
         logger.info(
-            "TCP completed | Checks: %s | Unique open endpoints: %s | Duration: %ss",
+            "TCP completed | Checks: %s | Actual checks: %s | Unique open endpoints: %s | Duration: %ss",
             total_checks,
-            len(candidates),
+            actual_checks,
+            len(sorted_candidates),
             elapsed
         )
 
@@ -321,6 +393,16 @@ async def run_tcp_scan(
 
 
 def save_tcp_results(result, output_dir):
+    if not isinstance(result, dict):
+        raise ValueError("result must be a dictionary")
+
+    candidates = result.get("candidates")
+
+    if not isinstance(candidates, (list, tuple, set)):
+        raise ValueError(
+            "result candidates must be a list, tuple or set"
+        )
+
     output_dir = Path(output_dir)
 
     tcp_dir = output_dir / "tcp"
@@ -329,10 +411,28 @@ def save_tcp_results(result, output_dir):
     path = tcp_dir / "tcp_open.txt"
     temporary = path.with_suffix(".tmp")
 
-    with open(temporary, "w", encoding="utf-8") as file:
-        for endpoint in result["candidates"]:
-            file.write(endpoint + "\n")
+    try:
+        with open(
+            temporary,
+            "w",
+            encoding="utf-8"
+        ) as file:
+            for endpoint in sorted(set(candidates)):
+                if not isinstance(endpoint, str):
+                    raise ValueError(
+                        "Invalid endpoint in candidates"
+                    )
 
-    temporary.replace(path)
+                file.write(endpoint + "\n")
+
+        temporary.replace(path)
+
+    except BaseException:
+        try:
+            temporary.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+        raise
 
     return path
