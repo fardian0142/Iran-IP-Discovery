@@ -1,17 +1,192 @@
+
 import asyncio
 import ipaddress
 import json
 import math
 import os
-import re
 import ssl
 import time
 from pathlib import Path
 
 
-MAX_TLS_CONCURRENCY = 1000
-QUEUE_MULTIPLIER = 4
-LOG_PROGRESS_INTERVAL = 250
+DEFAULT_SNI_HOSTS = (
+    "www.cloudflare.com",
+    "www.google.com"
+)
+
+
+def normalize_timeout(timeout):
+    if (
+        not isinstance(timeout, (int, float))
+        or isinstance(timeout, bool)
+        or not math.isfinite(timeout)
+        or timeout <= 0
+    ):
+        raise ValueError("timeout must be a positive finite number")
+
+    return float(timeout)
+
+
+def normalize_concurrency(max_concurrent):
+    if (
+        not isinstance(max_concurrent, int)
+        or isinstance(max_concurrent, bool)
+        or not 1 <= max_concurrent <= 1000
+    ):
+        raise ValueError(
+            "max_concurrent must be an integer between 1 and 1000"
+        )
+
+    return max_concurrent
+
+
+def normalize_sni_host(host):
+    if not isinstance(host, str):
+        return None
+
+    host = host.strip().rstrip(".")
+
+    if (
+        not host
+        or len(host) > 253
+        or any(char in host for char in "/:@?#\\")
+        or any(char.isspace() for char in host)
+    ):
+        return None
+
+    try:
+        normalized = host.encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        return None
+
+    if len(normalized) > 253:
+        return None
+
+    labels = normalized.split(".")
+
+    if any(
+        not label
+        or len(label) > 63
+        or label.startswith("-")
+        or label.endswith("-")
+        or any(
+            not (char.isalnum() or char == "-")
+            for char in label
+        )
+        for label in labels
+    ):
+        return None
+
+    try:
+        ipaddress.ip_address(normalized)
+        return None
+    except ValueError:
+        pass
+
+    return normalized
+
+
+def normalize_sni_hosts(validation_targets):
+    hosts = []
+    seen = set()
+
+    if isinstance(validation_targets, (list, tuple)):
+        for target in validation_targets:
+            if not isinstance(target, dict):
+                continue
+
+            host = normalize_sni_host(target.get("host"))
+
+            if host and host not in seen:
+                hosts.append(host)
+                seen.add(host)
+
+    if not hosts:
+        hosts = list(DEFAULT_SNI_HOSTS)
+
+    return hosts
+
+
+def normalize_endpoint(endpoint):
+    if isinstance(endpoint, dict):
+        ip = endpoint.get("ip")
+        port = endpoint.get("port")
+
+    elif isinstance(endpoint, (tuple, list)) and len(endpoint) == 2:
+        ip, port = endpoint
+
+    elif isinstance(endpoint, str):
+        try:
+            ip, port_text = endpoint.strip().rsplit(":", 1)
+            if not port_text.isdigit():
+                return None
+            port = int(port_text)
+        except (ValueError, AttributeError):
+            return None
+
+    else:
+        return None
+
+    try:
+        normalized_ip = str(ipaddress.IPv4Address(str(ip).strip()))
+    except (ValueError, TypeError):
+        return None
+
+    if (
+        not isinstance(port, int)
+        or isinstance(port, bool)
+        or not 1 <= port <= 65535
+    ):
+        return None
+
+    return normalized_ip, port
+
+
+def normalize_endpoints(tcp_candidates):
+    if isinstance(tcp_candidates, dict):
+        candidates = tcp_candidates.get("candidates")
+
+        if candidates is None:
+            candidates = tcp_candidates.get("endpoints")
+
+        if candidates is None:
+            candidates = []
+
+            for key in ("http", "https", "socks4", "socks5"):
+                values = tcp_candidates.get(key)
+
+                if values is None:
+                    values = tcp_candidates.get(key.upper())
+
+                if values is None:
+                    continue
+
+                if isinstance(values, (str, bytes)):
+                    values = [values]
+
+                candidates.extend(values)
+
+    else:
+        candidates = tcp_candidates
+
+    if isinstance(candidates, (str, bytes)):
+        candidates = [candidates]
+
+    endpoints = set()
+
+    for candidate in candidates or []:
+        normalized = normalize_endpoint(candidate)
+
+        if normalized is not None:
+            endpoints.add(normalized)
+
+    return sorted(
+        endpoints,
+        key=lambda item: (
+            int(ipaddress.IPv4Address(item[0])),
+            item[1]
+        )
+    )
 
 
 def build_tls_context():
@@ -27,110 +202,12 @@ def build_tls_context():
     return context
 
 
-def normalize_sni_host(value):
-    if not isinstance(value, str):
-        return None
-
-    host = value.strip().rstrip(".")
-
-    if (
-        not host
-        or len(host) > 253
-        or any(char in host for char in "/:@?#")
-        or any(char.isspace() for char in host)
-    ):
-        return None
-
-    try:
-        host = host.encode("idna").decode("ascii").lower()
-    except UnicodeError:
-        return None
-
-    try:
-        ipaddress.ip_address(host)
-        return None
-    except ValueError:
-        pass
-
-    labels = host.split(".")
-
-    if any(
-        not label
-        or len(label) > 63
-        or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", label)
-        for label in labels
-    ):
-        return None
-
-    return host
-
-
-def normalize_sni_hosts(validation_targets):
-    hosts = []
-    seen = set()
-
-    if isinstance(validation_targets, (list, tuple)):
-        for target in validation_targets:
-            if not isinstance(target, dict):
-                continue
-
-            host = normalize_sni_host(target.get("host"))
-
-            if host and host not in seen:
-                seen.add(host)
-                hosts.append(host)
-
-    if not hosts:
-        hosts = [
-            "www.cloudflare.com",
-            "www.google.com"
-        ]
-
-    return hosts
-
-
-def normalize_tls_endpoints(tcp_candidates):
-    endpoints = set()
-
-    if not isinstance(tcp_candidates, (list, tuple, set)):
-        return []
-
-    for endpoint in tcp_candidates:
-        if not isinstance(endpoint, str):
-            continue
-
-        endpoint = endpoint.strip()
-
-        if not endpoint or any(ord(char) < 32 for char in endpoint):
-            continue
-
-        try:
-            ip_text, port_text = endpoint.rsplit(":", 1)
-            ip = str(ipaddress.IPv4Address(ip_text))
-            port = int(port_text)
-
-            if not 1 <= port <= 65535:
-                continue
-
-            endpoints.add((ip, port))
-
-        except (ValueError, AttributeError):
-            continue
-
-    return sorted(
-        endpoints,
-        key=lambda item: (
-            int(ipaddress.IPv4Address(item[0])),
-            item[1]
-        )
-    )
-
-
-async def probe_tls(ip, port, sni, timeout):
+async def probe_tls(ip, port, sni, timeout, context=None):
     writer = None
 
     try:
-        context = build_tls_context()
+        if context is None:
+            context = build_tls_context()
 
         _, writer = await asyncio.wait_for(
             asyncio.open_connection(
@@ -148,17 +225,8 @@ async def probe_tls(ip, port, sni, timeout):
         if ssl_object is None:
             return None
 
-        tls_version = ssl_object.version()
-
-        if not tls_version:
-            return None
-
+        certificate = ssl_object.getpeercert() or {}
         cipher = ssl_object.cipher()
-
-        try:
-            certificate = ssl_object.getpeercert() or {}
-        except (ssl.SSLError, ValueError):
-            certificate = {}
 
         try:
             certificate_binary = ssl_object.getpeercert(
@@ -169,14 +237,14 @@ async def probe_tls(ip, port, sni, timeout):
                 if certificate_binary
                 else 0
             )
-        except (ssl.SSLError, ValueError):
+        except (OSError, ssl.SSLError, ValueError):
             certificate_size = 0
 
         return {
             "ip": ip,
             "port": port,
             "sni": sni,
-            "tls_version": tls_version,
+            "tls_version": ssl_object.version(),
             "cipher": cipher[0] if cipher else None,
             "alpn": ssl_object.selected_alpn_protocol(),
             "certificate_size": certificate_size,
@@ -209,41 +277,44 @@ async def run_tls_scan(
     max_concurrent=150,
     logger=None
 ):
-    if (
-        not isinstance(max_concurrent, int)
-        or isinstance(max_concurrent, bool)
-        or not 1 <= max_concurrent <= MAX_TLS_CONCURRENCY
-    ):
-        raise ValueError(
-            f"max_concurrent must be between 1 and {MAX_TLS_CONCURRENCY}"
-        )
+    timeout = normalize_timeout(timeout)
+    max_concurrent = normalize_concurrency(max_concurrent)
 
-    if (
-        not isinstance(timeout, (int, float))
-        or isinstance(timeout, bool)
-        or not math.isfinite(timeout)
-        or timeout <= 0
-    ):
-        raise ValueError("timeout must be a positive finite number")
-
-    timeout = float(timeout)
     started = time.monotonic()
-
     sni_hosts = normalize_sni_hosts(validation_targets)
-    endpoints = normalize_tls_endpoints(tcp_candidates)
+    endpoints = normalize_endpoints(tcp_candidates)
 
     total = len(endpoints) * len(sni_hosts)
-    queue = asyncio.Queue(
-        maxsize=max_concurrent * QUEUE_MULTIPLIER
-    )
+
+    if not endpoints:
+        elapsed = round(time.monotonic() - started, 3)
+
+        output = {
+            "results": [],
+            "total_checks": 0,
+            "processed_checks": 0,
+            "actual_checks": 0,
+            "planned_checks": 0,
+            "tls_open": 0,
+            "sni_hosts": sni_hosts,
+            "elapsed_seconds": elapsed
+        }
+
+        if logger:
+            logger.info("TLS scan skipped | No valid TCP candidates")
+
+        return output
+
+    context = build_tls_context()
+    queue = asyncio.Queue(maxsize=max_concurrent * 4)
 
     results = {}
     processed_checks = 0
     actual_checks = 0
 
     async def producer():
-        for endpoint in endpoints:
-            await queue.put(endpoint)
+        for ip, port in endpoints:
+            await queue.put((ip, port))
 
         for _ in range(max_concurrent):
             await queue.put(None)
@@ -267,7 +338,8 @@ async def run_tls_scan(
                         ip,
                         port,
                         sni,
-                        timeout
+                        timeout,
+                        context=context
                     )
 
                     processed_checks += 1
@@ -276,9 +348,9 @@ async def run_tls_scan(
                         results[f"{ip}:{port}"] = result
                         break
 
-                    if (
-                        logger
-                        and processed_checks % LOG_PROGRESS_INTERVAL == 0
+                    if logger and (
+                        processed_checks % 250 == 0
+                        or processed_checks == total
                     ):
                         logger.info(
                             "TLS progress | Processed: %s/%s | Actual checks: %s | TLS endpoints: %s",
@@ -349,12 +421,12 @@ async def run_tls_scan(
 
 def save_tls_results(result, output_dir):
     if not isinstance(result, dict):
-        raise ValueError("TLS result must be a dictionary")
+        raise ValueError("result must be a dictionary")
 
     results = result.get("results")
 
     if not isinstance(results, list):
-        raise ValueError("TLS result must contain a results list")
+        raise ValueError("result.results must be a list")
 
     output_dir = Path(output_dir)
     tls_dir = output_dir / "tls"
@@ -363,40 +435,26 @@ def save_tls_results(result, output_dir):
     text_path = tls_dir / "tls_open.txt"
     json_path = tls_dir / "tls_details.json"
 
-    text_temp = text_path.with_name(
-        f"{text_path.name}.tmp"
-    )
-    json_temp = json_path.with_name(
-        f"{json_path.name}.tmp"
-    )
+    text_temp = text_path.with_suffix(".tmp")
+    json_temp = json_path.with_suffix(".tmp")
 
     try:
-        with open(text_temp, "w", encoding="utf-8", newline="\n") as file:
+        with open(text_temp, "w", encoding="utf-8") as file:
             for item in results:
                 if not isinstance(item, dict):
                     continue
 
-                ip = item.get("ip")
-                port = item.get("port")
+                endpoint = normalize_endpoint(item)
 
-                if not isinstance(ip, str):
+                if endpoint is None:
                     continue
 
-                try:
-                    ip = str(ipaddress.IPv4Address(ip))
-                    port = int(port)
-                except (ValueError, TypeError):
-                    continue
-
-                if not 1 <= port <= 65535:
-                    continue
-
-                file.write(f"{ip}:{port}\n")
+                file.write(f"{endpoint[0]}:{endpoint[1]}\n")
 
             file.flush()
             os.fsync(file.fileno())
 
-        with open(json_temp, "w", encoding="utf-8", newline="\n") as file:
+        with open(json_temp, "w", encoding="utf-8") as file:
             json.dump(
                 result,
                 file,
@@ -408,14 +466,12 @@ def save_tls_results(result, output_dir):
             file.flush()
             os.fsync(file.fileno())
 
-        os.replace(text_temp, text_path)
-        os.replace(json_temp, json_path)
+        text_temp.replace(text_path)
+        json_temp.replace(json_path)
 
     finally:
         for temp_path in (text_temp, json_temp):
-            try:
-                temp_path.unlink(missing_ok=True)
-            except OSError:
-                pass
+            if temp_path.exists():
+                temp_path.unlink()
 
     return text_path, json_path
