@@ -9,7 +9,6 @@ from sampler import sample_ips
 from tcp_scan import run_tcp_scan, save_tcp_results
 from tls_scan import run_tls_scan, save_tls_results
 from protocol_check import run_protocol_check, save_protocol_results
-from cache import ScanCache
 
 
 def clean_logs(output_dir):
@@ -74,8 +73,7 @@ async def run_pipeline(
     timeout,
     max_concurrent,
     batch_size,
-    validation_targets,
-    cache_config=None
+    validation_targets
 ):
     started = time.monotonic()
 
@@ -85,7 +83,6 @@ async def run_pipeline(
     clean_logs(output_dir)
 
     stage_loggers = []
-    cache = None
 
     try:
         sampler_logger = create_stage_logger(
@@ -119,23 +116,6 @@ async def run_pipeline(
         stage_loggers.append(pipeline_logger)
 
         pipeline_logger.info("Pipeline started")
-
-        if (
-            isinstance(cache_config, dict)
-            and cache_config.get("enabled", False)
-        ):
-            cache = ScanCache(cache_config)
-
-            cache_stats = cache.stats()
-
-            pipeline_logger.info(
-                "Scan cache initialized | Entries: %s | TTL: %s days | Max entries: %s",
-                cache_stats.get("entries", 0),
-                cache_config.get("ttl_days", 60),
-                cache_config.get("max_entries", 200000)
-            )
-        else:
-            pipeline_logger.info("Scan cache disabled")
 
         sampler_logger.info(
             "Stage 1 started: IP sampling"
@@ -174,8 +154,7 @@ async def run_pipeline(
             timeout=timeout,
             max_concurrent=max_concurrent,
             batch_size=batch_size,
-            logger=tcp_logger,
-            cache=cache
+            logger=tcp_logger
         )
 
         save_tcp_results(
@@ -184,13 +163,11 @@ async def run_pipeline(
         )
 
         tcp_logger.info(
-            "Stage 2 completed | Planned: %s | Actual: %s | Cached skips: %s | Open endpoints: %s",
-            tcp_result["total_checks"],
+            "Stage 2 completed | Checks: %s | Open endpoints: %s",
             tcp_result.get(
                 "actual_checks",
                 tcp_result["total_checks"]
             ),
-            tcp_result.get("skipped_cached", 0),
             tcp_result["open_endpoints"]
         )
 
@@ -206,8 +183,7 @@ async def run_pipeline(
                 1,
                 min(max_concurrent, 150)
             ),
-            logger=tls_logger,
-            cache=cache
+            logger=tls_logger
         )
 
         save_tls_results(
@@ -216,16 +192,11 @@ async def run_pipeline(
         )
 
         tls_logger.info(
-            "Stage 3 completed | Planned: %s | Actual: %s | Cached skips: %s | TLS endpoints: %s",
-            tls_result.get(
-                "planned_checks",
-                tls_result["total_checks"]
-            ),
+            "Stage 3 completed | Checks: %s | TLS endpoints: %s",
             tls_result.get(
                 "actual_checks",
                 tls_result["total_checks"]
             ),
-            tls_result.get("skipped_cached", 0),
             tls_result["tls_open"]
         )
 
@@ -241,8 +212,7 @@ async def run_pipeline(
                 1,
                 min(max_concurrent, 150)
             ),
-            logger=protocol_logger,
-            cache=cache
+            logger=protocol_logger
         )
 
         save_protocol_results(
@@ -253,23 +223,17 @@ async def run_pipeline(
         protocol_counts = protocol_result["protocols"]
 
         protocol_logger.info(
-            "Stage 4 completed | Planned jobs: %s | Actual checks: %s | Cached skips: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s",
+            "Stage 4 completed | Jobs: %s | Checks: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s",
             protocol_result["total_jobs"],
             protocol_result.get(
                 "actual_checks",
                 protocol_result["total_checks"]
             ),
-            protocol_result.get("skipped_cached", 0),
             protocol_counts["http"],
             protocol_counts["https"],
             protocol_counts["socks4"],
             protocol_counts["socks5"]
         )
-
-        cache_summary = {
-            "enabled": cache is not None,
-            "stats": cache.stats() if cache else {}
-        }
 
         elapsed = round(
             time.monotonic() - started,
@@ -284,10 +248,6 @@ async def run_pipeline(
                     "actual_checks",
                     tcp_result["total_checks"]
                 ),
-                "skipped_cached": tcp_result.get(
-                    "skipped_cached",
-                    0
-                ),
                 "open_endpoints": tcp_result["open_endpoints"],
                 "elapsed_seconds": tcp_result["elapsed_seconds"]
             },
@@ -300,10 +260,6 @@ async def run_pipeline(
                 "actual_checks": tls_result.get(
                     "actual_checks",
                     tls_result["total_checks"]
-                ),
-                "skipped_cached": tls_result.get(
-                    "skipped_cached",
-                    0
                 ),
                 "tls_open": tls_result["tls_open"],
                 "sni_hosts": tls_result["sni_hosts"],
@@ -318,21 +274,14 @@ async def run_pipeline(
                     "actual_checks",
                     protocol_result["total_checks"]
                 ),
-                "skipped_cached": protocol_result.get(
-                    "skipped_cached",
-                    0
-                ),
                 "protocols": protocol_counts,
                 "elapsed_seconds": protocol_result["elapsed_seconds"]
             },
-            "cache": cache_summary,
             "sampling_elapsed_seconds": sampling_elapsed,
             "total_elapsed_seconds": elapsed
         }
 
-        summary_path = (
-            output_dir / "proxy_scan_summary.json"
-        )
+        summary_path = output_dir / "proxy_scan_summary.json"
         temporary = summary_path.with_suffix(".tmp")
 
         with open(
@@ -362,20 +311,10 @@ async def run_pipeline(
             elapsed
         )
 
-        if cache:
-            pipeline_logger.info(
-                "Cache summary | %s",
-                cache_summary["stats"]
-            )
-
         return summary
 
     finally:
-        try:
-            if cache is not None:
-                cache.close()
-        finally:
-            close_stage_loggers(stage_loggers)
+        close_stage_loggers(stage_loggers)
 
 
 def run_proxy_scan(
@@ -387,8 +326,7 @@ def run_proxy_scan(
     batch_size=500,
     max_file_size_mb=5,
     validation_targets=None,
-    logger=None,
-    cache_config=None
+    logger=None
 ):
     return asyncio.run(
         run_pipeline(
@@ -398,7 +336,6 @@ def run_proxy_scan(
             timeout=timeout,
             max_concurrent=max_concurrent,
             batch_size=batch_size,
-            validation_targets=validation_targets,
-            cache_config=cache_config
+            validation_targets=validation_targets
         )
     )
