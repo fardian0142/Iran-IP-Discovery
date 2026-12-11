@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: iran-ip-discovery
@@ -37,7 +38,7 @@ jobs:
 
       - name: Prepare root output directory
         run: |
-          rm -rf Arista/output
+          rm -rf output Arista/output
           mkdir -p output/logs
           mkdir -p output/tcp
           mkdir -p output/tls
@@ -52,7 +53,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: iran-ip-discovery-${{ github.run_number }}
+          name: iran-ip-discovery-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             output/logs/
             output/tcp/
@@ -62,6 +63,34 @@ jobs:
             output/proxy_scan_summary.json
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Delete previous artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_ARTIFACT: iran-ip-discovery-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          artifacts=$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | [.id, .name] | @tsv')
+
+          if ! grep -Fq $'\t'"$CURRENT_ARTIFACT" <<< "$artifacts"; then
+            echo "Current artifact not found. Keeping existing artifacts."
+            exit 0
+          fi
+
+          while IFS=$'\t' read -r artifact_id artifact_name; do
+            if [[ "$artifact_name" == "$CURRENT_ARTIFACT" ]]; then
+              continue
+            fi
+
+            if [[ "$artifact_name" == iran-ip-discovery-* ]]; then
+              gh api --silent -X DELETE \
+                "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id"
+
+              echo "Deleted artifact: $artifact_name"
+            fi
+          done <<< "$artifacts"
 
       - name: Commit latest output
         if: success()
