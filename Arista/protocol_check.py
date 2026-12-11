@@ -413,6 +413,7 @@ async def close_connection(writer):
 
             if transport is not None:
                 transport.abort()
+
         except Exception:
             pass
 
@@ -596,7 +597,6 @@ async def validate_https_response(channel, target, timeout):
 
 
 async def _probe_http(ip, port, target, timeout, use_tls=False):
-    reader = None
     writer = None
     stage = "proxy_handshake"
 
@@ -689,7 +689,6 @@ async def _probe_http(ip, port, target, timeout, use_tls=False):
 
 
 async def _probe_socks4(ip, port, target, timeout):
-    reader = None
     writer = None
     stage = "proxy_handshake"
 
@@ -855,7 +854,6 @@ async def read_socks5_reply(reader, timeout):
 
 
 async def _probe_socks5(ip, port, target, timeout):
-    reader = None
     writer = None
     stage = "proxy_handshake"
 
@@ -1015,6 +1013,7 @@ async def probe_http(ip, port, target, timeout, use_tls=False):
             timeout,
             use_tls=use_tls
         )
+
     except ProbeFailure:
         return None
 
@@ -1027,6 +1026,7 @@ async def probe_socks4(ip, port, target, timeout):
             target,
             timeout
         )
+
     except ProbeFailure:
         return None
 
@@ -1039,6 +1039,7 @@ async def probe_socks5(ip, port, target, timeout):
             target,
             timeout
         )
+
     except ProbeFailure:
         return None
 
@@ -1052,6 +1053,7 @@ async def probe_protocol(ip, port, protocol, target, timeout):
             target,
             timeout
         )
+
     except ProbeFailure:
         return None
 
@@ -1303,46 +1305,170 @@ async def run_protocol_check(
     return output
 
 
+def merge_endpoint_file(path, new_results):
+    path = Path(path)
+    existing = []
+    seen = set()
+
+    if path.exists():
+        with open(path, "r", encoding="utf-8") as file:
+            for line in file:
+                endpoint = parse_endpoint(line.strip())
+
+                if endpoint is None:
+                    continue
+
+                normalized = f"{endpoint[0]}:{endpoint[1]}"
+
+                if normalized not in seen:
+                    existing.append(normalized)
+                    seen.add(normalized)
+
+    for item in new_results:
+        if not isinstance(item, dict):
+            continue
+
+        endpoint = parse_endpoint(item)
+
+        if endpoint is None:
+            continue
+
+        normalized = f"{endpoint[0]}:{endpoint[1]}"
+
+        if normalized not in seen:
+            existing.append(normalized)
+            seen.add(normalized)
+
+    temp_path = path.with_suffix(path.suffix + ".tmp")
+
+    try:
+        with open(temp_path, "w", encoding="utf-8") as file:
+            for endpoint in existing:
+                file.write(f"{endpoint}\n")
+
+        temp_path.replace(path)
+
+    finally:
+        if temp_path.exists():
+            temp_path.unlink()
+
+    return len(existing)
+
+
 def save_protocol_results(result, output_dir):
     output_dir = Path(output_dir)
     protocols_dir = output_dir / "protocols"
+
+    output_dir.mkdir(parents=True, exist_ok=True)
     protocols_dir.mkdir(parents=True, exist_ok=True)
 
     files = {
-        "http": "http_candidates.txt",
-        "https": "https_candidates.txt",
-        "socks4": "socks4_candidates.txt",
-        "socks5": "socks5_candidates.txt"
+        "http": {
+            "latest": "http_candidates.txt",
+            "persistent": "http.txt"
+        },
+        "https": {
+            "latest": "https_candidates.txt",
+            "persistent": "https.txt"
+        },
+        "socks4": {
+            "latest": "socks4_candidates.txt",
+            "persistent": "socks4.txt"
+        },
+        "socks5": {
+            "latest": "socks5_candidates.txt",
+            "persistent": "socks5.txt"
+        }
     }
 
     saved_paths = {}
+    storage_summary = {}
 
-    for protocol, filename in files.items():
-        path = protocols_dir / filename
-        temp_path = path.with_suffix(".tmp")
+    for protocol, filenames in files.items():
+        protocol_results = result.get(
+            "results", {}
+        ).get(protocol, [])
 
-        with open(temp_path, "w", encoding="utf-8") as file:
-            for item in result["results"][protocol]:
-                file.write(
-                    f'{item["ip"]}:{item["port"]}\n'
-                )
+        latest_path = protocols_dir / filenames["latest"]
+        latest_temp = latest_path.with_suffix(
+            latest_path.suffix + ".tmp"
+        )
 
-        temp_path.replace(path)
-        saved_paths[protocol] = path
+        latest_endpoints = []
+        latest_seen = set()
+
+        for item in protocol_results:
+            if not isinstance(item, dict):
+                continue
+
+            endpoint = parse_endpoint(item)
+
+            if endpoint is None:
+                continue
+
+            normalized = f"{endpoint[0]}:{endpoint[1]}"
+
+            if normalized not in latest_seen:
+                latest_endpoints.append(normalized)
+                latest_seen.add(normalized)
+
+        try:
+            with open(latest_temp, "w", encoding="utf-8") as file:
+                for endpoint in latest_endpoints:
+                    file.write(f"{endpoint}\n")
+
+            latest_temp.replace(latest_path)
+
+        finally:
+            if latest_temp.exists():
+                latest_temp.unlink()
+
+        persistent_path = output_dir / filenames["persistent"]
+
+        total_saved = merge_endpoint_file(
+            persistent_path,
+            protocol_results
+        )
+
+        saved_paths[protocol] = {
+            "latest": latest_path,
+            "persistent": persistent_path
+        }
+
+        storage_summary[protocol] = {
+            "new_valid": len(latest_endpoints),
+            "total_saved": total_saved
+        }
+
+    details = dict(result)
+    details["summary"] = dict(
+        details.get("summary") or {}
+    )
+
+    details["summary"]["persistent_storage"] = storage_summary
 
     json_path = protocols_dir / "protocol_details.json"
-    json_temp = json_path.with_suffix(".tmp")
+    json_temp = json_path.with_suffix(
+        json_path.suffix + ".tmp"
+    )
 
-    with open(json_temp, "w", encoding="utf-8") as file:
-        json.dump(
-            result,
-            file,
-            ensure_ascii=False,
-            indent=2
-        )
-        file.write("\n")
+    try:
+        with open(json_temp, "w", encoding="utf-8") as file:
+            json.dump(
+                details,
+                file,
+                ensure_ascii=False,
+                indent=2
+            )
 
-    json_temp.replace(json_path)
+            file.write("\n")
+
+        json_temp.replace(json_path)
+
+    finally:
+        if json_temp.exists():
+            json_temp.unlink()
+
     saved_paths["details"] = json_path
 
     return saved_paths
