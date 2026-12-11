@@ -192,6 +192,19 @@ def get_config_concurrency(config, key, default):
     return validate_positive_integer(value, key)
 
 
+def candidate_key(candidate):
+    try:
+        return json.dumps(
+            candidate,
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            default=str
+        )
+    except (TypeError, ValueError):
+        return repr(candidate)
+
+
 def normalize_candidates(tcp_result):
     candidates = tcp_result.get("candidates")
 
@@ -207,16 +220,7 @@ def normalize_candidates(tcp_result):
         if candidate is None:
             continue
 
-        try:
-            key = json.dumps(
-                candidate,
-                sort_keys=True,
-                ensure_ascii=False,
-                separators=(",", ":"),
-                default=str
-            )
-        except (TypeError, ValueError):
-            key = repr(candidate)
+        key = candidate_key(candidate)
 
         if key in seen:
             continue
@@ -392,6 +396,31 @@ def build_pipeline_summary(
     }
 
 
+def resolve_persistent_max_mb(config, max_file_size_mb):
+    if isinstance(config, dict):
+        raw_mb = config.get(
+            "protocol_persistent_max_file_size_mb",
+            None
+        )
+
+        if raw_mb is not None:
+            if (
+                isinstance(raw_mb, (int, float))
+                and not isinstance(raw_mb, bool)
+                and raw_mb > 0
+            ):
+                return float(raw_mb)
+
+            raise ValueError(
+                "protocol_persistent_max_file_size_mb must be a positive number"
+            )
+
+    return validate_positive_number(
+        max_file_size_mb,
+        "max_file_size_mb"
+    )
+
+
 async def run_pipeline(
     normalized_cidrs_file,
     output_dir,
@@ -399,6 +428,7 @@ async def run_pipeline(
     timeout,
     max_concurrent,
     batch_size,
+    max_file_size_mb,
     validation_targets,
     config=None
 ):
@@ -420,6 +450,11 @@ async def run_pipeline(
     ):
         raise ValueError("max_ips must be a positive integer")
 
+    persistent_max_mb = resolve_persistent_max_mb(
+        config,
+        max_file_size_mb
+    )
+
     validation_targets = normalize_validation_targets(
         validation_targets
     )
@@ -435,21 +470,6 @@ async def run_pipeline(
         "proxy_scan_protocol_max_concurrent",
         DEFAULT_PROTOCOL_CONCURRENCY
     )
-
-    persistent_max_mb = 5.0
-
-    if isinstance(config, dict):
-        raw_mb = config.get(
-            "protocol_persistent_max_file_size_mb",
-            5.0
-        )
-
-        if (
-            isinstance(raw_mb, (int, float))
-            and not isinstance(raw_mb, bool)
-            and raw_mb > 0
-        ):
-            persistent_max_mb = float(raw_mb)
 
     validation_timeout = max(timeout, MIN_VALIDATION_TIMEOUT)
 
@@ -732,6 +752,7 @@ def run_proxy_scan(
                 timeout=timeout,
                 max_concurrent=max_concurrent,
                 batch_size=batch_size,
+                max_file_size_mb=max_file_size_mb,
                 validation_targets=validation_targets,
                 config=config
             )
