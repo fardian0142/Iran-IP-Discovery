@@ -124,8 +124,7 @@ async def run_tls_scan(
     validation_targets,
     timeout=2.5,
     max_concurrent=150,
-    logger=None,
-    cache=None
+    logger=None
 ):
     if (
         not isinstance(max_concurrent, int)
@@ -167,7 +166,6 @@ async def run_tls_scan(
     results = {}
     processed_checks = 0
     actual_checks = 0
-    skipped_cached = 0
     total = len(endpoints) * len(sni_hosts)
 
     async def producer():
@@ -178,7 +176,7 @@ async def run_tls_scan(
             await queue.put(None)
 
     async def worker():
-        nonlocal processed_checks, actual_checks, skipped_cached
+        nonlocal processed_checks, actual_checks
 
         while True:
             job = await queue.get()
@@ -190,16 +188,6 @@ async def run_tls_scan(
                 ip, port = job
 
                 for sni in sni_hosts:
-                    if cache and cache.is_blocked(
-                        scope="tls",
-                        ip=ip,
-                        port=port,
-                        discriminator=sni
-                    ):
-                        skipped_cached += 1
-                        processed_checks += 1
-                        continue
-
                     actual_checks += 1
 
                     result = await probe_tls(
@@ -216,22 +204,12 @@ async def run_tls_scan(
                         results[key] = result
                         break
 
-                    if cache:
-                        cache.mark_failed(
-                            scope="tls",
-                            ip=ip,
-                            port=port,
-                            discriminator=sni,
-                            reason="tls_handshake_failed"
-                        )
-
                     if logger and processed_checks % 250 == 0:
                         logger.info(
-                            "TLS progress | Processed: %s/%s | Actual checks: %s | Cached skips: %s | TLS endpoints: %s",
+                            "TLS progress | Processed: %s/%s | Actual checks: %s | TLS endpoints: %s",
                             processed_checks,
                             total,
                             actual_checks,
-                            skipped_cached,
                             len(results)
                         )
 
@@ -246,9 +224,10 @@ async def run_tls_scan(
     producer_task = asyncio.create_task(producer())
 
     try:
-        await producer_task
-        await queue.join()
-        await asyncio.gather(*workers)
+        await asyncio.gather(
+            producer_task,
+            *workers
+        )
 
     except BaseException:
         producer_task.cancel()
@@ -274,7 +253,6 @@ async def run_tls_scan(
         "total_checks": actual_checks,
         "processed_checks": processed_checks,
         "actual_checks": actual_checks,
-        "skipped_cached": skipped_cached,
         "planned_checks": total,
         "tls_open": len(results),
         "sni_hosts": sni_hosts,
@@ -283,11 +261,10 @@ async def run_tls_scan(
 
     if logger:
         logger.info(
-            "TLS completed | Planned: %s | Processed: %s | Actual checks: %s | Cached skips: %s | TLS endpoints: %s | Duration: %ss",
+            "TLS completed | Planned: %s | Processed: %s | Actual checks: %s | TLS endpoints: %s | Duration: %ss",
             total,
             processed_checks,
             actual_checks,
-            skipped_cached,
             len(results),
             elapsed
         )
