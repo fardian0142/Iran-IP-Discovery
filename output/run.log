@@ -1,42 +1,42 @@
-2026-12-11 20:20:22 | INFO | Starting iran-ip-discovery
-2026-12-11 20:20:22 | INFO | Mode: IPv4 CIDR discovery pipeline
-2026-12-11 20:20:22 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
-2026-12-11 20:20:22 | INFO | Stage 1: Downloading CIDR sources
-2026-12-11 20:20:22 | INFO | Downloading source 1/3: https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
-2026-12-11 20:20:22 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
-2026-12-11 20:20:23 | INFO | Download complete: 135881 bytes
-2026-12-11 20:20:23 | INFO | Source downloaded successfully: https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt | Bytes: 135881
-2026-12-11 20:20:23 | INFO | Downloading source 2/3: https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt
-2026-12-11 20:20:23 | INFO | Downloading source (attempt 1/4): https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt
-2026-12-11 20:20:24 | INFO | Download complete: 31704 bytes
-2026-12-11 20:20:24 | INFO | Source downloaded successfully: https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt | Bytes: 31704
-2026-12-11 20:20:24 | INFO | Downloading source 3/3: https://raw.githubusercontent.com/Iman/javid-mask/main/sifter/ansible/files/iranian-ips.txt
-2026-12-11 20:20:24 | INFO | Downloading source (attempt 1/4): https://raw.githubusercontent.com/Iman/javid-mask/main/sifter/ansible/files/iranian-ips.txt
-2026-12-11 20:20:25 | INFO | Download complete: 30130 bytes
-2026-12-11 20:20:25 | INFO | Source downloaded successfully: https://raw.githubusercontent.com/Iman/javid-mask/main/sifter/ansible/files/iranian-ips.txt | Bytes: 30130
-2026-12-11 20:20:25 | INFO | Source download completed | Successful: 3/3 | Failed: 0
-2026-12-11 20:20:25 | INFO | Stage 2: Processing IPv4 CIDRs
-2026-12-11 20:20:25 | INFO | Stage 1: Source backup completed
-2026-12-11 20:20:25 | INFO | Parsing progress: 10000 lines | Unique CIDRs: 9308 | Invalid: 0
-2026-12-11 20:20:25 | INFO | Stage 2: Parsing completed | Valid CIDRs: 9789 | Invalid: 0 | Duplicates: 2830 | Single IPs: 0 | Ranges: 3
-2026-12-11 20:20:25 | INFO | Stage 3: Normalization completed | Before: 9789 | After: 1813
-2026-12-11 20:20:25 | INFO | Stage 4: Batch generation completed | Batches: 1
-2026-12-11 20:20:25 | INFO | Source CIDRs: 9789
-2026-12-11 20:20:25 | INFO | Normalized CIDRs: 1813
-2026-12-11 20:20:25 | INFO | Aggregated CIDRs: 7976
-2026-12-11 20:20:25 | INFO | Unique IPv4 addresses: 11045120
-2026-12-11 20:20:25 | INFO | Batches created: 1
-2026-12-11 20:20:25 | INFO | Invalid entries: 0
-2026-12-11 20:20:25 | INFO | CIDR processing completed in 0.139 seconds
-2026-12-11 20:20:25 | INFO | Stage 3: Starting TCP/TLS pipeline
-2026-12-11 20:20:25 | INFO | Pipeline started
-2026-12-11 20:33:44 | INFO | Pipeline completed | Sampled: 5000 | TCP open: 1137 | TLS open: 425 | HTTP: 271 | HTTPS: 0 | SOCKS4: 0 | SOCKS5: 0 | Duration: 799.487s
-2026-12-11 20:33:44 | INFO | Pipeline finished successfully
-2026-12-11 20:33:44 | INFO | Source summary | Total: 3 | Successful: 3 | Failed: 0
-2026-12-11 20:33:44 | INFO | Total execution time: 802.511 seconds
-2026-12-11 20:33:44 | INFO | Source CIDRs: 9789
-2026-12-11 20:33:44 | INFO | Normalized CIDRs: 1813
-2026-12-11 20:33:44 | INFO | Unique IPv4 addresses: 11045120
-2026-12-11 20:33:44 | INFO | Batch files: 1
-2026-12-11 20:33:44 | INFO | Endpoint scan completed | Sampled IPs: 5000 | TCP checks: 195000 | TCP open: 1137 | TLS checks: 2572 | TLS open: 425
-2026-12-11 20:33:44 | INFO | Protocol validation | Checks: 3228 | HTTP: 271 | HTTPS: 0 | SOCKS4: 0 | SOCKS5: 0
+2026-12-11 20:40:18 | INFO | Starting iran-ip-discovery
+2026-12-11 20:40:18 | INFO | Mode: IPv4 CIDR discovery pipeline
+2026-12-11 20:40:18 | INFO | Output directory: /home/runner/work/Iran-IP-Discovery/Iran-IP-Discovery/output
+2026-12-11 20:40:18 | INFO | Stage 1: Downloading CIDR sources
+2026-12-11 20:40:18 | INFO | Downloading source 1/3: https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
+2026-12-11 20:40:18 | INFO | Downloading source (attempt 1/4): https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt
+2026-12-11 20:40:18 | INFO | Download complete: 135881 bytes
+2026-12-11 20:40:18 | INFO | Source downloaded successfully: https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt | Bytes: 135881
+2026-12-11 20:40:18 | INFO | Downloading source 2/3: https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt
+2026-12-11 20:40:18 | INFO | Downloading source (attempt 1/4): https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt
+2026-12-11 20:40:20 | INFO | Download complete: 31704 bytes
+2026-12-11 20:40:20 | INFO | Source downloaded successfully: https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt | Bytes: 31704
+2026-12-11 20:40:20 | INFO | Downloading source 3/3: https://raw.githubusercontent.com/Iman/javid-mask/main/sifter/ansible/files/iranian-ips.txt
+2026-12-11 20:40:20 | INFO | Downloading source (attempt 1/4): https://raw.githubusercontent.com/Iman/javid-mask/main/sifter/ansible/files/iranian-ips.txt
+2026-12-11 20:40:20 | INFO | Download complete: 30130 bytes
+2026-12-11 20:40:20 | INFO | Source downloaded successfully: https://raw.githubusercontent.com/Iman/javid-mask/main/sifter/ansible/files/iranian-ips.txt | Bytes: 30130
+2026-12-11 20:40:20 | INFO | Source download completed | Successful: 3/3 | Failed: 0
+2026-12-11 20:40:20 | INFO | Stage 2: Processing IPv4 CIDRs
+2026-12-11 20:40:20 | INFO | Stage 1: Source backup completed
+2026-12-11 20:40:20 | INFO | Parsing progress: 10000 lines | Unique CIDRs: 9308 | Invalid: 0
+2026-12-11 20:40:20 | INFO | Stage 2: Parsing completed | Valid CIDRs: 9789 | Invalid: 0 | Duplicates: 2830 | Single IPs: 0 | Ranges: 3
+2026-12-11 20:40:20 | INFO | Stage 3: Normalization completed | Before: 9789 | After: 1813
+2026-12-11 20:40:20 | INFO | Stage 4: Batch generation completed | Batches: 1
+2026-12-11 20:40:20 | INFO | Source CIDRs: 9789
+2026-12-11 20:40:20 | INFO | Normalized CIDRs: 1813
+2026-12-11 20:40:20 | INFO | Aggregated CIDRs: 7976
+2026-12-11 20:40:20 | INFO | Unique IPv4 addresses: 11045120
+2026-12-11 20:40:20 | INFO | Batches created: 1
+2026-12-11 20:40:20 | INFO | Invalid entries: 0
+2026-12-11 20:40:20 | INFO | CIDR processing completed in 0.127 seconds
+2026-12-11 20:40:20 | INFO | Stage 3: Starting TCP/TLS pipeline
+2026-12-11 20:40:20 | INFO | Pipeline started
+2026-12-11 20:53:43 | INFO | Pipeline completed | Sampled: 5000 | TCP open: 1229 | TLS open: 415 | HTTP: 261 | HTTPS: 0 | SOCKS4: 0 | SOCKS5: 0 | Duration: 803.534s
+2026-12-11 20:53:43 | INFO | Pipeline finished successfully
+2026-12-11 20:53:43 | INFO | Source summary | Total: 3 | Successful: 3 | Failed: 0
+2026-12-11 20:53:43 | INFO | Total execution time: 805.725 seconds
+2026-12-11 20:53:43 | INFO | Source CIDRs: 9789
+2026-12-11 20:53:43 | INFO | Normalized CIDRs: 1813
+2026-12-11 20:53:43 | INFO | Unique IPv4 addresses: 11045120
+2026-12-11 20:53:43 | INFO | Batch files: 1
+2026-12-11 20:53:43 | INFO | Endpoint scan completed | Sampled IPs: 5000 | TCP checks: 195000 | TCP open: 1229 | TLS checks: 2866 | TLS open: 415
+2026-12-11 20:53:43 | INFO | Protocol validation | Checks: 3530 | HTTP: 261 | HTTPS: 0 | SOCKS4: 0 | SOCKS5: 0
