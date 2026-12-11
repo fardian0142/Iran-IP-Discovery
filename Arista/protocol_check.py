@@ -22,11 +22,71 @@ class ProbeFailure(Exception):
         super().__init__(self.reason)
 
 
+def normalize_settings(config=None):
+    config = config if isinstance(config, dict) else {}
+
+    settings = {
+        "http_forward_enabled": config.get(
+            "proxy_scan_http_forward_enabled", True
+        ),
+        "socks4_classic_fallback_enabled": config.get(
+            "proxy_scan_socks4_classic_fallback_enabled", True
+        ),
+        "verify_target_tls": config.get(
+            "proxy_scan_verify_target_tls", True
+        ),
+        "max_response_header_bytes": config.get(
+            "proxy_scan_max_response_header_bytes",
+            MAX_RESPONSE_HEADER
+        ),
+        "read_chunk_size": config.get(
+            "proxy_scan_read_chunk_size",
+            READ_CHUNK_SIZE
+        )
+    }
+
+    for key in (
+        "http_forward_enabled",
+        "socks4_classic_fallback_enabled",
+        "verify_target_tls"
+    ):
+        if not isinstance(settings[key], bool):
+            raise ValueError(f"{key} must be a boolean")
+
+    for key in (
+        "max_response_header_bytes",
+        "read_chunk_size"
+    ):
+        value = settings[key]
+
+        if (
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or not 1024 <= value <= 1048576
+        ):
+            raise ValueError(
+                f"{key} must be an integer between 1024 and 1048576"
+            )
+
+    return settings
+
+
 class TLSChannel:
-    def __init__(self, reader, writer, context, server_hostname, timeout):
+    def __init__(
+        self,
+        reader,
+        writer,
+        context,
+        server_hostname,
+        timeout,
+        read_chunk_size=READ_CHUNK_SIZE,
+        max_response_header_bytes=MAX_RESPONSE_HEADER
+    ):
         self.reader = reader
         self.writer = writer
         self.timeout = timeout
+        self.read_chunk_size = read_chunk_size
+        self.max_response_header_bytes = max_response_header_bytes
         self.incoming = ssl.MemoryBIO()
         self.outgoing = ssl.MemoryBIO()
         self.ssl_object = context.wrap_bio(
@@ -46,7 +106,6 @@ class TLSChannel:
                 break
 
             self.writer.write(data)
-
             await asyncio.wait_for(
                 self.writer.drain(),
                 timeout=self.timeout
@@ -57,7 +116,7 @@ class TLSChannel:
             return False
 
         data = await asyncio.wait_for(
-            self.reader.read(READ_CHUNK_SIZE),
+            self.reader.read(self.read_chunk_size),
             timeout=self.timeout
         )
 
@@ -75,7 +134,6 @@ class TLSChannel:
                 self.ssl_object.do_handshake()
                 await self.flush()
                 return
-
             except ssl.SSLWantReadError:
                 await self.flush()
 
@@ -84,7 +142,6 @@ class TLSChannel:
                         "target_tls",
                         "Connection closed during TLS handshake"
                     )
-
             except ssl.SSLWantWriteError:
                 await self.flush()
 
@@ -117,7 +174,9 @@ class TLSChannel:
 
             await self.flush()
 
-    async def read(self, size=READ_CHUNK_SIZE):
+    async def read(self, size=None):
+        size = size or self.read_chunk_size
+
         while True:
             try:
                 return self.ssl_object.read(size)
@@ -138,17 +197,12 @@ class TLSChannel:
             except ssl.SSLWantWriteError:
                 await self.flush()
 
-            except (
-                ssl.SSLZeroReturnError,
-                ssl.SSLEOFError
-            ):
+            except (ssl.SSLZeroReturnError, ssl.SSLEOFError):
                 return b""
 
-    async def readuntil(
-        self,
-        separator=b"\r\n\r\n",
-        limit=MAX_RESPONSE_HEADER
-    ):
+    async def readuntil(self, separator=b"\r\n\r\n", limit=None):
+        limit = limit or self.max_response_header_bytes
+
         while True:
             position = self.buffer.find(separator)
 
@@ -172,9 +226,8 @@ class TLSChannel:
                 )
 
             remaining = limit - len(self.buffer)
-
             data = await self.read(
-                min(READ_CHUNK_SIZE, remaining)
+                min(self.read_chunk_size, remaining)
             )
 
             if not data:
@@ -333,11 +386,9 @@ def normalize_candidate_sets(tcp_candidates):
         for endpoint in tcp_candidates or []:
             parsed = parse_endpoint(endpoint)
 
-            if parsed is None:
-                continue
-
-            for protocol in PROTOCOLS:
-                candidate_sets[protocol].add(parsed)
+            if parsed is not None:
+                for protocol in PROTOCOLS:
+                    candidate_sets[protocol].add(parsed)
 
     return candidate_sets
 
@@ -347,14 +398,15 @@ async def open_connection(
     port,
     timeout,
     use_tls=False,
-    server_hostname=None
+    server_hostname=None,
+    max_response_header_bytes=MAX_RESPONSE_HEADER
 ):
     try:
         reader, writer = await asyncio.wait_for(
             asyncio.open_connection(
                 ip,
                 port,
-                limit=MAX_RESPONSE_HEADER
+                limit=max_response_header_bytes
             ),
             timeout=timeout
         )
@@ -418,7 +470,6 @@ async def close_connection(writer):
 
     try:
         writer.close()
-
         await asyncio.wait_for(
             writer.wait_closed(),
             timeout=1.0
@@ -477,7 +528,8 @@ def parse_http_status(response):
 async def read_http_response(
     reader,
     timeout,
-    failure_stage="http_response"
+    failure_stage="http_response",
+    max_response_header_bytes=MAX_RESPONSE_HEADER
 ):
     try:
         response = await asyncio.wait_for(
@@ -506,7 +558,7 @@ async def read_http_response(
             "Incomplete HTTP response"
         ) from exc
 
-    if len(response) > MAX_RESPONSE_HEADER:
+    if len(response) > max_response_header_bytes:
         raise ProbeFailure(
             failure_stage,
             "HTTP response header exceeds limit"
@@ -522,15 +574,27 @@ async def read_http_response(
         ) from exc
 
 
-async def establish_tls_tunnel(reader, writer, target, timeout):
-    context = build_tls_context(verify=True)
+async def establish_tls_tunnel(
+    reader,
+    writer,
+    target,
+    timeout,
+    settings
+):
+    context = build_tls_context(
+        verify=settings["verify_target_tls"]
+    )
 
     channel = TLSChannel(
         reader,
         writer,
         context,
         target["host"],
-        timeout
+        timeout,
+        read_chunk_size=settings["read_chunk_size"],
+        max_response_header_bytes=settings[
+            "max_response_header_bytes"
+        ]
     )
 
     try:
@@ -561,21 +625,14 @@ async def establish_tls_tunnel(reader, writer, target, timeout):
 
 
 async def validate_https_response(channel, target, timeout):
-    try:
-        request = (
-            f"GET {target['path']} HTTP/1.1\r\n"
-            f"Host: {target['host']}\r\n"
-            f"User-Agent: {USER_AGENT}\r\n"
-            "Accept: */*\r\n"
-            "Connection: close\r\n"
-            "\r\n"
-        ).encode("ascii")
-
-    except UnicodeError as exc:
-        raise ProbeFailure(
-            "http_response",
-            "Invalid request encoding"
-        ) from exc
+    request = (
+        f"GET {target['path']} HTTP/1.1\r\n"
+        f"Host: {target['host']}\r\n"
+        f"User-Agent: {USER_AGENT}\r\n"
+        "Accept: */*\r\n"
+        "Connection: close\r\n"
+        "\r\n"
+    ).encode("ascii")
 
     try:
         await asyncio.wait_for(
@@ -586,7 +643,7 @@ async def validate_https_response(channel, target, timeout):
         response = await asyncio.wait_for(
             channel.readuntil(
                 b"\r\n\r\n",
-                MAX_RESPONSE_HEADER
+                channel.max_response_header_bytes
             ),
             timeout=timeout
         )
@@ -620,32 +677,26 @@ async def validate_https_response(channel, target, timeout):
     return status_code
 
 
-async def validate_http_proxy_response(reader, writer, target, timeout):
+async def validate_http_proxy_response(
+    reader,
+    writer,
+    target,
+    timeout,
+    settings
+):
     port = target["http_port"]
     host = target["host"]
-
-    authority = host
-
-    if port != 80:
-        authority = f"{host}:{port}"
-
+    authority = host if port == 80 else f"{host}:{port}"
     url = f"http://{authority}{target['path']}"
 
-    try:
-        request = (
-            f"GET {url} HTTP/1.1\r\n"
-            f"Host: {authority}\r\n"
-            f"User-Agent: {USER_AGENT}\r\n"
-            "Accept: */*\r\n"
-            "Connection: close\r\n"
-            "\r\n"
-        ).encode("ascii")
-
-    except UnicodeError as exc:
-        raise ProbeFailure(
-            "http_response",
-            "Invalid HTTP request encoding"
-        ) from exc
+    request = (
+        f"GET {url} HTTP/1.1\r\n"
+        f"Host: {authority}\r\n"
+        f"User-Agent: {USER_AGENT}\r\n"
+        "Accept: */*\r\n"
+        "Connection: close\r\n"
+        "\r\n"
+    ).encode("ascii")
 
     try:
         writer.write(request)
@@ -658,7 +709,10 @@ async def validate_http_proxy_response(reader, writer, target, timeout):
         status_code = await read_http_response(
             reader,
             timeout,
-            failure_stage="http_response"
+            failure_stage="http_response",
+            max_response_header_bytes=settings[
+                "max_response_header_bytes"
+            ]
         )
 
     except asyncio.CancelledError:
@@ -693,6 +747,7 @@ async def _probe_http_connect(
     port,
     target,
     timeout,
+    settings,
     use_tls=False
 ):
     writer = None
@@ -704,7 +759,10 @@ async def _probe_http_connect(
             port,
             timeout,
             use_tls=use_tls,
-            server_hostname=target.get("proxy_sni")
+            server_hostname=target.get("proxy_sni"),
+            max_response_header_bytes=settings[
+                "max_response_header_bytes"
+            ]
         )
 
         destination = f"{target['host']}:{target['port']}"
@@ -729,7 +787,10 @@ async def _probe_http_connect(
         connect_status = await read_http_response(
             reader,
             timeout,
-            failure_stage="connect_tunnel"
+            failure_stage="connect_tunnel",
+            max_response_header_bytes=settings[
+                "max_response_header_bytes"
+            ]
         )
 
         if not 200 <= connect_status < 300:
@@ -744,7 +805,8 @@ async def _probe_http_connect(
             reader,
             writer,
             target,
-            timeout
+            timeout,
+            settings
         )
 
         stage = "http_response"
@@ -788,21 +850,31 @@ async def _probe_http_connect(
         await close_connection(writer)
 
 
-async def _probe_http_forward(ip, port, target, timeout):
+async def _probe_http_forward(
+    ip,
+    port,
+    target,
+    timeout,
+    settings
+):
     writer = None
 
     try:
         reader, writer = await open_connection(
             ip,
             port,
-            timeout
+            timeout,
+            max_response_header_bytes=settings[
+                "max_response_header_bytes"
+            ]
         )
 
         response_status = await validate_http_proxy_response(
             reader,
             writer,
             target,
-            timeout
+            timeout,
+            settings
         )
 
         return {
@@ -837,13 +909,21 @@ async def _probe_http_forward(ip, port, target, timeout):
         await close_connection(writer)
 
 
-async def _probe_http(ip, port, target, timeout, use_tls=False):
+async def _probe_http(
+    ip,
+    port,
+    target,
+    timeout,
+    settings,
+    use_tls=False
+):
     try:
         return await _probe_http_connect(
             ip,
             port,
             target,
             timeout,
+            settings,
             use_tls=use_tls
         )
 
@@ -851,7 +931,16 @@ async def _probe_http(ip, port, target, timeout, use_tls=False):
         raise
 
     except ProbeFailure as connect_failure:
-        if use_tls:
+        fallback_stages = {
+            "proxy_handshake",
+            "connect_tunnel"
+        }
+
+        if (
+            use_tls
+            or not settings["http_forward_enabled"]
+            or connect_failure.stage not in fallback_stages
+        ):
             raise
 
         try:
@@ -859,7 +948,8 @@ async def _probe_http(ip, port, target, timeout, use_tls=False):
                 ip,
                 port,
                 target,
-                timeout
+                timeout,
+                settings
             )
 
         except asyncio.CancelledError:
@@ -927,7 +1017,13 @@ async def resolve_ipv4(host, timeout):
         ) from exc
 
 
-async def _probe_socks4(ip, port, target, timeout):
+async def _probe_socks4(
+    ip,
+    port,
+    target,
+    timeout,
+    settings
+):
     reader = None
     writer = None
     last_failure = None
@@ -942,17 +1038,23 @@ async def _probe_socks4(ip, port, target, timeout):
             "Invalid SOCKS4a domain length"
         )
 
-    modes = ("socks4a", "socks4")
+    modes = (
+        ("socks4a", "socks4")
+        if settings["socks4_classic_fallback_enabled"]
+        else ("socks4a",)
+    )
 
     for mode in modes:
         current_writer = None
-        stage = "proxy_handshake"
 
         try:
             current_reader, current_writer = await open_connection(
                 ip,
                 port,
-                timeout
+                timeout,
+                max_response_header_bytes=settings[
+                    "max_response_header_bytes"
+                ]
             )
 
             if mode == "socks4a":
@@ -976,7 +1078,9 @@ async def _probe_socks4(ip, port, target, timeout):
                 request = (
                     b"\x04\x01"
                     + target["port"].to_bytes(2, "big")
-                    + ipaddress.IPv4Address(destination_ip).packed
+                    + ipaddress.IPv4Address(
+                        destination_ip
+                    ).packed
                     + b"\x00"
                 )
 
@@ -1020,13 +1124,13 @@ async def _probe_socks4(ip, port, target, timeout):
 
         except asyncio.TimeoutError:
             last_failure = ProbeFailure(
-                stage,
+                "proxy_handshake",
                 f"SOCKS4 operation timeout ({mode})"
             )
 
         except Exception as exc:
             last_failure = ProbeFailure(
-                stage,
+                "proxy_handshake",
                 f"{type(exc).__name__} ({mode})"
             )
 
@@ -1048,7 +1152,8 @@ async def _probe_socks4(ip, port, target, timeout):
             reader,
             writer,
             target,
-            timeout
+            timeout,
+            settings
         )
 
         response_status = await validate_https_response(
@@ -1154,7 +1259,13 @@ async def read_socks5_reply(reader, timeout):
         ) from exc
 
 
-async def _probe_socks5(ip, port, target, timeout):
+async def _probe_socks5(
+    ip,
+    port,
+    target,
+    timeout,
+    settings
+):
     writer = None
     stage = "proxy_handshake"
 
@@ -1162,7 +1273,10 @@ async def _probe_socks5(ip, port, target, timeout):
         reader, writer = await open_connection(
             ip,
             port,
-            timeout
+            timeout,
+            max_response_header_bytes=settings[
+                "max_response_header_bytes"
+            ]
         )
 
         writer.write(b"\x05\x01\x00")
@@ -1222,7 +1336,8 @@ async def _probe_socks5(ip, port, target, timeout):
             reader,
             writer,
             target,
-            timeout
+            timeout,
+            settings
         )
 
         stage = "http_response"
@@ -1265,22 +1380,22 @@ async def _probe_socks5(ip, port, target, timeout):
         await close_connection(writer)
 
 
-async def _probe_protocol(ip, port, protocol, target, timeout):
-    if protocol == "http":
-        return await _probe_http(
-            ip,
-            port,
-            target,
-            timeout
-        )
-
-    if protocol == "https":
+async def _probe_protocol(
+    ip,
+    port,
+    protocol,
+    target,
+    timeout,
+    settings
+):
+    if protocol in ("http", "https"):
         return await _probe_http(
             ip,
             port,
             target,
             timeout,
-            use_tls=True
+            settings,
+            use_tls=(protocol == "https")
         )
 
     if protocol == "socks4":
@@ -1288,7 +1403,8 @@ async def _probe_protocol(ip, port, protocol, target, timeout):
             ip,
             port,
             target,
-            timeout
+            timeout,
+            settings
         )
 
     if protocol == "socks5":
@@ -1296,7 +1412,8 @@ async def _probe_protocol(ip, port, protocol, target, timeout):
             ip,
             port,
             target,
-            timeout
+            timeout,
+            settings
         )
 
     raise ProbeFailure(
@@ -1306,12 +1423,15 @@ async def _probe_protocol(ip, port, protocol, target, timeout):
 
 
 async def probe_http(ip, port, target, timeout, use_tls=False):
+    settings = normalize_settings()
+
     try:
         return await _probe_http(
             ip,
             port,
             target,
             timeout,
+            settings,
             use_tls=use_tls
         )
 
@@ -1320,12 +1440,15 @@ async def probe_http(ip, port, target, timeout, use_tls=False):
 
 
 async def probe_socks4(ip, port, target, timeout):
+    settings = normalize_settings()
+
     try:
         return await _probe_socks4(
             ip,
             port,
             target,
-            timeout
+            timeout,
+            settings
         )
 
     except ProbeFailure:
@@ -1333,12 +1456,15 @@ async def probe_socks4(ip, port, target, timeout):
 
 
 async def probe_socks5(ip, port, target, timeout):
+    settings = normalize_settings()
+
     try:
         return await _probe_socks5(
             ip,
             port,
             target,
-            timeout
+            timeout,
+            settings
         )
 
     except ProbeFailure:
@@ -1346,13 +1472,16 @@ async def probe_socks5(ip, port, target, timeout):
 
 
 async def probe_protocol(ip, port, protocol, target, timeout):
+    settings = normalize_settings()
+
     try:
         return await _probe_protocol(
             ip,
             port,
             protocol,
             target,
-            timeout
+            timeout,
+            settings
         )
 
     except ProbeFailure:
@@ -1365,24 +1494,29 @@ async def run_protocol_check(
     timeout=2.5,
     max_concurrent=150,
     logger=None,
-    cache=None
+    cache=None,
+    config=None
 ):
     if (
         not isinstance(timeout, (int, float))
         or isinstance(timeout, bool)
         or timeout <= 0
     ):
-        raise ValueError("timeout must be a positive number")
+        raise ValueError(
+            "timeout must be a positive number"
+        )
 
     if (
         not isinstance(max_concurrent, int)
         or isinstance(max_concurrent, bool)
         or max_concurrent < 1
     ):
-        raise ValueError("max_concurrent must be a positive integer")
+        raise ValueError(
+            "max_concurrent must be a positive integer"
+        )
 
+    settings = normalize_settings(config)
     started = time.monotonic()
-
     targets = normalize_targets(validation_targets)
     candidate_sets = normalize_candidate_sets(tcp_candidates)
 
@@ -1482,7 +1616,8 @@ async def run_protocol_check(
                             port,
                             protocol,
                             target,
-                            timeout
+                            timeout,
+                            settings
                         )
 
                         if result is not None:
@@ -1500,7 +1635,10 @@ async def run_protocol_check(
                         ] += 1
 
                     except Exception as exc:
-                        failures[protocol]["unexpected_error"] += 1
+                        failures[protocol][
+                            "unexpected_error"
+                        ] += 1
+
                         failure_reasons[protocol][
                             type(exc).__name__
                         ] += 1
@@ -1579,6 +1717,7 @@ async def run_protocol_check(
         "failures": failure_summary,
         "results": results,
         "validation_targets": targets,
+        "settings": settings,
         "elapsed_seconds": elapsed
     }
 
@@ -1612,14 +1751,22 @@ def merge_endpoint_file(path, new_results):
     seen = set()
 
     if path.exists():
-        with open(path, "r", encoding="utf-8") as file:
+        with open(
+            path,
+            "r",
+            encoding="utf-8"
+        ) as file:
             for line in file:
-                endpoint = parse_endpoint(line.strip())
+                endpoint = parse_endpoint(
+                    line.strip()
+                )
 
                 if endpoint is None:
                     continue
 
-                normalized = f"{endpoint[0]}:{endpoint[1]}"
+                normalized = (
+                    f"{endpoint[0]}:{endpoint[1]}"
+                )
 
                 if normalized not in seen:
                     existing.append(normalized)
@@ -1634,16 +1781,24 @@ def merge_endpoint_file(path, new_results):
         if endpoint is None:
             continue
 
-        normalized = f"{endpoint[0]}:{endpoint[1]}"
+        normalized = (
+            f"{endpoint[0]}:{endpoint[1]}"
+        )
 
         if normalized not in seen:
             existing.append(normalized)
             seen.add(normalized)
 
-    temp_path = path.with_suffix(path.suffix + ".tmp")
+    temp_path = path.with_suffix(
+        path.suffix + ".tmp"
+    )
 
     try:
-        with open(temp_path, "w", encoding="utf-8") as file:
+        with open(
+            temp_path,
+            "w",
+            encoding="utf-8"
+        ) as file:
             for endpoint in existing:
                 file.write(f"{endpoint}\n")
 
@@ -1660,8 +1815,15 @@ def save_protocol_results(result, output_dir):
     output_dir = Path(output_dir)
     protocols_dir = output_dir / "protocols"
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    protocols_dir.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    protocols_dir.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     files = {
         "http": {
@@ -1686,11 +1848,14 @@ def save_protocol_results(result, output_dir):
     storage_summary = {}
 
     for protocol, filenames in files.items():
-        protocol_results = result.get(
-            "results", {}
-        ).get(protocol, [])
+        protocol_results = (
+            result.get("results", {}).get(protocol, [])
+        )
 
-        latest_path = protocols_dir / filenames["latest"]
+        latest_path = (
+            protocols_dir / filenames["latest"]
+        )
+
         latest_temp = latest_path.with_suffix(
             latest_path.suffix + ".tmp"
         )
@@ -1707,14 +1872,20 @@ def save_protocol_results(result, output_dir):
             if endpoint is None:
                 continue
 
-            normalized = f"{endpoint[0]}:{endpoint[1]}"
+            normalized = (
+                f"{endpoint[0]}:{endpoint[1]}"
+            )
 
             if normalized not in latest_seen:
                 latest_endpoints.append(normalized)
                 latest_seen.add(normalized)
 
         try:
-            with open(latest_temp, "w", encoding="utf-8") as file:
+            with open(
+                latest_temp,
+                "w",
+                encoding="utf-8"
+            ) as file:
                 for endpoint in latest_endpoints:
                     file.write(f"{endpoint}\n")
 
@@ -1724,7 +1895,9 @@ def save_protocol_results(result, output_dir):
             if latest_temp.exists():
                 latest_temp.unlink()
 
-        persistent_path = output_dir / filenames["persistent"]
+        persistent_path = (
+            output_dir / filenames["persistent"]
+        )
 
         total_saved = merge_endpoint_file(
             persistent_path,
@@ -1746,15 +1919,24 @@ def save_protocol_results(result, output_dir):
         details.get("summary") or {}
     )
 
-    details["summary"]["persistent_storage"] = storage_summary
+    details["summary"]["persistent_storage"] = (
+        storage_summary
+    )
 
-    json_path = protocols_dir / "protocol_details.json"
+    json_path = (
+        protocols_dir / "protocol_details.json"
+    )
+
     json_temp = json_path.with_suffix(
         json_path.suffix + ".tmp"
     )
 
     try:
-        with open(json_temp, "w", encoding="utf-8") as file:
+        with open(
+            json_temp,
+            "w",
+            encoding="utf-8"
+        ) as file:
             json.dump(
                 details,
                 file,
