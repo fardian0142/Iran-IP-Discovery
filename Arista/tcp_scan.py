@@ -8,12 +8,22 @@ from pathlib import Path
 
 
 CONFIG_PATH = Path(__file__).resolve().with_name("config.json")
-SUPPORTED_PROTOCOLS = ("http", "https", "socks4", "socks5")
+
+SUPPORTED_PROTOCOLS = (
+    "http",
+    "https",
+    "socks4",
+    "socks5"
+)
+
+MAX_TCP_CONCURRENCY = 1000
+QUEUE_MULTIPLIER = 8
+LOG_PROGRESS_INTERVAL = 5000
 
 
 def load_scan_config():
     try:
-        with open(CONFIG_PATH, "r", encoding="utf-8") as file:
+        with CONFIG_PATH.open("r", encoding="utf-8") as file:
             config = json.load(file)
 
         if not isinstance(config, dict):
@@ -31,26 +41,56 @@ def load_scan_config():
             f"Invalid JSON configuration: {error}"
         ) from error
 
+    except OSError as error:
+        raise RuntimeError(
+            f"Unable to read configuration: {error}"
+        ) from error
+
 
 def validate_positive_number(value, name):
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not math.isfinite(value)
-        or value <= 0
-    ):
-        raise ValueError(f"{name} must be a positive finite number")
+    if isinstance(value, bool):
+        raise ValueError(
+            f"{name} must be a positive finite number"
+        )
 
-    return float(value)
+    try:
+        normalized = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(
+            f"{name} must be a positive finite number"
+        )
+
+    if not math.isfinite(normalized) or normalized <= 0:
+        raise ValueError(
+            f"{name} must be a positive finite number"
+        )
+
+    return normalized
 
 
 def validate_positive_integer(value, name):
     if (
-        not isinstance(value, int)
-        or isinstance(value, bool)
+        isinstance(value, bool)
+        or not isinstance(value, int)
         or value < 1
     ):
-        raise ValueError(f"{name} must be a positive integer")
+        raise ValueError(
+            f"{name} must be a positive integer"
+        )
+
+    return value
+
+
+def validate_concurrency(value, name):
+    value = validate_positive_integer(
+        value,
+        name
+    )
+
+    if value > MAX_TCP_CONCURRENCY:
+        raise ValueError(
+            f"{name} cannot exceed {MAX_TCP_CONCURRENCY}"
+        )
 
     return value
 
@@ -71,7 +111,7 @@ def normalize_protocol_ports(protocol_ports):
 
         if not isinstance(values, (list, tuple, set)):
             raise ValueError(
-                f"Ports for {protocol} must be a list"
+                f"Ports for {protocol} must be a list, tuple or set"
             )
 
         if not values:
@@ -83,8 +123,8 @@ def normalize_protocol_ports(protocol_ports):
 
         for port in values:
             if (
-                not isinstance(port, int)
-                or isinstance(port, bool)
+                isinstance(port, bool)
+                or not isinstance(port, int)
                 or not 1 <= port <= 65535
             ):
                 raise ValueError(
@@ -99,8 +139,10 @@ def normalize_protocol_ports(protocol_ports):
 
 
 def normalize_ips(ips):
-    if ips is None or isinstance(ips, (str, bytes)):
-        raise ValueError("ips must be an iterable of IPv4 addresses")
+    if ips is None or isinstance(ips, (str, bytes, dict)):
+        raise ValueError(
+            "ips must be an iterable of IPv4 addresses"
+        )
 
     normalized = []
     seen = set()
@@ -119,6 +161,11 @@ def normalize_ips(ips):
             )
 
         value = value.strip()
+
+        if not value:
+            raise ValueError(
+                f"Invalid empty IP at index {index}"
+            )
 
         try:
             address = ipaddress.ip_address(value)
@@ -146,7 +193,10 @@ async def check_tcp(ip, port, timeout):
 
     try:
         _, writer = await asyncio.wait_for(
-            asyncio.open_connection(ip, port),
+            asyncio.open_connection(
+                host=ip,
+                port=port
+            ),
             timeout=timeout
         )
 
@@ -163,7 +213,7 @@ async def check_tcp(ip, port, timeout):
             try:
                 transport = writer.transport
 
-                if transport and not transport.is_closing():
+                if transport is not None and not transport.is_closing():
                     transport.abort()
 
             except Exception:
@@ -183,26 +233,36 @@ async def run_tcp_scan(
         config = load_scan_config()
 
     if not isinstance(config, dict):
-        raise ValueError("config must be a dictionary")
+        raise ValueError(
+            "config must be a dictionary"
+        )
 
     if timeout is None:
-        timeout = config.get("proxy_scan_timeout_seconds")
+        timeout = config.get(
+            "proxy_scan_timeout_seconds"
+        )
 
     if max_concurrent is None:
-        max_concurrent = config.get("proxy_scan_max_concurrent")
+        max_concurrent = config.get(
+            "proxy_scan_max_concurrent"
+        )
 
     if batch_size is None:
-        batch_size = config.get("proxy_scan_batch_size")
+        batch_size = config.get(
+            "proxy_scan_batch_size"
+        )
 
     if protocol_ports is None:
-        protocol_ports = config.get("proxy_scan_protocol_ports")
+        protocol_ports = config.get(
+            "proxy_scan_protocol_ports"
+        )
 
     timeout = validate_positive_number(
         timeout,
         "timeout"
     )
 
-    max_concurrent = validate_positive_integer(
+    max_concurrent = validate_concurrency(
         max_concurrent,
         "max_concurrent"
     )
@@ -218,6 +278,11 @@ async def run_tcp_scan(
 
     normalized_ips = normalize_ips(ips)
 
+    protocol_candidates = {
+        protocol: set()
+        for protocol in protocol_ports
+    }
+
     if not normalized_ips:
         return {
             "candidates": [],
@@ -228,7 +293,7 @@ async def run_tcp_scan(
             "total_checks": 0,
             "actual_checks": 0,
             "open_endpoints": 0,
-            "elapsed_seconds": 0
+            "elapsed_seconds": 0.0
         }
 
     ports = sorted({
@@ -241,18 +306,16 @@ async def run_tcp_scan(
 
     for protocol, protocol_values in protocol_ports.items():
         for port in protocol_values:
-            port_protocols.setdefault(port, set()).add(protocol)
+            port_protocols.setdefault(
+                port,
+                set()
+            ).add(protocol)
 
     queue = asyncio.Queue(
-        maxsize=max_concurrent * 8
+        maxsize=max_concurrent * QUEUE_MULTIPLIER
     )
 
     candidates = set()
-
-    protocol_candidates = {
-        protocol: set()
-        for protocol in protocol_ports
-    }
 
     total_checks = len(normalized_ips) * len(ports)
 
@@ -267,7 +330,11 @@ async def run_tcp_scan(
         ) // batch_size
 
         for batch_index, start in enumerate(
-            range(0, len(normalized_ips), batch_size),
+            range(
+                0,
+                len(normalized_ips),
+                batch_size
+            ),
             start=1
         ):
             batch = normalized_ips[
@@ -284,13 +351,16 @@ async def run_tcp_scan(
 
             for ip in batch:
                 for port in ports:
-                    await queue.put((ip, port))
+                    await queue.put(
+                        (ip, port)
+                    )
 
         for _ in range(max_concurrent):
             await queue.put(None)
 
     async def worker():
-        nonlocal completed, actual_checks
+        nonlocal completed
+        nonlocal actual_checks
 
         while True:
             job = await queue.get()
@@ -300,6 +370,7 @@ async def run_tcp_scan(
                     return
 
                 ip, port = job
+
                 actual_checks += 1
 
                 is_open = await check_tcp(
@@ -320,7 +391,10 @@ async def run_tcp_scan(
 
                 completed += 1
 
-                if logger and completed % 5000 == 0:
+                if (
+                    logger
+                    and completed % LOG_PROGRESS_INTERVAL == 0
+                ):
                     logger.info(
                         "TCP progress | Processed: %s/%s | Actual checks: %s | Open: %s",
                         completed,
@@ -333,12 +407,16 @@ async def run_tcp_scan(
                 queue.task_done()
 
     workers = [
-        asyncio.create_task(worker())
-        for _ in range(max_concurrent)
+        asyncio.create_task(
+            worker(),
+            name=f"tcp-worker-{index}"
+        )
+        for index in range(max_concurrent)
     ]
 
     producer_task = asyncio.create_task(
-        producer()
+        producer(),
+        name="tcp-producer"
     )
 
     try:
@@ -382,19 +460,67 @@ async def run_tcp_scan(
 
     if logger:
         logger.info(
-            "TCP completed | Checks: %s | Actual checks: %s | Unique open endpoints: %s | Duration: %ss",
+            "TCP completed | Checks: %s | Actual checks: %s | Unique open endpoints: %s | Concurrency: %s | Duration: %ss",
             total_checks,
             actual_checks,
             len(sorted_candidates),
+            max_concurrent,
             elapsed
         )
 
     return result
 
 
+def validate_endpoint(endpoint):
+    if not isinstance(endpoint, str):
+        raise ValueError(
+            "Invalid endpoint: expected a string"
+        )
+
+    if not endpoint or endpoint != endpoint.strip():
+        raise ValueError(
+            "Invalid empty or whitespace-padded endpoint"
+        )
+
+    if "\n" in endpoint or "\r" in endpoint:
+        raise ValueError(
+            "Invalid endpoint: newline characters are not allowed"
+        )
+
+    host, separator, port_text = endpoint.rpartition(":")
+
+    if not separator or not host or not port_text:
+        raise ValueError(
+            f"Invalid endpoint format: {endpoint}"
+        )
+
+    try:
+        address = ipaddress.IPv4Address(host)
+    except ValueError as error:
+        raise ValueError(
+            f"Invalid IPv4 endpoint: {endpoint}"
+        ) from error
+
+    if not port_text.isdecimal():
+        raise ValueError(
+            f"Invalid endpoint port: {endpoint}"
+        )
+
+    port = int(port_text)
+
+    if not 1 <= port <= 65535:
+        raise ValueError(
+            f"Endpoint port outside valid range: {endpoint}"
+        )
+
+    return f"{address}:{port}"
+
+
 def save_tcp_results(result, output_dir):
     if not isinstance(result, dict):
-        raise ValueError("result must be a dictionary")
+        raise ValueError(
+            "result must be a dictionary"
+        )
 
     candidates = result.get("candidates")
 
@@ -403,27 +529,36 @@ def save_tcp_results(result, output_dir):
             "result candidates must be a list, tuple or set"
         )
 
+    normalized = set()
+
+    for endpoint in candidates:
+        normalized.add(
+            validate_endpoint(endpoint)
+        )
+
     output_dir = Path(output_dir)
 
     tcp_dir = output_dir / "tcp"
-    tcp_dir.mkdir(parents=True, exist_ok=True)
+    tcp_dir.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     path = tcp_dir / "tcp_open.txt"
-    temporary = path.with_suffix(".tmp")
+    temporary = path.with_suffix(
+        path.suffix + ".tmp"
+    )
 
     try:
-        with open(
-            temporary,
+        with temporary.open(
             "w",
-            encoding="utf-8"
+            encoding="utf-8",
+            newline="\n"
         ) as file:
-            for endpoint in sorted(set(candidates)):
-                if not isinstance(endpoint, str):
-                    raise ValueError(
-                        "Invalid endpoint in candidates"
-                    )
-
-                file.write(endpoint + "\n")
+            for endpoint in sorted(normalized):
+                file.write(
+                    endpoint + "\n"
+                )
 
         temporary.replace(path)
 
