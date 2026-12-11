@@ -1,25 +1,88 @@
 
 import asyncio
+import json
 import time
 from pathlib import Path
 
 
-PROTOCOL_PORTS = {
-    "http": [
-        80, 8080, 3128, 8000, 8888, 8081, 8118, 9090,
-        8001, 8082, 8083, 8088, 8090, 8091, 8123,
-        8880, 8889, 9000, 9999, 10000
-    ],
-    "https": [
-        443, 8443, 9443, 4443, 2053, 2083, 2087, 2096, 8448
-    ],
-    "socks4": [
-        1080, 1081, 4145, 9050, 1085, 1086, 1090
-    ],
-    "socks5": [
-        1080, 1081, 1088, 9050, 9150, 1085, 1086, 1090, 10800
-    ]
-}
+CONFIG_PATH = Path(__file__).resolve().with_name("config.json")
+
+
+def load_scan_config():
+    try:
+        with open(CONFIG_PATH, "r", encoding="utf-8") as file:
+            config = json.load(file)
+
+        if not isinstance(config, dict):
+            raise ValueError("Invalid config structure")
+
+        return config
+
+    except FileNotFoundError as error:
+        raise RuntimeError(
+            f"Configuration file not found: {CONFIG_PATH}"
+        ) from error
+
+    except json.JSONDecodeError as error:
+        raise RuntimeError(
+            f"Invalid JSON configuration: {error}"
+        ) from error
+
+
+def validate_positive_number(value, name):
+    if (
+        not isinstance(value, (int, float))
+        or isinstance(value, bool)
+        or value <= 0
+    ):
+        raise ValueError(f"{name} must be a positive number")
+
+    return value
+
+
+def validate_positive_integer(value, name):
+    if (
+        not isinstance(value, int)
+        or isinstance(value, bool)
+        or value < 1
+    ):
+        raise ValueError(f"{name} must be a positive integer")
+
+    return value
+
+
+def normalize_protocol_ports(protocol_ports):
+    if not isinstance(protocol_ports, dict) or not protocol_ports:
+        raise ValueError("protocol_ports must be a non-empty dictionary")
+
+    normalized = {}
+
+    for protocol, values in protocol_ports.items():
+        if protocol not in ("http", "https", "socks4", "socks5"):
+            raise ValueError(f"Unsupported protocol: {protocol}")
+
+        if not isinstance(values, list) or not values:
+            raise ValueError(
+                f"Ports for {protocol} must be a non-empty list"
+            )
+
+        ports = set()
+
+        for port in values:
+            if (
+                not isinstance(port, int)
+                or isinstance(port, bool)
+                or not 1 <= port <= 65535
+            ):
+                raise ValueError(
+                    f"Invalid port {port} for protocol {protocol}"
+                )
+
+            ports.add(port)
+
+        normalized[protocol] = sorted(ports)
+
+    return normalized
 
 
 async def check_tcp(ip, port, timeout):
@@ -30,6 +93,7 @@ async def check_tcp(ip, port, timeout):
             asyncio.open_connection(ip, port),
             timeout=timeout
         )
+
         return True
 
     except asyncio.CancelledError:
@@ -45,44 +109,61 @@ async def check_tcp(ip, port, timeout):
 
                 if transport and not transport.is_closing():
                     transport.abort()
+
             except Exception:
                 pass
 
 
 async def run_tcp_scan(
     ips,
-    timeout=1.5,
-    max_concurrent=400,
-    batch_size=500,
-    logger=None
+    timeout=None,
+    max_concurrent=None,
+    batch_size=None,
+    logger=None,
+    protocol_ports=None,
+    config=None
 ):
-    if (
-        not isinstance(max_concurrent, int)
-        or isinstance(max_concurrent, bool)
-        or max_concurrent < 1
-    ):
-        raise ValueError("max_concurrent must be a positive integer")
+    if config is None:
+        config = load_scan_config()
 
-    if (
-        not isinstance(batch_size, int)
-        or isinstance(batch_size, bool)
-        or batch_size < 1
-    ):
-        raise ValueError("batch_size must be a positive integer")
+    if not isinstance(config, dict):
+        raise ValueError("config must be a dictionary")
 
-    if (
-        not isinstance(timeout, (int, float))
-        or isinstance(timeout, bool)
-        or timeout <= 0
-    ):
-        raise ValueError("timeout must be a positive number")
+    if timeout is None:
+        timeout = config.get("proxy_scan_timeout_seconds")
+
+    if max_concurrent is None:
+        max_concurrent = config.get("proxy_scan_max_concurrent")
+
+    if batch_size is None:
+        batch_size = config.get("proxy_scan_batch_size")
+
+    if protocol_ports is None:
+        protocol_ports = config.get("proxy_scan_protocol_ports")
+
+    timeout = validate_positive_number(
+        timeout,
+        "timeout"
+    )
+
+    max_concurrent = validate_positive_integer(
+        max_concurrent,
+        "max_concurrent"
+    )
+
+    batch_size = validate_positive_integer(
+        batch_size,
+        "batch_size"
+    )
+
+    protocol_ports = normalize_protocol_ports(protocol_ports)
 
     if not ips:
         return {
             "candidates": [],
             "protocol_candidates": {
                 protocol: []
-                for protocol in PROTOCOL_PORTS
+                for protocol in protocol_ports
             },
             "total_checks": 0,
             "actual_checks": 0,
@@ -92,28 +173,32 @@ async def run_tcp_scan(
 
     ports = sorted({
         port
-        for values in PROTOCOL_PORTS.values()
+        for values in protocol_ports.values()
         for port in values
     })
 
     port_protocols = {}
 
-    for protocol, protocol_ports in PROTOCOL_PORTS.items():
-        for port in protocol_ports:
+    for protocol, protocol_values in protocol_ports.items():
+        for port in protocol_values:
             port_protocols.setdefault(port, set()).add(protocol)
 
-    queue = asyncio.Queue(maxsize=max_concurrent * 8)
+    queue = asyncio.Queue(
+        maxsize=max_concurrent * 8
+    )
 
     candidates = set()
+
     protocol_candidates = {
         protocol: set()
-        for protocol in PROTOCOL_PORTS
+        for protocol in protocol_ports
     }
 
     total_checks = len(ips) * len(ports)
     completed = 0
     actual_checks = 0
     opened = 0
+
     started = time.monotonic()
 
     batches = [
@@ -159,6 +244,7 @@ async def run_tcp_scan(
 
                 if is_open:
                     endpoint = f"{ip}:{port}"
+
                     candidates.add(endpoint)
                     opened += 1
 
@@ -236,6 +322,7 @@ async def run_tcp_scan(
 
 def save_tcp_results(result, output_dir):
     output_dir = Path(output_dir)
+
     tcp_dir = output_dir / "tcp"
     tcp_dir.mkdir(parents=True, exist_ok=True)
 
