@@ -1,3 +1,4 @@
+
 {
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
@@ -21,6 +22,17 @@
 
   "proxy_scan_tls_max_concurrent": 150,
   "proxy_scan_protocol_max_concurrent": 150,
+  "proxy_scan_protocol_timeout_seconds": 2.5,
+
+  "proxy_scan_sni_hosts": [
+    "www.cloudflare.com",
+    "www.google.com",
+    "www.microsoft.com",
+    "www.apple.com"
+  ],
+
+  "proxy_scan_socks5_username": "",
+  "proxy_scan_socks5_password": "",
 
   "proxy_scan_protocol_ports": {
     "http": [
