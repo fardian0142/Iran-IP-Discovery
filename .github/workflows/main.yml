@@ -52,7 +52,7 @@ jobs:
         run: python Arista/main.py
 
       - name: Upload scan reports
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: iran-ip-discovery-${{ github.run_id }}-${{ github.run_attempt }}
@@ -70,7 +70,7 @@ jobs:
           retention-days: 1
 
       - name: Delete previous artifacts
-        if: always()
+        if: success()
         env:
           GH_TOKEN: ${{ github.token }}
           CURRENT_ARTIFACT: iran-ip-discovery-${{ github.run_id }}-${{ github.run_attempt }}
