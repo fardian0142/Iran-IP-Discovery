@@ -73,7 +73,8 @@ async def run_pipeline(
     timeout,
     max_concurrent,
     batch_size,
-    validation_targets
+    validation_targets,
+    config=None
 ):
     started = time.monotonic()
 
@@ -212,7 +213,8 @@ async def run_pipeline(
                 1,
                 min(max_concurrent, 150)
             ),
-            logger=protocol_logger
+            logger=protocol_logger,
+            config=config
         )
 
         save_protocol_results(
@@ -326,7 +328,8 @@ def run_proxy_scan(
     batch_size=500,
     max_file_size_mb=5,
     validation_targets=None,
-    logger=None
+    logger=None,
+    config=None
 ):
     return asyncio.run(
         run_pipeline(
@@ -336,6 +339,7 @@ def run_proxy_scan(
             timeout=timeout,
             max_concurrent=max_concurrent,
             batch_size=batch_size,
-            validation_targets=validation_targets
+            validation_targets=validation_targets,
+            config=config
         )
     )
