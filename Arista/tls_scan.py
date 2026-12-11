@@ -1,14 +1,27 @@
 import asyncio
 import json
+import os
 import ssl
+import tempfile
 import time
 from pathlib import Path
 
 
-def build_tls_context():
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
+DEFAULT_SNI_HOSTS = (
+    "www.cloudflare.com",
+    "www.google.com"
+)
+
+DEFAULT_TLS_CONCURRENCY = 150
+DEFAULT_TLS_TIMEOUT = 2.5
+
+
+def build_tls_context(verify_certificate=False):
+    context = ssl.create_default_context()
+
+    if not verify_certificate:
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
 
     try:
         context.set_alpn_protocols(["h2", "http/1.1"])
@@ -42,20 +55,77 @@ def normalize_sni_hosts(validation_targets):
         if host not in hosts:
             hosts.append(host)
 
-    if not hosts:
-        hosts = [
-            "www.cloudflare.com",
-            "www.google.com"
-        ]
-
-    return hosts
+    return hosts or list(DEFAULT_SNI_HOSTS)
 
 
-async def probe_tls(ip, port, sni, timeout):
+def normalize_endpoints(tcp_candidates):
+    endpoints = set()
+
+    for endpoint in tcp_candidates or []:
+        try:
+            if isinstance(endpoint, dict):
+                ip = str(endpoint.get("ip", "")).strip()
+                port = int(endpoint.get("port"))
+            elif isinstance(endpoint, (tuple, list)) and len(endpoint) == 2:
+                ip = str(endpoint[0]).strip()
+                port = int(endpoint[1])
+            else:
+                ip, port_text = str(endpoint).rsplit(":", 1)
+                ip = ip.strip()
+                port = int(port_text)
+
+            if (
+                not ip
+                or any(char.isspace() for char in ip)
+                or not 1 <= port <= 65535
+            ):
+                continue
+
+            endpoints.add((ip, port))
+
+        except (ValueError, TypeError, AttributeError):
+            continue
+
+    return sorted(endpoints)
+
+
+def get_certificate_details(ssl_object):
+    certificate = {}
+    certificate_binary = b""
+
+    try:
+        certificate = ssl_object.getpeercert() or {}
+    except (ssl.SSLError, ValueError):
+        pass
+
+    try:
+        certificate_binary = (
+            ssl_object.getpeercert(binary_form=True) or b""
+        )
+    except (ssl.SSLError, ValueError):
+        pass
+
+    return {
+        "certificate_size": len(certificate_binary),
+        "certificate_subject": certificate.get("subject", []),
+        "certificate_issuer": certificate.get("issuer", []),
+        "certificate_not_before": certificate.get("notBefore"),
+        "certificate_not_after": certificate.get("notAfter"),
+        "certificate_verified": bool(certificate)
+    }
+
+
+async def probe_tls(
+    ip,
+    port,
+    sni,
+    timeout,
+    verify_certificate=False
+):
     writer = None
 
     try:
-        context = build_tls_context()
+        context = build_tls_context(verify_certificate)
 
         _, writer = await asyncio.wait_for(
             asyncio.open_connection(
@@ -73,20 +143,8 @@ async def probe_tls(ip, port, sni, timeout):
         if ssl_object is None:
             return None
 
-        certificate = ssl_object.getpeercert()
         cipher = ssl_object.cipher()
-
-        try:
-            certificate_binary = ssl_object.getpeercert(
-                binary_form=True
-            )
-            certificate_size = (
-                len(certificate_binary)
-                if certificate_binary
-                else 0
-            )
-        except Exception:
-            certificate_size = 0
+        certificate_details = get_certificate_details(ssl_object)
 
         return {
             "ip": ip,
@@ -95,9 +153,13 @@ async def probe_tls(ip, port, sni, timeout):
             "tls_version": ssl_object.version(),
             "cipher": cipher[0] if cipher else None,
             "alpn": ssl_object.selected_alpn_protocol(),
-            "certificate_size": certificate_size,
-            "certificate_subject": certificate.get("subject", []),
-            "certificate_issuer": certificate.get("issuer", []),
+            **certificate_details,
+            "certificate_validation": (
+                "verified"
+                if verify_certificate
+                else "not_verified"
+            ),
+            "http_response_checked": False,
             "status": "tls_open"
         }
 
@@ -121,9 +183,10 @@ async def probe_tls(ip, port, sni, timeout):
 async def run_tls_scan(
     tcp_candidates,
     validation_targets,
-    timeout=2.5,
-    max_concurrent=150,
-    logger=None
+    timeout=DEFAULT_TLS_TIMEOUT,
+    max_concurrent=DEFAULT_TLS_CONCURRENCY,
+    logger=None,
+    verify_certificate=False
 ):
     if (
         not isinstance(max_concurrent, int)
@@ -139,43 +202,31 @@ async def run_tls_scan(
     ):
         raise ValueError("timeout must be a positive number")
 
+    if not isinstance(verify_certificate, bool):
+        raise ValueError("verify_certificate must be a boolean")
+
     started = time.monotonic()
 
     sni_hosts = normalize_sni_hosts(validation_targets)
-
-    endpoints = set()
-
-    for endpoint in tcp_candidates:
-        try:
-            ip, port_text = endpoint.rsplit(":", 1)
-            port = int(port_text)
-
-            if not 1 <= port <= 65535:
-                continue
-
-            endpoints.add((ip, port))
-
-        except (ValueError, AttributeError):
-            continue
-
-    endpoints = sorted(endpoints)
+    endpoints = normalize_endpoints(tcp_candidates)
 
     queue = asyncio.Queue(maxsize=max_concurrent * 4)
 
     results = {}
     processed_checks = 0
     actual_checks = 0
+    failed_checks = 0
     total = len(endpoints) * len(sni_hosts)
 
     async def producer():
-        for ip, port in endpoints:
-            await queue.put((ip, port))
+        for endpoint in endpoints:
+            await queue.put(endpoint)
 
         for _ in range(max_concurrent):
             await queue.put(None)
 
     async def worker():
-        nonlocal processed_checks, actual_checks
+        nonlocal processed_checks, actual_checks, failed_checks
 
         while True:
             job = await queue.get()
@@ -193,7 +244,8 @@ async def run_tls_scan(
                         ip,
                         port,
                         sni,
-                        timeout
+                        timeout,
+                        verify_certificate=verify_certificate
                     )
 
                     processed_checks += 1
@@ -203,13 +255,16 @@ async def run_tls_scan(
                         results[key] = result
                         break
 
+                    failed_checks += 1
+
                     if logger and processed_checks % 250 == 0:
                         logger.info(
-                            "TLS progress | Processed: %s/%s | Actual checks: %s | TLS endpoints: %s",
+                            "TLS progress | Processed: %s/%s | Actual checks: %s | TLS endpoints: %s | Failed: %s",
                             processed_checks,
                             total,
                             actual_checks,
-                            len(results)
+                            len(results),
+                            failed_checks
                         )
 
             finally:
@@ -254,17 +309,23 @@ async def run_tls_scan(
         "actual_checks": actual_checks,
         "planned_checks": total,
         "tls_open": len(results),
+        "failed_checks": failed_checks,
+        "tcp_endpoints": len(endpoints),
         "sni_hosts": sni_hosts,
+        "verify_certificate": verify_certificate,
+        "diagnostic_only": True,
+        "tls_failure_excludes_endpoint": False,
         "elapsed_seconds": elapsed
     }
 
     if logger:
         logger.info(
-            "TLS completed | Planned: %s | Processed: %s | Actual checks: %s | TLS endpoints: %s | Duration: %ss",
+            "TLS completed | Planned: %s | Processed: %s | Actual checks: %s | TLS endpoints: %s | Failed: %s | Duration: %ss",
             total,
             processed_checks,
             actual_checks,
             len(results),
+            failed_checks,
             elapsed
         )
 
@@ -279,25 +340,51 @@ def save_tls_results(result, output_dir):
     text_path = tls_dir / "tls_open.txt"
     json_path = tls_dir / "tls_details.json"
 
-    text_temp = text_path.with_suffix(".tmp")
-    json_temp = json_path.with_suffix(".tmp")
+    temp_paths = []
 
-    with open(text_temp, "w", encoding="utf-8") as file:
-        for item in result["results"]:
-            file.write(
-                f'{item["ip"]}:{item["port"]}\n'
-            )
-
-    with open(json_temp, "w", encoding="utf-8") as file:
-        json.dump(
-            result,
-            file,
-            ensure_ascii=False,
-            indent=2
+    try:
+        text_fd, text_temp_name = tempfile.mkstemp(
+            prefix=".tls_open_",
+            suffix=".tmp",
+            dir=tls_dir
         )
-        file.write("\n")
+        temp_paths.append(Path(text_temp_name))
 
-    text_temp.replace(text_path)
-    json_temp.replace(json_path)
+        json_fd, json_temp_name = tempfile.mkstemp(
+            prefix=".tls_details_",
+            suffix=".tmp",
+            dir=tls_dir
+        )
+        temp_paths.append(Path(json_temp_name))
+
+        with os.fdopen(text_fd, "w", encoding="utf-8") as file:
+            for item in result.get("results", []):
+                file.write(
+                    f'{item["ip"]}:{item["port"]}\n'
+                )
+            file.flush()
+            os.fsync(file.fileno())
+
+        with os.fdopen(json_fd, "w", encoding="utf-8") as file:
+            json.dump(
+                result,
+                file,
+                ensure_ascii=False,
+                indent=2
+            )
+            file.write("\n")
+            file.flush()
+            os.fsync(file.fileno())
+
+        os.replace(temp_paths[0], text_path)
+        os.replace(temp_paths[1], json_path)
+
+    except BaseException:
+        for temp_path in temp_paths:
+            try:
+                temp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise
 
     return text_path, json_path
