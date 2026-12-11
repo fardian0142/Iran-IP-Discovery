@@ -1,10 +1,13 @@
 
 import argparse
+import ipaddress
 import json
 import logging
+import math
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from downloader import download_source
 from processor import process_cidrs
@@ -17,9 +20,154 @@ DEFAULT_CONFIG = BASE_DIR / "config.json"
 OUTPUT_DIR = PROJECT_DIR / "output"
 
 
+def validate_http_url(value, setting_name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{setting_name} must be a non-empty string")
+
+    value = value.strip()
+
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError(f"Invalid URL in {setting_name}: {value}") from exc
+
+    if (
+        parsed.scheme.lower() not in ("http", "https")
+        or not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or any(ord(char) < 32 or ord(char) == 127 for char in value)
+        or (port is not None and not 1 <= port <= 65535)
+    ):
+        raise ValueError(f"Invalid HTTP/HTTPS URL in {setting_name}: {value}")
+
+    return value
+
+
+def validate_hostname(value, setting_name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{setting_name} must be a non-empty hostname")
+
+    value = value.strip().rstrip(".")
+
+    if (
+        not value
+        or any(char in value for char in "/:@?#")
+        or any(char.isspace() for char in value)
+        or any(ord(char) < 33 or ord(char) == 127 for char in value)
+    ):
+        raise ValueError(f"Invalid hostname in {setting_name}: {value}")
+
+    try:
+        ipaddress.ip_address(value)
+        return value
+    except ValueError:
+        pass
+
+    try:
+        normalized = value.encode("idna").decode("ascii").lower()
+    except UnicodeError as exc:
+        raise ValueError(
+            f"Invalid hostname in {setting_name}: {value}"
+        ) from exc
+
+    if len(normalized) > 253:
+        raise ValueError(f"Hostname too long in {setting_name}")
+
+    labels = normalized.split(".")
+
+    for label in labels:
+        if (
+            not label
+            or len(label) > 63
+            or label.startswith("-")
+            or label.endswith("-")
+            or not all(
+                char.isalnum() or char == "-"
+                for char in label
+            )
+        ):
+            raise ValueError(
+                f"Invalid hostname in {setting_name}: {value}"
+            )
+
+    return normalized
+
+
+def validate_config_targets(config):
+    targets = config.get("validation_targets")
+
+    if not isinstance(targets, list) or not targets:
+        raise ValueError("validation_targets must be a non-empty list")
+
+    for target in targets:
+        if not isinstance(target, dict):
+            raise ValueError("Invalid validation target")
+
+        host = validate_hostname(
+            target.get("host"),
+            "validation_targets.host"
+        )
+
+        port = target.get("port")
+        http_port = target.get("http_port", 80)
+        path = target.get("path", "/")
+        proxy_sni = target.get("proxy_sni")
+
+        if (
+            not isinstance(port, int)
+            or isinstance(port, bool)
+            or not 1 <= port <= 65535
+        ):
+            raise ValueError(
+                f"Invalid validation target port: {target}"
+            )
+
+        if (
+            not isinstance(http_port, int)
+            or isinstance(http_port, bool)
+            or not 1 <= http_port <= 65535
+        ):
+            raise ValueError(
+                f"Invalid validation target HTTP port: {target}"
+            )
+
+        if (
+            not isinstance(path, str)
+            or not path.startswith("/")
+            or any(
+                ord(char) < 32 or ord(char) == 127
+                for char in path
+            )
+        ):
+            raise ValueError(
+                f"Invalid validation target path: {target}"
+            )
+
+        target["host"] = host
+        target["port"] = port
+        target["http_port"] = http_port
+        target["path"] = path
+
+        if proxy_sni is not None:
+            target["proxy_sni"] = validate_hostname(
+                proxy_sni,
+                "validation_targets.proxy_sni"
+            )
+
+
 def load_config(path):
-    with open(path, "r", encoding="utf-8") as file:
-        config = json.load(file)
+    config_path = Path(path)
+
+    try:
+        with open(config_path, "r", encoding="utf-8") as file:
+            config = json.load(file)
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"Invalid JSON configuration: {exc}"
+        ) from exc
 
     if not isinstance(config, dict):
         raise ValueError("Configuration must be a JSON object")
@@ -28,50 +176,49 @@ def load_config(path):
     has_multiple = "source_urls" in config
 
     if has_single and has_multiple:
-        raise ValueError("Cannot use both 'source_url' and 'source_urls'")
+        raise ValueError(
+            "Cannot use both 'source_url' and 'source_urls'"
+        )
 
     if not has_single and not has_multiple:
-        raise ValueError("Missing config key: 'source_url' or 'source_urls'")
+        raise ValueError(
+            "Missing config key: 'source_url' or 'source_urls'"
+        )
 
     if has_single:
-        url = config["source_url"]
-
-        if not isinstance(url, str) or not url.strip():
-            raise ValueError("source_url must be a non-empty string")
-
-        config["source_urls"] = [url.strip()]
+        config["source_urls"] = [
+            validate_http_url(
+                config["source_url"],
+                "source_url"
+            )
+        ]
         del config["source_url"]
-
     else:
         urls = config["source_urls"]
 
         if not isinstance(urls, list) or not urls:
-            raise ValueError("source_urls must be a non-empty list")
+            raise ValueError(
+                "source_urls must be a non-empty list"
+            )
 
-        valid_urls = []
-
-        for url in urls:
-            if not isinstance(url, str) or not url.strip():
-                raise ValueError(
-                    "Each entry in source_urls must be a non-empty string"
-                )
-
-            valid_urls.append(url.strip())
-
-        config["source_urls"] = valid_urls
+        config["source_urls"] = [
+            validate_http_url(url, "source_urls")
+            for url in urls
+        ]
 
     if len(set(config["source_urls"])) != len(config["source_urls"]):
         raise ValueError("Duplicate URLs found in source_urls")
-
-    if "batch_size" not in config:
-        raise ValueError("Missing config key: batch_size")
 
     defaults = {
         "max_prefix_length": 32,
         "request_timeout_seconds": 30,
         "download_retries": 4,
         "retry_backoff_seconds": 2,
+        "allow_single_ipv4": True,
+        "keep_batch_files": True,
+        "proxy_scan_enabled": False,
         "proxy_scan_max_ips": 10000,
+        "proxy_scan_timeout_seconds": 1.5,
         "proxy_scan_max_concurrent": 400,
         "proxy_scan_batch_size": 500,
         "proxy_scan_max_file_size_mb": 5,
@@ -85,8 +232,15 @@ def load_config(path):
     for key, default in defaults.items():
         config.setdefault(key, default)
 
+    if (
+        "batch_size" not in config
+        or not isinstance(config["batch_size"], int)
+        or isinstance(config["batch_size"], bool)
+        or config["batch_size"] < 1
+    ):
+        raise ValueError("batch_size must be a positive integer")
+
     integer_settings = {
-        "batch_size": (1, None),
         "max_prefix_length": (0, 32),
         "request_timeout_seconds": (1, 300),
         "download_retries": (1, 20),
@@ -100,26 +254,25 @@ def load_config(path):
     }
 
     for key, (minimum, maximum) in integer_settings.items():
-        value = config.get(key)
+        value = config[key]
 
         if (
             not isinstance(value, int)
             or isinstance(value, bool)
             or value < minimum
-            or (maximum is not None and value > maximum)
+            or value > maximum
         ):
-            if maximum is None:
-                expected = f"at least {minimum}"
-            else:
-                expected = f"between {minimum} and {maximum}"
+            raise ValueError(
+                f"{key} must be an integer between "
+                f"{minimum} and {maximum}"
+            )
 
-            raise ValueError(f"{key} must be an integer {expected}")
-
-    timeout = config.get("proxy_scan_timeout_seconds", 1.5)
+    timeout = config["proxy_scan_timeout_seconds"]
 
     if (
         not isinstance(timeout, (int, float))
         or isinstance(timeout, bool)
+        or not math.isfinite(timeout)
         or not 0.1 <= timeout <= 60
     ):
         raise ValueError(
@@ -141,61 +294,8 @@ def load_config(path):
         if not isinstance(config[key], bool):
             raise ValueError(f"{key} must be a boolean")
 
-    config.setdefault("allow_single_ipv4", True)
-    config.setdefault("keep_batch_files", True)
-    config.setdefault("proxy_scan_enabled", False)
-
     if config["proxy_scan_enabled"]:
-        targets = config.get("validation_targets")
-
-        if not isinstance(targets, list) or not targets:
-            raise ValueError(
-                "validation_targets must be a non-empty list"
-            )
-
-        for target in targets:
-            if not isinstance(target, dict):
-                raise ValueError("Invalid validation target")
-
-            host = target.get("host")
-            port = target.get("port")
-            http_port = target.get("http_port", 80)
-            path = target.get("path", "/")
-            proxy_sni = target.get("proxy_sni")
-
-            if (
-                not isinstance(host, str)
-                or not host.strip()
-                or any(char in host for char in "/:@?#")
-                or any(char.isspace() for char in host)
-                or not isinstance(port, int)
-                or isinstance(port, bool)
-                or not 1 <= port <= 65535
-                or not isinstance(http_port, int)
-                or isinstance(http_port, bool)
-                or not 1 <= http_port <= 65535
-                or not isinstance(path, str)
-                or not path.startswith("/")
-                or "\r" in path
-                or "\n" in path
-                or (
-                    proxy_sni is not None
-                    and (
-                        not isinstance(proxy_sni, str)
-                        or any(char in proxy_sni for char in "/:@?#")
-                        or any(char.isspace() for char in proxy_sni)
-                    )
-                )
-            ):
-                raise ValueError(
-                    f"Invalid validation target: {target}"
-                )
-
-            target["host"] = host.strip()
-            target["path"] = path
-
-            if proxy_sni is not None:
-                target["proxy_sni"] = proxy_sni.strip()
+        validate_config_targets(config)
 
     return config
 
@@ -213,10 +313,13 @@ def save_summary(summary, output_dir):
                 summary,
                 file,
                 ensure_ascii=False,
-                indent=2
+                indent=2,
+                allow_nan=False
             )
             file.write("\n")
             file.flush()
+            import os
+            os.fsync(file.fileno())
 
         temporary_path.replace(summary_path)
 
@@ -254,6 +357,20 @@ def log_summary(logger, summary):
     tls = scan_summary.get("tls", {})
     protocol = scan_summary.get("protocol_check", {})
 
+    if not isinstance(tcp, dict):
+        tcp = {}
+
+    if not isinstance(tls, dict):
+        tls = {}
+
+    if not isinstance(protocol, dict):
+        protocol = {}
+
+    protocols = protocol.get("protocols", {})
+
+    if not isinstance(protocols, dict):
+        protocols = {}
+
     logger.info(
         "Endpoint scan completed | Sampled IPs: %s | "
         "TCP checks: %s | TCP open: %s | "
@@ -269,14 +386,17 @@ def log_summary(logger, summary):
         "Protocol validation | Checks: %s | "
         "HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s",
         protocol.get("actual_checks", protocol.get("total_checks", 0)),
-        protocol.get("protocols", {}).get("http", 0),
-        protocol.get("protocols", {}).get("https", 0),
-        protocol.get("protocols", {}).get("socks4", 0),
-        protocol.get("protocols", {}).get("socks5", 0)
+        protocols.get("http", 0),
+        protocols.get("https", 0),
+        protocols.get("socks4", 0),
+        protocols.get("socks5", 0)
     )
 
 
 def download_sources(source_urls, output_dir, config, logger):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
     combined_content = []
     successful_sources = []
     failed_sources = []
@@ -307,7 +427,9 @@ def download_sources(source_urls, output_dir, config, logger):
                 not temp_source_path.is_file()
                 or temp_source_path.stat().st_size == 0
             ):
-                raise ValueError("Downloaded source file is empty or missing")
+                raise ValueError(
+                    "Downloaded source file is empty or missing"
+                )
 
             with open(
                 temp_source_path,
@@ -318,9 +440,12 @@ def download_sources(source_urls, output_dir, config, logger):
                 content = file.read()
 
             if not content.strip():
-                raise ValueError("Downloaded source contains no usable text")
+                raise ValueError(
+                    "Downloaded source contains no usable text"
+                )
 
             combined_content.append(content)
+
             successful_sources.append({
                 "url": url,
                 "downloaded_bytes": downloaded_bytes
@@ -358,13 +483,23 @@ def download_sources(source_urls, output_dir, config, logger):
         )
 
     source_path = output_dir / "source_latest.txt"
+    temporary_path = output_dir / "source_latest.txt.tmp"
 
-    with open(source_path, "w", encoding="utf-8") as file:
-        file.write("\n".join(combined_content))
-        file.flush()
+    try:
+        with open(temporary_path, "w", encoding="utf-8") as file:
+            file.write("\n".join(combined_content))
+            file.flush()
 
-    if not source_path.is_file() or source_path.stat().st_size == 0:
-        raise ValueError("Combined source file is empty")
+            import os
+            os.fsync(file.fileno())
+
+        if not temporary_path.is_file() or temporary_path.stat().st_size == 0:
+            raise ValueError("Combined source file is empty")
+
+        temporary_path.replace(source_path)
+
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
     logger.info(
         "Source download completed | Successful: %s/%s | Failed: %s",
@@ -472,6 +607,7 @@ def main():
         summary["source_urls"] = config["source_urls"]
         summary["successful_sources"] = successful_sources
         summary["failed_sources"] = failed_sources
+
         summary["source_download_summary"] = {
             "total": len(config["source_urls"]),
             "successful": len(successful_sources),
