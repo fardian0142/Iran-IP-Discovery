@@ -74,7 +74,6 @@ def load_config(path):
         "proxy_scan_max_concurrent": 400,
         "proxy_scan_batch_size": 500,
         "proxy_scan_max_file_size_mb": 5,
-        "protocol_persistent_max_file_size_mb": 5,
         "proxy_scan_http_forward_enabled": True,
         "proxy_scan_socks4_classic_fallback_enabled": True,
         "proxy_scan_verify_target_tls": True,
@@ -84,10 +83,6 @@ def load_config(path):
 
     for key, default in defaults.items():
         config.setdefault(key, default)
-
-    config.setdefault("allow_single_ipv4", True)
-    config.setdefault("keep_batch_files", True)
-    config.setdefault("proxy_scan_enabled", False)
 
     integer_settings = {
         "batch_size": (1, None),
@@ -119,22 +114,6 @@ def load_config(path):
 
             raise ValueError(f"{key} must be an integer {expected}")
 
-    persistent_mb = config.get(
-        "protocol_persistent_max_file_size_mb",
-        5
-    )
-
-    if (
-        not isinstance(persistent_mb, (int, float))
-        or isinstance(persistent_mb, bool)
-        or not 0 < persistent_mb <= 1024
-    ):
-        raise ValueError(
-            "protocol_persistent_max_file_size_mb must be between 0 and 1024"
-        )
-
-    config["protocol_persistent_max_file_size_mb"] = float(persistent_mb)
-
     timeout = config.get("proxy_scan_timeout_seconds", 1.5)
 
     if (
@@ -160,6 +139,10 @@ def load_config(path):
     for key in boolean_settings:
         if not isinstance(config[key], bool):
             raise ValueError(f"{key} must be a boolean")
+
+    config.setdefault("allow_single_ipv4", True)
+    config.setdefault("keep_batch_files", True)
+    config.setdefault("proxy_scan_enabled", False)
 
     if config["proxy_scan_enabled"]:
         targets = config.get("validation_targets")
@@ -203,7 +186,9 @@ def load_config(path):
                     )
                 )
             ):
-                raise ValueError(f"Invalid validation target: {target}")
+                raise ValueError(
+                    f"Invalid validation target: {target}"
+                )
 
             target["host"] = host.strip()
             target["path"] = path
@@ -223,7 +208,12 @@ def save_summary(summary, output_dir):
 
     try:
         with open(temporary_path, "w", encoding="utf-8") as file:
-            json.dump(summary, file, ensure_ascii=False, indent=2)
+            json.dump(
+                summary,
+                file,
+                ensure_ascii=False,
+                indent=2
+            )
             file.write("\n")
             file.flush()
 
@@ -264,7 +254,9 @@ def log_summary(logger, summary):
     protocol = scan_summary.get("protocol_check", {})
 
     logger.info(
-        "Endpoint scan completed | Sampled IPs: %s | TCP checks: %s | TCP open: %s | TLS checks: %s | TLS open: %s",
+        "Endpoint scan completed | Sampled IPs: %s | "
+        "TCP checks: %s | TCP open: %s | "
+        "TLS checks: %s | TLS open: %s",
         scan_summary.get("sampled_ips", 0),
         tcp.get("actual_checks", tcp.get("total_checks", 0)),
         tcp.get("open_endpoints", 0),
@@ -273,7 +265,8 @@ def log_summary(logger, summary):
     )
 
     logger.info(
-        "Protocol validation | Checks: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s",
+        "Protocol validation | Checks: %s | "
+        "HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s",
         protocol.get("actual_checks", protocol.get("total_checks", 0)),
         protocol.get("protocols", {}).get("http", 0),
         protocol.get("protocols", {}).get("https", 0),
@@ -313,9 +306,7 @@ def download_sources(source_urls, output_dir, config, logger):
                 not temp_source_path.is_file()
                 or temp_source_path.stat().st_size == 0
             ):
-                raise ValueError(
-                    "Downloaded source file is empty or missing"
-                )
+                raise ValueError("Downloaded source file is empty or missing")
 
             with open(
                 temp_source_path,
@@ -326,9 +317,7 @@ def download_sources(source_urls, output_dir, config, logger):
                 content = file.read()
 
             if not content.strip():
-                raise ValueError(
-                    "Downloaded source contains no usable text"
-                )
+                raise ValueError("Downloaded source contains no usable text")
 
             combined_content.append(content)
             successful_sources.append({
@@ -391,7 +380,10 @@ def main():
         description="Iran IPv4 CIDR Discovery Pipeline"
     )
 
-    parser.add_argument("--config", default=str(DEFAULT_CONFIG))
+    parser.add_argument(
+        "--config",
+        default=str(DEFAULT_CONFIG)
+    )
 
     args = parser.parse_args()
 
@@ -402,7 +394,10 @@ def main():
     try:
         config = load_config(args.config)
 
-        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        OUTPUT_DIR.mkdir(
+            parents=True,
+            exist_ok=True
+        )
 
         logger = configure_logging(OUTPUT_DIR)
 
@@ -428,8 +423,7 @@ def main():
             allow_single_ipv4=config["allow_single_ipv4"],
             max_prefix_length=config["max_prefix_length"],
             keep_batch_files=config["keep_batch_files"],
-            logger=logger,
-            write_summary=False
+            logger=logger
         )
 
         if not isinstance(summary, dict):
@@ -441,7 +435,9 @@ def main():
             logger.info("Stage 3: Starting TCP/TLS pipeline")
 
             normalized_cidrs_file = (
-                OUTPUT_DIR / "cidrs" / "normalized_cidrs.txt"
+                OUTPUT_DIR
+                / "cidrs"
+                / "normalized_cidrs.txt"
             )
 
             if not normalized_cidrs_file.is_file():
@@ -459,7 +455,7 @@ def main():
                 timeout=config["proxy_scan_timeout_seconds"],
                 max_concurrent=config["proxy_scan_max_concurrent"],
                 batch_size=config["proxy_scan_batch_size"],
-                max_file_size_mb=config["protocol_persistent_max_file_size_mb"],
+                max_file_size_mb=config["proxy_scan_max_file_size_mb"],
                 validation_targets=config.get("validation_targets", []),
                 logger=logger,
                 config=config
@@ -482,7 +478,8 @@ def main():
         }
 
         summary["elapsed_seconds"] = round(
-            time.monotonic() - started, 3
+            time.monotonic() - started,
+            3
         )
 
         save_summary(summary, OUTPUT_DIR)
