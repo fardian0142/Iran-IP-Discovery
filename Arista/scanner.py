@@ -12,6 +12,13 @@ from tls_scan import run_tls_scan, save_tls_results
 from protocol_check import run_protocol_check, save_protocol_results
 
 
+PROTOCOLS = ("http", "https", "socks4", "socks5")
+
+DEFAULT_TLS_CONCURRENCY = 150
+DEFAULT_PROTOCOL_CONCURRENCY = 150
+MIN_VALIDATION_TIMEOUT = 2.5
+
+
 def clean_logs(output_dir):
     log_dir = Path(output_dir) / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -32,9 +39,15 @@ def create_stage_logger(name, output_dir):
     for handler in logger.handlers[:]:
         try:
             handler.flush()
-        finally:
+        except Exception:
+            pass
+
+        try:
             handler.close()
-            logger.removeHandler(handler)
+        except Exception:
+            pass
+
+        logger.removeHandler(handler)
 
     formatter = logging.Formatter(
         "%(asctime)s | %(levelname)s | %(message)s",
@@ -77,7 +90,9 @@ def save_json_atomic(path, data):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary = path.with_suffix(
+        path.suffix + ".tmp"
+    )
 
     try:
         with temporary.open("w", encoding="utf-8") as file:
@@ -85,7 +100,8 @@ def save_json_atomic(path, data):
                 data,
                 file,
                 ensure_ascii=False,
-                indent=2
+                indent=2,
+                allow_nan=False
             )
             file.write("\n")
 
@@ -115,6 +131,27 @@ def get_result_value(result, key, default=0):
     return result.get(key, default)
 
 
+def get_elapsed_value(result, key, fallback):
+    value = get_result_value(
+        result,
+        key,
+        fallback
+    )
+
+    if isinstance(value, bool):
+        return fallback
+
+    try:
+        value = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return fallback
+
+    if not math.isfinite(value) or value < 0:
+        return fallback
+
+    return round(value, 3)
+
+
 def validate_stage_result(result, stage_name):
     if not isinstance(result, dict):
         raise RuntimeError(
@@ -122,6 +159,71 @@ def validate_stage_result(result, stage_name):
         )
 
     return result
+
+
+def validate_positive_number(value, name):
+    if isinstance(value, bool):
+        raise ValueError(
+            f"{name} must be a positive finite number"
+        )
+
+    try:
+        normalized = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(
+            f"{name} must be a positive finite number"
+        )
+
+    if not math.isfinite(normalized) or normalized <= 0:
+        raise ValueError(
+            f"{name} must be a positive finite number"
+        )
+
+    return normalized
+
+
+def validate_positive_integer(value, name):
+    if isinstance(value, bool):
+        raise ValueError(
+            f"{name} must be a positive integer"
+        )
+
+    if not isinstance(value, int) or value <= 0:
+        raise ValueError(
+            f"{name} must be a positive integer"
+        )
+
+    return value
+
+
+def get_config_concurrency(config, key, default):
+    if config is None:
+        return default
+
+    if not isinstance(config, dict):
+        raise ValueError(
+            "config must be a dictionary"
+        )
+
+    value = config.get(key, default)
+
+    return validate_positive_integer(
+        value,
+        key
+    )
+
+
+def candidate_key(candidate):
+    try:
+        return json.dumps(
+            candidate,
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            default=str
+        )
+    except (TypeError, ValueError):
+        return repr(candidate)
 
 
 def normalize_candidates(tcp_result):
@@ -132,12 +234,234 @@ def normalize_candidates(tcp_result):
             "TCP scan did not return a valid candidates collection"
         )
 
-    normalized = list(candidates)
+    normalized = []
+    seen = set()
 
-    if len(normalized) != len(set(normalized)):
-        normalized = list(dict.fromkeys(normalized))
+    for candidate in candidates:
+        if candidate is None:
+            continue
+
+        key = candidate_key(candidate)
+
+        if key in seen:
+            continue
+
+        seen.add(key)
+        normalized.append(candidate)
+
+    if not normalized:
+        raise RuntimeError(
+            "TCP scan returned no valid candidate endpoints"
+        )
 
     return normalized
+
+
+def normalize_validation_targets(validation_targets):
+    if not isinstance(validation_targets, (list, tuple)):
+        raise ValueError(
+            "validation_targets must be a list or tuple"
+        )
+
+    if not validation_targets:
+        raise ValueError(
+            "validation_targets cannot be empty"
+        )
+
+    normalized = []
+
+    for target in validation_targets:
+        if not isinstance(target, dict):
+            raise ValueError(
+                "Each validation target must be a dictionary"
+            )
+
+        host = target.get("host")
+        port = target.get("port")
+        http_port = target.get("http_port")
+        path = target.get("path", "/")
+
+        if not isinstance(host, str) or not host.strip():
+            raise ValueError(
+                "Validation target host must be a non-empty string"
+            )
+
+        if isinstance(port, bool) or not isinstance(port, int):
+            raise ValueError(
+                "Validation target port must be an integer"
+            )
+
+        if not 1 <= port <= 65535:
+            raise ValueError(
+                "Validation target port is outside the valid range"
+            )
+
+        if isinstance(http_port, bool) or not isinstance(http_port, int):
+            raise ValueError(
+                "Validation target http_port must be an integer"
+            )
+
+        if not 1 <= http_port <= 65535:
+            raise ValueError(
+                "Validation target http_port is outside the valid range"
+            )
+
+        if not isinstance(path, str) or not path.startswith("/"):
+            raise ValueError(
+                "Validation target path must start with '/'"
+            )
+
+        normalized.append({
+            **target,
+            "host": host.strip(),
+            "port": port,
+            "http_port": http_port,
+            "path": path
+        })
+
+    return normalized
+
+
+def build_pipeline_summary(
+    ips,
+    tcp_result,
+    tls_result,
+    protocol_result,
+    tcp_candidates,
+    sampling_elapsed,
+    tcp_elapsed,
+    tls_elapsed,
+    protocol_elapsed,
+    total_elapsed
+):
+    tcp_checks = (
+        get_result_count(tcp_result, "actual_checks")
+        or get_result_count(tcp_result, "total_checks")
+    )
+
+    tls_checks = (
+        get_result_count(tls_result, "actual_checks")
+        or get_result_count(tls_result, "total_checks")
+    )
+
+    protocol_checks = (
+        get_result_count(protocol_result, "actual_checks")
+        or get_result_count(protocol_result, "total_checks")
+    )
+
+    tcp_open = get_result_count(
+        tcp_result,
+        "open_endpoints"
+    )
+
+    tls_open = get_result_count(
+        tls_result,
+        "tls_open"
+    )
+
+    raw_protocol_counts = protocol_result.get(
+        "protocols",
+        {}
+    )
+
+    if not isinstance(raw_protocol_counts, dict):
+        raw_protocol_counts = {}
+
+    protocol_counts = {
+        protocol: get_result_count(
+            raw_protocol_counts,
+            protocol
+        )
+        for protocol in PROTOCOLS
+    }
+
+    sni_hosts = get_result_value(
+        tls_result,
+        "sni_hosts",
+        {}
+    )
+
+    if not isinstance(sni_hosts, dict):
+        sni_hosts = {}
+
+    return {
+        "sampled_ips": len(ips),
+        "tcp": {
+            "total_checks": get_result_count(
+                tcp_result,
+                "total_checks"
+            ),
+            "actual_checks": tcp_checks,
+            "open_endpoints": tcp_open,
+            "candidate_endpoints": len(tcp_candidates),
+            "elapsed_seconds": get_elapsed_value(
+                tcp_result,
+                "elapsed_seconds",
+                tcp_elapsed
+            )
+        },
+        "tls": {
+            "total_checks": get_result_count(
+                tls_result,
+                "total_checks"
+            ),
+            "planned_checks": (
+                get_result_count(
+                    tls_result,
+                    "planned_checks"
+                )
+                or get_result_count(
+                    tls_result,
+                    "total_checks"
+                )
+            ),
+            "actual_checks": tls_checks,
+            "tls_open": tls_open,
+            "sni_hosts": sni_hosts,
+            "elapsed_seconds": get_elapsed_value(
+                tls_result,
+                "elapsed_seconds",
+                tls_elapsed
+            )
+        },
+        "protocol_check": {
+            "total_endpoints": get_result_count(
+                protocol_result,
+                "total_endpoints"
+            ),
+            "total_targets": get_result_count(
+                protocol_result,
+                "total_targets"
+            ),
+            "total_jobs": get_result_count(
+                protocol_result,
+                "total_jobs"
+            ),
+            "total_checks": get_result_count(
+                protocol_result,
+                "total_checks"
+            ),
+            "actual_checks": protocol_checks,
+            "skipped_cached": get_result_count(
+                protocol_result,
+                "skipped_cached"
+            ),
+            "protocols": protocol_counts,
+            "elapsed_seconds": get_elapsed_value(
+                protocol_result,
+                "elapsed_seconds",
+                protocol_elapsed
+            )
+        },
+        "stage_durations": {
+            "sampling": sampling_elapsed,
+            "tcp_scan": tcp_elapsed,
+            "tls_scan": tls_elapsed,
+            "protocol_check": protocol_elapsed
+        },
+        "sampling_elapsed_seconds": sampling_elapsed,
+        "total_elapsed_seconds": total_elapsed
+    }
 
 
 async def run_pipeline(
@@ -154,6 +478,47 @@ async def run_pipeline(
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    timeout = validate_positive_number(
+        timeout,
+        "timeout"
+    )
+
+    max_concurrent = validate_positive_integer(
+        max_concurrent,
+        "max_concurrent"
+    )
+
+    batch_size = validate_positive_integer(
+        batch_size,
+        "batch_size"
+    )
+
+    if isinstance(max_ips, bool) or not isinstance(max_ips, int) or max_ips <= 0:
+        raise ValueError(
+            "max_ips must be a positive integer"
+        )
+
+    validation_targets = normalize_validation_targets(
+        validation_targets
+    )
+
+    tls_max_concurrent = get_config_concurrency(
+        config,
+        "proxy_scan_tls_max_concurrent",
+        min(max_concurrent, DEFAULT_TLS_CONCURRENCY)
+    )
+
+    protocol_max_concurrent = get_config_concurrency(
+        config,
+        "proxy_scan_protocol_max_concurrent",
+        DEFAULT_PROTOCOL_CONCURRENCY
+    )
+
+    validation_timeout = max(
+        timeout,
+        MIN_VALIDATION_TIMEOUT
+    )
 
     stage_loggers = []
     pipeline_logger = None
@@ -191,7 +556,9 @@ async def run_pipeline(
         )
         stage_loggers.append(pipeline_logger)
 
-        pipeline_logger.info("Pipeline started")
+        pipeline_logger.info(
+            "Pipeline started"
+        )
 
         sampler_logger.info(
             "Stage 1 started: IP sampling"
@@ -210,10 +577,12 @@ async def run_pipeline(
             3
         )
 
-        if not ips:
+        if not isinstance(ips, (list, tuple, set)) or not ips:
             raise RuntimeError(
-                "IP sampling returned no addresses"
+                "IP sampling returned no valid addresses"
             )
+
+        ips = list(ips)
 
         sampler_logger.info(
             "Stage 1 completed | Selected IPs: %s | Duration: %ss",
@@ -282,11 +651,8 @@ async def run_pipeline(
         tls_result = await run_tls_scan(
             tcp_candidates=tcp_candidates,
             validation_targets=validation_targets,
-            timeout=max(timeout, 2.5),
-            max_concurrent=max(
-                1,
-                min(max_concurrent, 150)
-            ),
+            timeout=validation_timeout,
+            max_concurrent=tls_max_concurrent,
             logger=tls_logger
         )
 
@@ -316,9 +682,10 @@ async def run_pipeline(
         )
 
         tls_logger.info(
-            "Stage 3 completed | Checks: %s | TLS endpoints: %s | Duration: %ss",
+            "Stage 3 completed | Checks: %s | TLS endpoints: %s | Concurrency: %s | Duration: %ss",
             tls_checks,
             tls_open,
+            tls_max_concurrent,
             tls_elapsed
         )
 
@@ -326,16 +693,21 @@ async def run_pipeline(
             "Stage 4 started: Proxy protocol validation"
         )
 
+        protocol_logger.info(
+            "Protocol validation input | TCP candidates: %s | Protocols per endpoint: %s | Expected jobs: %s | Concurrency: %s",
+            len(tcp_candidates),
+            len(PROTOCOLS),
+            len(tcp_candidates) * len(PROTOCOLS),
+            protocol_max_concurrent
+        )
+
         protocol_started = time.monotonic()
 
         protocol_result = await run_protocol_check(
             tcp_candidates=tcp_candidates,
             validation_targets=validation_targets,
-            timeout=max(timeout, 2.5),
-            max_concurrent=max(
-                1,
-                min(max_concurrent, 150)
-            ),
+            timeout=validation_timeout,
+            max_concurrent=protocol_max_concurrent,
             logger=protocol_logger,
             config=config
         )
@@ -368,12 +740,7 @@ async def run_pipeline(
                 raw_protocol_counts,
                 protocol
             )
-            for protocol in (
-                "http",
-                "https",
-                "socks4",
-                "socks5"
-            )
+            for protocol in PROTOCOLS
         }
 
         protocol_checks = (
@@ -382,7 +749,7 @@ async def run_pipeline(
         )
 
         protocol_logger.info(
-            "Stage 4 completed | Endpoints: %s | Jobs: %s | Checks: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Duration: %ss",
+            "Stage 4 completed | Endpoints: %s | Jobs: %s | Checks: %s | HTTP: %s | HTTPS: %s | SOCKS4: %s | SOCKS5: %s | Concurrency: %s | Duration: %ss",
             get_result_count(protocol_result, "total_endpoints"),
             get_result_count(protocol_result, "total_jobs"),
             protocol_checks,
@@ -390,6 +757,7 @@ async def run_pipeline(
             protocol_counts["https"],
             protocol_counts["socks4"],
             protocol_counts["socks5"],
+            protocol_max_concurrent,
             protocol_elapsed
         )
 
@@ -398,85 +766,18 @@ async def run_pipeline(
             3
         )
 
-        summary = {
-            "sampled_ips": len(ips),
-            "tcp": {
-                "total_checks": get_result_count(
-                    tcp_result,
-                    "total_checks"
-                ),
-                "actual_checks": tcp_checks,
-                "open_endpoints": tcp_open,
-                "candidate_endpoints": len(tcp_candidates),
-                "elapsed_seconds": get_result_value(
-                    tcp_result,
-                    "elapsed_seconds",
-                    tcp_elapsed
-                )
-            },
-            "tls": {
-                "total_checks": get_result_count(
-                    tls_result,
-                    "total_checks"
-                ),
-                "planned_checks": get_result_count(
-                    tls_result,
-                    "planned_checks"
-                ) or get_result_count(
-                    tls_result,
-                    "total_checks"
-                ),
-                "actual_checks": tls_checks,
-                "tls_open": tls_open,
-                "sni_hosts": get_result_value(
-                    tls_result,
-                    "sni_hosts",
-                    {}
-                ),
-                "elapsed_seconds": get_result_value(
-                    tls_result,
-                    "elapsed_seconds",
-                    tls_elapsed
-                )
-            },
-            "protocol_check": {
-                "total_endpoints": get_result_count(
-                    protocol_result,
-                    "total_endpoints"
-                ),
-                "total_targets": get_result_count(
-                    protocol_result,
-                    "total_targets"
-                ),
-                "total_jobs": get_result_count(
-                    protocol_result,
-                    "total_jobs"
-                ),
-                "total_checks": get_result_count(
-                    protocol_result,
-                    "total_checks"
-                ),
-                "actual_checks": protocol_checks,
-                "skipped_cached": get_result_count(
-                    protocol_result,
-                    "skipped_cached"
-                ),
-                "protocols": protocol_counts,
-                "elapsed_seconds": get_result_value(
-                    protocol_result,
-                    "elapsed_seconds",
-                    protocol_elapsed
-                )
-            },
-            "stage_durations": {
-                "sampling": sampling_elapsed,
-                "tcp_scan": tcp_elapsed,
-                "tls_scan": tls_elapsed,
-                "protocol_check": protocol_elapsed
-            },
-            "sampling_elapsed_seconds": sampling_elapsed,
-            "total_elapsed_seconds": elapsed
-        }
+        summary = build_pipeline_summary(
+            ips=ips,
+            tcp_result=tcp_result,
+            tls_result=tls_result,
+            protocol_result=protocol_result,
+            tcp_candidates=tcp_candidates,
+            sampling_elapsed=sampling_elapsed,
+            tcp_elapsed=tcp_elapsed,
+            tls_elapsed=tls_elapsed,
+            protocol_elapsed=protocol_elapsed,
+            total_elapsed=elapsed
+        )
 
         summary_path = (
             output_dir / "proxy_scan_summary.json"
