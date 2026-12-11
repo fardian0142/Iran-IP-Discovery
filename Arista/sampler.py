@@ -88,11 +88,13 @@ def sample_ips(normalized_cidrs_file, max_ips=10000, logger=None):
 
         if network.prefixlen >= 31:
             addresses = (
-                network.network_address + offset for offset in offsets
+                network.network_address + offset
+                for offset in offsets
             )
         else:
             addresses = (
-                network.network_address + offset + 1 for offset in offsets
+                network.network_address + offset + 1
+                for offset in offsets
             )
 
         selected.extend(str(address) for address in addresses)
