@@ -452,4 +452,4 @@ def process_cidrs(
             summary["processing_elapsed_seconds"]
         )
 
-    return summary2
+    return summary
