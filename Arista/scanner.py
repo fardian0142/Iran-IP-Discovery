@@ -279,8 +279,9 @@ def merge_tls_https_candidates(protocol_candidates, tls_result):
         protocol_candidates["https"] = https_candidates
 
     seen = {
-        candidate_key(candidate)
+        candidate
         for candidate in https_candidates
+        if isinstance(candidate, str)
     }
 
     added = 0
