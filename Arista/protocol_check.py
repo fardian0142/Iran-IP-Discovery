@@ -1361,6 +1361,22 @@ async def _probe_http_connect_once(
             "proxy_tls": proxy_tls_diagnostics
         }
 
+        result = {
+            "ip": ip,
+            "port": port,
+            "protocol": "https" if use_tls else "http",
+            "status": "valid",
+            "method": "CONNECT",
+            "connect_status": connect_status,
+            "connect_headers": header_summary,
+            "target": target,
+            "proxy_handshake": proxy_handshake_details
+        }
+
+        if use_tls:
+            result["proxy_sni"] = proxy_sni
+            return result
+
         stage = "target_tls"
 
         channel = await establish_tls_tunnel(
@@ -1379,22 +1395,8 @@ async def _probe_http_connect_once(
             timeout
         )
 
-        result = {
-            "ip": ip,
-            "port": port,
-            "protocol": "https" if use_tls else "http",
-            "status": "valid",
-            "method": "CONNECT",
-            "connect_status": connect_status,
-            "connect_headers": header_summary,
-            "response_status": response_status,
-            "target": target,
-            "proxy_handshake": proxy_handshake_details,
-            "target_tls": channel.tls_diagnostics
-        }
-
-        if use_tls:
-            result["proxy_sni"] = proxy_sni
+        result["response_status"] = response_status
+        result["target_tls"] = channel.tls_diagnostics
 
         return result
 
@@ -1909,20 +1911,6 @@ async def _probe_socks4(
         )
 
     try:
-        channel = await establish_tls_tunnel(
-            reader,
-            writer,
-            target,
-            timeout,
-            settings
-        )
-
-        response_status = await validate_https_response(
-            channel,
-            target,
-            timeout
-        )
-
         return {
             "ip": ip,
             "port": port,
@@ -1932,8 +1920,6 @@ async def _probe_socks4(
             "reply_code": reply_code,
             "mode_attempts": mode_diagnostics,
             "proxy_handshake": proxy_handshake_details,
-            "target_tls": channel.tls_diagnostics,
-            "response_status": response_status,
             "target": target
         }
 
@@ -2300,24 +2286,6 @@ async def _probe_socks5(
             "status": "accepted"
         }
 
-        stage = "target_tls"
-
-        channel = await establish_tls_tunnel(
-            reader,
-            writer,
-            target,
-            timeout,
-            settings
-        )
-
-        stage = "http_response"
-
-        response_status = await validate_https_response(
-            channel,
-            target,
-            timeout
-        )
-
         return {
             "ip": ip,
             "port": port,
@@ -2326,9 +2294,7 @@ async def _probe_socks5(
             "auth": auth_method,
             "negotiation": negotiation,
             "proxy_handshake": proxy_handshake_details,
-            "target_tls": channel.tls_diagnostics,
             "reply_code": reply["reply_code"],
-            "response_status": response_status,
             "target": target
         }
 
