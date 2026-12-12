@@ -1,9 +1,9 @@
-
 {
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
     "https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt",
-    "https://raw.githubusercontent.com/Iman/javid-mask/main/sifter/ansible/files/iranian-ips.txt"
+    "https://raw.githubusercontent.com/Iman/javid-mask/main/sifter/ansible/files/iranian-ips.txt",
+    "https://raw.githubusercontent.com/ipverse/geo-ip-blocks/master/country/ir/ir-ipv4.txt"
   ],
   "request_timeout_seconds": 30,
   "download_retries": 4,
@@ -36,57 +36,18 @@
 
   "proxy_scan_protocol_ports": {
     "http": [
-      80,
-      8080,
-      3128,
-      8000,
-      8888,
-      8081,
-      8118,
-      9090,
-      8001,
-      8082,
-      8083,
-      8088,
-      8090,
-      8091,
-      8123,
-      8880,
-      8889,
-      9000,
-      9999,
-      10000
+      80, 8080, 3128, 8000, 8888, 8081, 8118, 9090,
+      8001, 8082, 8083, 8088, 8090, 8091, 8123,
+      8880, 8889, 9000, 9999, 10000
     ],
     "https": [
-      443,
-      8443,
-      9443,
-      4443,
-      2053,
-      2083,
-      2087,
-      2096,
-      8448
+      443, 8443, 9443, 4443, 2053, 2083, 2087, 2096, 8448
     ],
     "socks4": [
-      1080,
-      1081,
-      4145,
-      9050,
-      1085,
-      1086,
-      1090
+      1080, 1081, 4145, 9050, 1085, 1086, 1090
     ],
     "socks5": [
-      1080,
-      1081,
-      1088,
-      9050,
-      9150,
-      1085,
-      1086,
-      1090,
-      10800
+      1080, 1081, 1088, 9050, 9150, 1085, 1086, 1090, 10800
     ]
   },
 
