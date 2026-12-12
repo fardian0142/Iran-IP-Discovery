@@ -2817,6 +2817,7 @@ async def run_protocol_check(
 
                 for target in targets:
                     total_checks += 1
+                    probe_started = time.monotonic()
 
                     try:
                         result = await _probe_protocol(
@@ -2828,7 +2829,16 @@ async def run_protocol_check(
                             settings
                         )
 
-                        if result is not None:
+                        probe_duration = round(
+                            (time.monotonic() - probe_started) * 1000,
+                            2
+                        )
+
+                        if isinstance(result, dict):
+                            result["timings"] = {
+                                "total_ms": probe_duration
+                            }
+
                             results[protocol].append(result)
                             endpoint_valid = True
                             break
@@ -2837,7 +2847,23 @@ async def run_protocol_check(
                         raise
 
                     except ProbeFailure as exc:
-                        endpoint_failures.append(exc)
+                        probe_duration = round(
+                            (time.monotonic() - probe_started) * 1000,
+                            2
+                        )
+
+                        failure_details = dict(exc.details)
+                        failure_details["timings"] = {
+                            "total_ms": probe_duration
+                        }
+
+                        timed_failure = ProbeFailure(
+                            exc.stage,
+                            exc.reason,
+                            failure_details
+                        )
+
+                        endpoint_failures.append(timed_failure)
                         failures[protocol][exc.stage] += 1
                         failure_reasons[protocol][
                             exc.reason
@@ -2849,9 +2875,9 @@ async def run_protocol_check(
                                 "port": port,
                                 "protocol": protocol,
                                 "target": target,
-                                "stage": exc.stage,
-                                "reason": exc.reason,
-                                "details": exc.details
+                                "stage": timed_failure.stage,
+                                "reason": timed_failure.reason,
+                                "details": timed_failure.details
                             })
 
                         if exc.stage == "authentication_required":
@@ -2861,7 +2887,7 @@ async def run_protocol_check(
                                 "protocol": protocol,
                                 "status": "authentication_required",
                                 "target": target,
-                                "details": exc.details
+                                "details": failure_details
                             })
                             endpoint_auth_required = True
                             break
@@ -2871,11 +2897,22 @@ async def run_protocol_check(
                             break
 
                     except Exception as exc:
+                        probe_duration = round(
+                            (time.monotonic() - probe_started) * 1000,
+                            2
+                        )
+
+                        error_details = exception_details(exc)
+                        error_details["timings"] = {
+                            "total_ms": probe_duration
+                        }
+
                         unexpected = ProbeFailure(
                             "unexpected_error",
                             type(exc).__name__,
-                            exception_details(exc)
+                            error_details
                         )
+
                         endpoint_failures.append(unexpected)
                         failures[protocol]["unexpected_error"] += 1
                         failure_reasons[protocol][
@@ -2890,7 +2927,7 @@ async def run_protocol_check(
                                 "target": target,
                                 "stage": "unexpected_error",
                                 "reason": type(exc).__name__,
-                                "details": exception_details(exc)
+                                "details": error_details
                             })
 
                     if logger and total_checks % 250 == 0:
