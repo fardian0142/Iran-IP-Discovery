@@ -3,45 +3,45 @@
   "tcp": {
     "total_checks": 195000,
     "actual_checks": 195000,
-    "open_endpoints": 1257,
-    "candidate_endpoints": 1257,
+    "open_endpoints": 1263,
+    "candidate_endpoints": 1263,
     "protocol_candidates": {
-      "http": 652,
-      "https": 586,
-      "socks4": 41,
-      "socks5": 49
+      "http": 664,
+      "https": 593,
+      "socks4": 32,
+      "socks5": 37
     },
-    "elapsed_seconds": 655.702
+    "elapsed_seconds": 661.251
   },
   "tls": {
-    "total_checks": 3008,
-    "planned_checks": 3771,
-    "actual_checks": 3008,
-    "tls_open": 383,
+    "total_checks": 3007,
+    "planned_checks": 3789,
+    "actual_checks": 3007,
+    "tls_open": 392,
     "sni_hosts": {},
-    "elapsed_seconds": 26.236
+    "elapsed_seconds": 30.415
   },
   "protocol_check": {
-    "total_endpoints": 1257,
+    "total_endpoints": 1263,
     "total_targets": 3,
-    "total_jobs": 1328,
-    "total_checks": 3733,
-    "actual_checks": 3733,
+    "total_jobs": 1326,
+    "total_checks": 3728,
+    "actual_checks": 3728,
     "skipped_cached": 0,
     "protocols": {
-      "http": 266,
-      "https": 10,
+      "http": 284,
+      "https": 13,
       "socks4": 0,
       "socks5": 0
     },
-    "elapsed_seconds": 97.949
+    "elapsed_seconds": 113.728
   },
   "stage_durations": {
-    "sampling": 0.026,
-    "tcp_scan": 655.725,
-    "tls_scan": 26.239,
-    "protocol_check": 97.95
+    "sampling": 0.041,
+    "tcp_scan": 661.288,
+    "tls_scan": 30.418,
+    "protocol_check": 113.729
   },
-  "sampling_elapsed_seconds": 0.026,
-  "total_elapsed_seconds": 780.059
+  "sampling_elapsed_seconds": 0.041,
+  "total_elapsed_seconds": 805.656
 }
