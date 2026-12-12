@@ -1,4 +1,3 @@
-
 import asyncio
 import ipaddress
 import json
@@ -1098,6 +1097,7 @@ async def validate_http_proxy_response(
             "authentication_required",
             "HTTP proxy requires authentication",
             {
+                "response_type": "http_forward",
                 "response_status": status_code,
                 "response_headers": header_summary
             }
@@ -1105,9 +1105,10 @@ async def validate_http_proxy_response(
 
     if not is_valid_forward_proxy_response(status_code, headers):
         raise ProbeFailure(
-            "http_response",
+            "http_forward_response",
             f"HTTP forward response rejected: {status_code}",
             {
+                "response_type": "http_forward",
                 "response_status": status_code,
                 "response_headers": header_summary
             }
@@ -1700,14 +1701,14 @@ async def _probe_socks4(
                 last_failure.reason,
                 {
                     **last_failure.details,
-                    "socks4_attempts": mode_diagnostics
+                    "mode_attempts": mode_diagnostics
                 }
             )
 
         raise ProbeFailure(
             "proxy_handshake",
             "SOCKS4 handshake failed",
-            {"socks4_attempts": mode_diagnostics}
+            {"mode_attempts": mode_diagnostics}
         )
 
     try:
@@ -1740,8 +1741,15 @@ async def _probe_socks4(
     except asyncio.CancelledError:
         raise
 
-    except ProbeFailure:
-        raise
+    except ProbeFailure as exc:
+        details = dict(exc.details)
+        details.setdefault("mode_attempts", mode_diagnostics)
+
+        raise ProbeFailure(
+            exc.stage,
+            exc.reason,
+            details
+        ) from exc
 
     except Exception as exc:
         raise ProbeFailure(
@@ -1755,6 +1763,9 @@ async def _probe_socks4(
 
 
 async def read_socks5_reply(reader, timeout):
+    header = None
+    details = {}
+
     try:
         header = await asyncio.wait_for(
             reader.readexactly(4),
@@ -1763,15 +1774,18 @@ async def read_socks5_reply(reader, timeout):
 
         version, reply, reserved, address_type = header
 
+        details = {
+            "version": version,
+            "reply_code": reply,
+            "reserved": reserved,
+            "address_type": address_type
+        }
+
         if version != 5 or reserved != 0:
             raise ProbeFailure(
                 "proxy_handshake",
                 "Invalid SOCKS5 reply header",
-                {
-                    "version": version,
-                    "reserved": reserved,
-                    "reply_code": reply
-                }
+                details
             )
 
         if address_type == 1:
@@ -1786,10 +1800,13 @@ async def read_socks5_reply(reader, timeout):
                 timeout=timeout
             )
 
+            details["domain_length"] = length[0]
+
             if length[0] == 0:
                 raise ProbeFailure(
                     "proxy_handshake",
-                    "Invalid SOCKS5 domain address length"
+                    "Invalid SOCKS5 domain address length",
+                    details
                 )
 
             await asyncio.wait_for(
@@ -1807,7 +1824,7 @@ async def read_socks5_reply(reader, timeout):
             raise ProbeFailure(
                 "proxy_handshake",
                 f"Invalid SOCKS5 address type: {address_type}",
-                {"address_type": address_type}
+                details
             )
 
         bound_port = await asyncio.wait_for(
@@ -1815,11 +1832,12 @@ async def read_socks5_reply(reader, timeout):
             timeout=timeout
         )
 
-        return {
-            "reply_code": reply,
-            "address_type": address_type,
-            "bound_port": int.from_bytes(bound_port, "big")
-        }
+        details["bound_port"] = int.from_bytes(
+            bound_port,
+            "big"
+        )
+
+        return details
 
     except asyncio.CancelledError:
         raise
@@ -1831,7 +1849,10 @@ async def read_socks5_reply(reader, timeout):
         raise ProbeFailure(
             "proxy_handshake",
             "SOCKS5 reply timeout",
-            exception_details(exc)
+            {
+                **details,
+                **exception_details(exc)
+            }
         ) from exc
 
     except asyncio.IncompleteReadError as exc:
@@ -1839,6 +1860,7 @@ async def read_socks5_reply(reader, timeout):
             "proxy_handshake",
             "Incomplete SOCKS5 reply",
             {
+                **details,
                 **exception_details(exc),
                 "partial_bytes": len(exc.partial)
             }
@@ -1848,7 +1870,10 @@ async def read_socks5_reply(reader, timeout):
         raise ProbeFailure(
             "proxy_handshake",
             f"{type(exc).__name__}: {str(exc)[:300]}",
-            exception_details(exc)
+            {
+                **details,
+                **exception_details(exc)
+            }
         ) from exc
 
 
@@ -2062,8 +2087,15 @@ async def _probe_socks5(
     except asyncio.CancelledError:
         raise
 
-    except ProbeFailure:
-        raise
+    except ProbeFailure as exc:
+        details = dict(exc.details)
+        details.setdefault("negotiation", negotiation)
+
+        raise ProbeFailure(
+            exc.stage,
+            exc.reason,
+            details
+        ) from exc
 
     except asyncio.TimeoutError as exc:
         raise ProbeFailure(
@@ -2205,33 +2237,156 @@ async def probe_protocol(ip, port, protocol, target, timeout):
 
 
 def is_retryable_failure(failure):
-    if failure.stage in (
-        "tcp_connect",
-        "proxy_tls_handshake",
-        "target_tls",
-        "http_response",
-        "authentication_required",
-        "authentication_failed"
-    ):
+    if not isinstance(failure, ProbeFailure):
         return True
 
-    reason = failure.reason.lower()
+    def inspect(stage, reason, details):
+        details = details if isinstance(details, dict) else {}
+        reason = str(reason or "").lower()
 
-    transient_markers = (
-        "timeout",
-        "timed out",
-        "connection reset",
-        "connection refused",
-        "connection closed",
-        "incomplete",
-        "temporarily unavailable",
-        "temporary failure",
-        "network is unreachable",
-        "no route to host",
-        "server disconnected"
+        if stage in (
+            "tcp_connect",
+            "proxy_tls_handshake",
+            "target_tls",
+            "http_response",
+            "authentication_required",
+            "authentication_failed",
+            "unexpected_error"
+        ):
+            return True
+
+        transient_markers = (
+            "timeout",
+            "timed out",
+            "connection reset",
+            "connection refused",
+            "connection closed",
+            "incomplete",
+            "temporarily unavailable",
+            "temporary failure",
+            "network is unreachable",
+            "no route to host",
+            "server disconnected",
+            "unexpected_error"
+        )
+
+        if any(marker in reason for marker in transient_markers):
+            return True
+
+        nested_failures = [
+            details.get("connect_failure"),
+            details.get("forward_failure")
+        ]
+
+        nested_failures = [
+            item for item in nested_failures
+            if isinstance(item, dict)
+        ]
+
+        if nested_failures:
+            return any(
+                inspect(
+                    item.get("stage", ""),
+                    item.get("reason", ""),
+                    item.get("details", {})
+                )
+                for item in nested_failures
+            )
+
+        if stage == "connect_tunnel":
+            status = details.get("connect_status")
+
+            if isinstance(status, int):
+                if status in (403, 408, 429) or status >= 500:
+                    return True
+
+                if status in (400, 404, 405, 501):
+                    return False
+
+            attempts = details.get("sni_attempts")
+
+            if isinstance(attempts, list) and attempts:
+                return any(
+                    inspect(
+                        item.get("stage", ""),
+                        item.get("reason", ""),
+                        item.get("details", {})
+                    )
+                    for item in attempts
+                    if isinstance(item, dict)
+                )
+
+            return True
+
+        if stage == "http_forward_response":
+            status = details.get("response_status")
+
+            if isinstance(status, int):
+                if status in (403, 408, 429) or status >= 500:
+                    return True
+
+                if status in (400, 404, 405, 501):
+                    return False
+
+            return True
+
+        if stage == "proxy_handshake":
+            negotiation = details.get("negotiation")
+
+            if isinstance(negotiation, dict):
+                if negotiation.get("selected_method") is not None:
+                    return True
+
+                if isinstance(
+                    negotiation.get("connect_reply"),
+                    dict
+                ):
+                    return True
+
+            if "greeting_version" in details:
+                return details["greeting_version"] == 5
+
+            reply_code = details.get("reply_code")
+
+            if reply_code is not None:
+                if reply_code in (91, 92, 93):
+                    return True
+
+                return True
+
+            reply_version = details.get("reply_version")
+
+            if reply_version is not None and reply_version != 0:
+                return False
+
+            if reply_version == 0:
+                return False
+
+            attempts = details.get("mode_attempts")
+
+            if isinstance(attempts, list) and attempts:
+                return any(
+                    inspect(
+                        item.get("stage", ""),
+                        item.get("reason", ""),
+                        item.get("details", {})
+                    )
+                    for item in attempts
+                    if isinstance(item, dict)
+                )
+
+            return True
+
+        if stage == "protocol_error":
+            return False
+
+        return True
+
+    return inspect(
+        failure.stage,
+        failure.reason,
+        failure.details
     )
-
-    return any(marker in reason for marker in transient_markers)
 
 
 def failure_is_cacheable(failures):
@@ -2239,15 +2394,25 @@ def failure_is_cacheable(failures):
         return False
 
     if any(
+        not isinstance(failure, ProbeFailure)
+        for failure in failures
+    ):
+        return False
+
+    if any(
         failure.stage in (
             "authentication_required",
-            "authentication_failed"
+            "authentication_failed",
+            "unexpected_error"
         )
         for failure in failures
     ):
         return False
 
-    if any(is_retryable_failure(failure) for failure in failures):
+    if any(
+        is_retryable_failure(failure)
+        for failure in failures
+    ):
         return False
 
     return True
