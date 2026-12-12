@@ -1,5 +1,6 @@
 
 import asyncio
+import ipaddress
 import json
 import logging
 import math
@@ -259,6 +260,68 @@ def normalize_candidate_collection(candidates):
         normalized.append(candidate)
 
     return normalized
+
+
+def merge_tls_https_candidates(protocol_candidates, tls_result):
+    if not isinstance(protocol_candidates, dict):
+        protocol_candidates = {
+            protocol: []
+            for protocol in PROTOCOLS
+        }
+
+    https_candidates = protocol_candidates.setdefault(
+        "https",
+        []
+    )
+
+    if not isinstance(https_candidates, list):
+        https_candidates = list(https_candidates)
+        protocol_candidates["https"] = https_candidates
+
+    seen = {
+        candidate
+        for candidate in https_candidates
+        if isinstance(candidate, str)
+    }
+
+    added = 0
+    tls_results = tls_result.get("results", [])
+
+    if not isinstance(tls_results, list):
+        return protocol_candidates, added
+
+    for item in tls_results:
+        if not isinstance(item, dict):
+            continue
+
+        ip = item.get("ip")
+        port = item.get("port")
+
+        if not isinstance(ip, str):
+            continue
+
+        if (
+            isinstance(port, bool)
+            or not isinstance(port, int)
+            or not 1 <= port <= 65535
+        ):
+            continue
+
+        try:
+            normalized_ip = str(ipaddress.IPv4Address(ip))
+        except ValueError:
+            continue
+
+        endpoint = f"{normalized_ip}:{port}"
+
+        if endpoint in seen:
+            continue
+
+        https_candidates.append(endpoint)
+        seen.add(endpoint)
+        added += 1
+
+    return protocol_candidates, added
 
 
 def normalize_protocol_candidates(tcp_result):
@@ -842,6 +905,19 @@ async def run_pipeline(
             tls_result = validate_stage_result(
                 tls_result,
                 "TLS scan"
+            )
+
+            protocol_candidates, tls_https_candidates_added = (
+                merge_tls_https_candidates(
+                    protocol_candidates,
+                    tls_result
+                )
+            )
+            tcp_result["protocol_candidates"] = protocol_candidates
+
+            tls_logger.info(
+                "TLS-derived HTTPS candidates added: %s",
+                tls_https_candidates_added
             )
 
             tls_elapsed = round(
