@@ -1,15 +1,15 @@
 {
-  "input_lines": 14632,
+  "input_lines": 14627,
   "blank_or_comment_lines": 55,
-  "parsed_source_entries": 14577,
+  "parsed_source_entries": 14572,
   "single_ipv4_entries": 0,
   "ipv4_range_entries": 3,
   "ipv4_range_generated_cidrs": 6,
-  "valid_unique_source_cidrs": 10009,
+  "valid_unique_source_cidrs": 10004,
   "duplicate_cidrs_removed": 4571,
   "invalid_entries": 0,
   "normalized_cidrs": 1861,
-  "cidrs_aggregated": 8148,
+  "cidrs_aggregated": 8143,
   "batch_count": 1,
   "batch_size": 5000,
   "source_prefix_distribution": {
@@ -19,12 +19,12 @@
     "15": 15,
     "16": 62,
     "17": 112,
-    "18": 186,
+    "18": 185,
     "19": 206,
     "20": 1192,
-    "21": 516,
-    "22": 1308,
-    "23": 955,
+    "21": 515,
+    "22": 1307,
+    "23": 953,
     "24": 5426,
     "25": 7,
     "26": 4,
@@ -38,8 +38,8 @@
     "15": 8,
     "16": 25,
     "17": 31,
-    "18": 45,
-    "19": 92,
+    "18": 44,
+    "19": 93,
     "20": 124,
     "21": 137,
     "22": 620,
@@ -50,63 +50,63 @@
     "27": 3,
     "28": 6
   },
-  "listed_address_count_including_overlaps": 28048752,
-  "unique_covered_ipv4_address_count": 11058880,
-  "overlap_or_containment_reduction": 16989872,
+  "listed_address_count_including_overlaps": 28028272,
+  "unique_covered_ipv4_address_count": 11050688,
+  "overlap_or_containment_reduction": 16977584,
   "stage_times": {
     "source_backup_seconds": 0.0,
-    "parsing_seconds": 0.149,
-    "normalization_seconds": 0.066,
+    "parsing_seconds": 0.09,
+    "normalization_seconds": 0.069,
     "batch_generation_seconds": 0.003,
     "output_generation_seconds": 0.001
   },
-  "processing_elapsed_seconds": 0.219,
+  "processing_elapsed_seconds": 0.164,
   "proxy_scan": {
     "sampled_ips": 5000,
     "tcp": {
       "total_checks": 195000,
       "actual_checks": 195000,
-      "open_endpoints": 1380,
-      "candidate_endpoints": 1380,
+      "open_endpoints": 1208,
+      "candidate_endpoints": 1208,
       "protocol_candidates": {
-        "http": 713,
-        "https": 655,
-        "socks4": 36,
-        "socks5": 42
+        "http": 622,
+        "https": 599,
+        "socks4": 26,
+        "socks5": 29
       },
-      "elapsed_seconds": 655.664
+      "elapsed_seconds": 660.517
     },
     "tls": {
-      "total_checks": 3254,
-      "planned_checks": 4140,
-      "actual_checks": 3254,
-      "tls_open": 445,
+      "total_checks": 2820,
+      "planned_checks": 3624,
+      "actual_checks": 2820,
+      "tls_open": 403,
       "sni_hosts": {},
-      "elapsed_seconds": 26.042
+      "elapsed_seconds": 24.658
     },
     "protocol_check": {
-      "total_endpoints": 1380,
+      "total_endpoints": 1208,
       "total_targets": 3,
-      "total_jobs": 1446,
-      "total_checks": 4071,
-      "actual_checks": 4071,
+      "total_jobs": 1276,
+      "total_checks": 3538,
+      "actual_checks": 3538,
       "skipped_cached": 0,
       "protocols": {
-        "http": 318,
-        "https": 5,
+        "http": 293,
+        "https": 15,
         "socks4": 0,
         "socks5": 0
       },
-      "elapsed_seconds": 98.333
+      "elapsed_seconds": 101.85
     },
     "stage_durations": {
-      "sampling": 0.026,
-      "tcp_scan": 655.688,
-      "tls_scan": 26.044,
-      "protocol_check": 98.334
+      "sampling": 0.028,
+      "tcp_scan": 660.54,
+      "tls_scan": 24.659,
+      "protocol_check": 101.851
     },
-    "sampling_elapsed_seconds": 0.026,
-    "total_elapsed_seconds": 780.26
+    "sampling_elapsed_seconds": 0.028,
+    "total_elapsed_seconds": 787.257
   },
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
@@ -117,7 +117,7 @@
   "successful_sources": [
     {
       "url": "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
-      "downloaded_bytes": 136493
+      "downloaded_bytes": 136418
     },
     {
       "url": "https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt",
@@ -138,5 +138,5 @@
     "successful": 4,
     "failed": 0
   },
-  "elapsed_seconds": 782.392
+  "elapsed_seconds": 789.917
 }
