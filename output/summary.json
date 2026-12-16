@@ -1,15 +1,15 @@
 {
-  "input_lines": 14649,
+  "input_lines": 14652,
   "blank_or_comment_lines": 55,
-  "parsed_source_entries": 14594,
+  "parsed_source_entries": 14597,
   "single_ipv4_entries": 0,
   "ipv4_range_entries": 3,
   "ipv4_range_generated_cidrs": 6,
-  "valid_unique_source_cidrs": 10024,
+  "valid_unique_source_cidrs": 10027,
   "duplicate_cidrs_removed": 4573,
   "invalid_entries": 0,
   "normalized_cidrs": 1861,
-  "cidrs_aggregated": 8163,
+  "cidrs_aggregated": 8166,
   "batch_count": 1,
   "batch_size": 5000,
   "source_prefix_distribution": {
@@ -22,10 +22,10 @@
     "18": 186,
     "19": 206,
     "20": 1191,
-    "21": 515,
+    "21": 516,
     "22": 1307,
     "23": 954,
-    "24": 5445,
+    "24": 5447,
     "25": 7,
     "26": 4,
     "27": 4,
@@ -50,63 +50,63 @@
     "27": 3,
     "28": 6
   },
-  "listed_address_count_including_overlaps": 28045936,
+  "listed_address_count_including_overlaps": 28048496,
   "unique_covered_ipv4_address_count": 11058880,
-  "overlap_or_containment_reduction": 16987056,
+  "overlap_or_containment_reduction": 16989616,
   "stage_times": {
     "source_backup_seconds": 0.0,
-    "parsing_seconds": 0.083,
-    "normalization_seconds": 0.065,
-    "batch_generation_seconds": 0.003,
+    "parsing_seconds": 0.118,
+    "normalization_seconds": 0.091,
+    "batch_generation_seconds": 0.004,
     "output_generation_seconds": 0.001
   },
-  "processing_elapsed_seconds": 0.152,
+  "processing_elapsed_seconds": 0.216,
   "proxy_scan": {
     "sampled_ips": 5000,
     "tcp": {
       "total_checks": 195000,
       "actual_checks": 195000,
-      "open_endpoints": 1217,
-      "candidate_endpoints": 1217,
+      "open_endpoints": 1006,
+      "candidate_endpoints": 1006,
       "protocol_candidates": {
-        "http": 625,
-        "https": 555,
-        "socks4": 52,
-        "socks5": 60
+        "http": 515,
+        "https": 498,
+        "socks4": 21,
+        "socks5": 22
       },
-      "elapsed_seconds": 661.12
+      "elapsed_seconds": 665.695
     },
     "tls": {
-      "total_checks": 2944,
-      "planned_checks": 3651,
-      "actual_checks": 2944,
-      "tls_open": 354,
+      "total_checks": 2354,
+      "planned_checks": 3018,
+      "actual_checks": 2354,
+      "tls_open": 334,
       "sni_hosts": {},
-      "elapsed_seconds": 29.604
+      "elapsed_seconds": 23.279
     },
     "protocol_check": {
-      "total_endpoints": 1217,
+      "total_endpoints": 1006,
       "total_targets": 3,
-      "total_jobs": 1292,
-      "total_checks": 3664,
-      "actual_checks": 3664,
+      "total_jobs": 1056,
+      "total_checks": 2959,
+      "actual_checks": 2959,
       "skipped_cached": 0,
       "protocols": {
-        "http": 242,
-        "https": 3,
+        "http": 231,
+        "https": 6,
         "socks4": 0,
         "socks5": 0
       },
-      "elapsed_seconds": 107.14
+      "elapsed_seconds": 90.187
     },
     "stage_durations": {
-      "sampling": 0.026,
-      "tcp_scan": 661.143,
-      "tls_scan": 29.605,
-      "protocol_check": 107.14
+      "sampling": 0.035,
+      "tcp_scan": 665.724,
+      "tls_scan": 23.281,
+      "protocol_check": 90.187
     },
-    "sampling_elapsed_seconds": 0.026,
-    "total_elapsed_seconds": 798.096
+    "sampling_elapsed_seconds": 0.035,
+    "total_elapsed_seconds": 779.496
   },
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
@@ -117,7 +117,7 @@
   "successful_sources": [
     {
       "url": "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
-      "downloaded_bytes": 136736
+      "downloaded_bytes": 136779
     },
     {
       "url": "https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt",
@@ -138,5 +138,5 @@
     "successful": 4,
     "failed": 0
   },
-  "elapsed_seconds": 800.947
+  "elapsed_seconds": 782.103
 }
