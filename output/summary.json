@@ -1,15 +1,15 @@
 {
-  "input_lines": 14527,
+  "input_lines": 14542,
   "blank_or_comment_lines": 55,
-  "parsed_source_entries": 14472,
+  "parsed_source_entries": 14487,
   "single_ipv4_entries": 0,
   "ipv4_range_entries": 3,
   "ipv4_range_generated_cidrs": 6,
-  "valid_unique_source_cidrs": 9929,
-  "duplicate_cidrs_removed": 4546,
+  "valid_unique_source_cidrs": 9942,
+  "duplicate_cidrs_removed": 4548,
   "invalid_entries": 0,
   "normalized_cidrs": 1863,
-  "cidrs_aggregated": 8066,
+  "cidrs_aggregated": 8079,
   "batch_count": 1,
   "batch_size": 5000,
   "source_prefix_distribution": {
@@ -19,13 +19,13 @@
     "15": 15,
     "16": 62,
     "17": 112,
-    "18": 185,
+    "18": 186,
     "19": 206,
     "20": 1191,
     "21": 509,
     "22": 1298,
     "23": 938,
-    "24": 5382,
+    "24": 5394,
     "25": 7,
     "26": 4,
     "27": 4,
@@ -38,8 +38,8 @@
     "15": 8,
     "16": 25,
     "17": 31,
-    "18": 44,
-    "19": 93,
+    "18": 45,
+    "19": 92,
     "20": 124,
     "21": 137,
     "22": 620,
@@ -50,63 +50,63 @@
     "27": 3,
     "28": 6
   },
-  "listed_address_count_including_overlaps": 27983728,
-  "unique_covered_ipv4_address_count": 11050944,
-  "overlap_or_containment_reduction": 16932784,
+  "listed_address_count_including_overlaps": 28003184,
+  "unique_covered_ipv4_address_count": 11059136,
+  "overlap_or_containment_reduction": 16944048,
   "stage_times": {
     "source_backup_seconds": 0.0,
-    "parsing_seconds": 0.18,
-    "normalization_seconds": 0.099,
-    "batch_generation_seconds": 0.005,
-    "output_generation_seconds": 0.015
+    "parsing_seconds": 0.112,
+    "normalization_seconds": 0.074,
+    "batch_generation_seconds": 0.003,
+    "output_generation_seconds": 0.001
   },
-  "processing_elapsed_seconds": 0.3,
+  "processing_elapsed_seconds": 0.19,
   "proxy_scan": {
     "sampled_ips": 5000,
     "tcp": {
       "total_checks": 195000,
       "actual_checks": 195000,
-      "open_endpoints": 1173,
-      "candidate_endpoints": 1173,
+      "open_endpoints": 1334,
+      "candidate_endpoints": 1334,
       "protocol_candidates": {
-        "http": 600,
-        "https": 583,
-        "socks4": 28,
-        "socks5": 29
+        "http": 679,
+        "https": 667,
+        "socks4": 39,
+        "socks5": 47
       },
-      "elapsed_seconds": 668.035
+      "elapsed_seconds": 663.328
     },
     "tls": {
-      "total_checks": 2768,
-      "planned_checks": 3519,
-      "actual_checks": 2768,
-      "tls_open": 378,
+      "total_checks": 3149,
+      "planned_checks": 4002,
+      "actual_checks": 3149,
+      "tls_open": 428,
       "sni_hosts": {},
-      "elapsed_seconds": 25.48
+      "elapsed_seconds": 27.133
     },
     "protocol_check": {
-      "total_endpoints": 1173,
+      "total_endpoints": 1334,
       "total_targets": 3,
-      "total_jobs": 1240,
-      "total_checks": 3466,
-      "actual_checks": 3466,
+      "total_jobs": 1432,
+      "total_checks": 4044,
+      "actual_checks": 4044,
       "skipped_cached": 0,
       "protocols": {
-        "http": 258,
-        "https": 6,
+        "http": 261,
+        "https": 14,
         "socks4": 0,
         "socks5": 0
       },
-      "elapsed_seconds": 101.919
+      "elapsed_seconds": 128.738
     },
     "stage_durations": {
       "sampling": 0.033,
-      "tcp_scan": 668.062,
-      "tls_scan": 25.487,
-      "protocol_check": 101.919
+      "tcp_scan": 663.356,
+      "tls_scan": 27.135,
+      "protocol_check": 128.739
     },
     "sampling_elapsed_seconds": 0.033,
-    "total_elapsed_seconds": 795.748
+    "total_elapsed_seconds": 819.505
   },
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
@@ -117,7 +117,7 @@
   "successful_sources": [
     {
       "url": "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
-      "downloaded_bytes": 134817
+      "downloaded_bytes": 135043
     },
     {
       "url": "https://www-public.telecom-sudparis.eu/~maigron/rir-stats/rir-delegations/ip-lists/ipv4/ir-ipv4-list.txt",
@@ -138,5 +138,5 @@
     "successful": 4,
     "failed": 0
   },
-  "elapsed_seconds": 799.51
+  "elapsed_seconds": 822.039
 }
