@@ -1,36 +1,31 @@
-2026-12-17 11:42:26 | INFO | Protocol-specific TCP candidates | HTTP: 658 | HTTPS: 596 | SOCKS4: 50 | SOCKS5: 60
-2026-12-17 11:42:55 | INFO | Stage 4 started: Proxy protocol validation
-2026-12-17 11:42:55 | INFO | Protocol validation input | TCP candidates: 1322 | Expected jobs: 1429 | Concurrency: 150
-2026-12-17 11:42:56 | INFO | Protocol progress | Jobs: 14/1429 | Checks: 250 | Cached skips: 0 | Valid: {'http': 11, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 0
-2026-12-17 11:42:58 | INFO | Protocol progress | Jobs: 100/1429 | Checks: 460 | Cached skips: 0 | Valid: {'http': 55, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 0
-2026-12-17 11:42:59 | INFO | Protocol progress | Jobs: 117/1429 | Checks: 500 | Cached skips: 0 | Valid: {'http': 64, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 0
-2026-12-17 11:43:01 | INFO | Protocol progress | Jobs: 200/1429 | Checks: 749 | Cached skips: 0 | Valid: {'http': 109, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
-2026-12-17 11:43:05 | INFO | Protocol progress | Jobs: 300/1429 | Checks: 1057 | Cached skips: 0 | Valid: {'http': 164, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
-2026-12-17 11:43:07 | INFO | Protocol progress | Jobs: 356/1429 | Checks: 1250 | Cached skips: 0 | Valid: {'http': 196, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
-2026-12-17 11:43:09 | INFO | Protocol progress | Jobs: 400/1429 | Checks: 1356 | Cached skips: 0 | Valid: {'http': 222, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
-2026-12-17 11:43:12 | INFO | Protocol progress | Jobs: 500/1429 | Checks: 1587 | Cached skips: 0 | Valid: {'http': 250, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 4
-2026-12-17 11:43:13 | INFO | Protocol progress | Jobs: 563/1429 | Checks: 1750 | Cached skips: 0 | Valid: {'http': 264, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:14 | INFO | Protocol progress | Jobs: 600/1429 | Checks: 1801 | Cached skips: 0 | Valid: {'http': 269, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:18 | INFO | Protocol progress | Jobs: 641/1429 | Checks: 2000 | Cached skips: 0 | Valid: {'http': 280, 'https': 4, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:23 | INFO | Protocol progress | Jobs: 700/1429 | Checks: 2177 | Cached skips: 0 | Valid: {'http': 280, 'https': 7, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:26 | INFO | Protocol progress | Jobs: 735/1429 | Checks: 2250 | Cached skips: 0 | Valid: {'http': 280, 'https': 7, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:32 | INFO | Protocol progress | Jobs: 800/1429 | Checks: 2466 | Cached skips: 0 | Valid: {'http': 280, 'https': 12, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:33 | INFO | Protocol progress | Jobs: 813/1429 | Checks: 2500 | Cached skips: 0 | Valid: {'http': 280, 'https': 12, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:40 | INFO | Protocol progress | Jobs: 900/1429 | Checks: 2730 | Cached skips: 0 | Valid: {'http': 280, 'https': 12, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:40 | INFO | Protocol progress | Jobs: 906/1429 | Checks: 2750 | Cached skips: 0 | Valid: {'http': 280, 'https': 12, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:48 | INFO | Protocol progress | Jobs: 970/1429 | Checks: 3000 | Cached skips: 0 | Valid: {'http': 280, 'https': 15, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:50 | INFO | Protocol progress | Jobs: 1000/1429 | Checks: 3054 | Cached skips: 0 | Valid: {'http': 280, 'https': 15, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:43:57 | INFO | Protocol progress | Jobs: 1060/1429 | Checks: 3250 | Cached skips: 0 | Valid: {'http': 280, 'https': 16, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:44:02 | INFO | Protocol progress | Jobs: 1100/1429 | Checks: 3368 | Cached skips: 0 | Valid: {'http': 280, 'https': 16, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:44:05 | INFO | Protocol progress | Jobs: 1140/1429 | Checks: 3500 | Cached skips: 0 | Valid: {'http': 280, 'https': 16, 'socks4': 0, 'socks5': 0} | Authentication required: 5
-2026-12-17 11:44:13 | INFO | Protocol progress | Jobs: 1200/1429 | Checks: 3686 | Cached skips: 0 | Valid: {'http': 280, 'https': 16, 'socks4': 0, 'socks5': 0} | Authentication required: 6
-2026-12-17 11:44:15 | INFO | Protocol progress | Jobs: 1239/1429 | Checks: 3750 | Cached skips: 0 | Valid: {'http': 280, 'https': 16, 'socks4': 0, 'socks5': 0} | Authentication required: 6
-2026-12-17 11:44:21 | INFO | Protocol progress | Jobs: 1300/1429 | Checks: 3965 | Cached skips: 0 | Valid: {'http': 280, 'https': 16, 'socks4': 0, 'socks5': 0} | Authentication required: 6
-2026-12-17 11:44:23 | INFO | Protocol progress | Jobs: 1331/1429 | Checks: 4000 | Cached skips: 0 | Valid: {'http': 280, 'https': 16, 'socks4': 0, 'socks5': 0} | Authentication required: 6
-2026-12-17 11:44:30 | INFO | Protocol progress | Jobs: 1400/1429 | Checks: 4027 | Cached skips: 0 | Valid: {'http': 280, 'https': 16, 'socks4': 0, 'socks5': 0} | Authentication required: 6
-2026-12-17 11:44:59 | INFO | Protocol check completed | Endpoints: 1322 | Jobs: 1429 | Checks: 4038 | Cached skips: 0 | HTTP: 280 | HTTPS: 16 | SOCKS4: 0 | SOCKS5: 0 | Auth required: 6 | Cache marked failed: 0 | Cache preserved: 0 | Duration: 123.833s
-2026-12-17 11:44:59 | INFO | Protocol failures | HTTP | Stages: {'http_forward_response': 730, 'target_tls': 31, 'http_response': 675, 'tcp_connect': 36, 'authentication_required': 5}
-2026-12-17 11:44:59 | INFO | Protocol failures | HTTPS | Stages: {'proxy_tls_handshake': 808, 'connect_tunnel': 1089, 'tcp_connect': 37, 'authentication_required': 1}
-2026-12-17 11:44:59 | INFO | Protocol failures | SOCKS4 | Stages: {'proxy_handshake': 150}
-2026-12-17 11:44:59 | INFO | Protocol failures | SOCKS5 | Stages: {'proxy_handshake': 180}
-2026-12-17 11:44:59 | INFO | Stage 4 completed | Endpoints: 1322 | Jobs: 1429 | Checks: 4038 | HTTP: 280 | HTTPS: 16 | SOCKS4: 0 | SOCKS5: 0 | Concurrency: 150 | Duration: 123.834s
+2026-12-17 12:12:24 | INFO | Protocol-specific TCP candidates | HTTP: 600 | HTTPS: 540 | SOCKS4: 28 | SOCKS5: 29
+2026-12-17 12:12:49 | INFO | Stage 4 started: Proxy protocol validation
+2026-12-17 12:12:49 | INFO | Protocol validation input | TCP candidates: 1173 | Expected jobs: 1240 | Concurrency: 150
+2026-12-17 12:12:50 | INFO | Protocol progress | Jobs: 27/1240 | Checks: 250 | Cached skips: 0 | Valid: {'http': 24, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 2
+2026-12-17 12:12:52 | INFO | Protocol progress | Jobs: 100/1240 | Checks: 519 | Cached skips: 0 | Valid: {'http': 53, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 2
+2026-12-17 12:12:54 | INFO | Protocol progress | Jobs: 200/1240 | Checks: 738 | Cached skips: 0 | Valid: {'http': 100, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:12:56 | INFO | Protocol progress | Jobs: 300/1240 | Checks: 1028 | Cached skips: 0 | Valid: {'http': 142, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:12:58 | INFO | Protocol progress | Jobs: 394/1240 | Checks: 1250 | Cached skips: 0 | Valid: {'http': 192, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:12:58 | INFO | Protocol progress | Jobs: 400/1240 | Checks: 1266 | Cached skips: 0 | Valid: {'http': 197, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:13:00 | INFO | Protocol progress | Jobs: 488/1240 | Checks: 1500 | Cached skips: 0 | Valid: {'http': 230, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:13:01 | INFO | Protocol progress | Jobs: 500/1240 | Checks: 1537 | Cached skips: 0 | Valid: {'http': 232, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:13:05 | INFO | Protocol progress | Jobs: 560/1240 | Checks: 1750 | Cached skips: 0 | Valid: {'http': 256, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:13:06 | INFO | Protocol progress | Jobs: 600/1240 | Checks: 1846 | Cached skips: 0 | Valid: {'http': 258, 'https': 0, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:13:10 | INFO | Protocol progress | Jobs: 641/1240 | Checks: 2000 | Cached skips: 0 | Valid: {'http': 258, 'https': 4, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:13:15 | INFO | Protocol progress | Jobs: 700/1240 | Checks: 2157 | Cached skips: 0 | Valid: {'http': 258, 'https': 4, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:13:17 | INFO | Protocol progress | Jobs: 732/1240 | Checks: 2250 | Cached skips: 0 | Valid: {'http': 258, 'https': 4, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:13:23 | INFO | Protocol progress | Jobs: 800/1240 | Checks: 2471 | Cached skips: 0 | Valid: {'http': 258, 'https': 4, 'socks4': 0, 'socks5': 0} | Authentication required: 3
+2026-12-17 12:13:24 | INFO | Protocol progress | Jobs: 813/1240 | Checks: 2500 | Cached skips: 0 | Valid: {'http': 258, 'https': 4, 'socks4': 0, 'socks5': 0} | Authentication required: 4
+2026-12-17 12:13:31 | INFO | Protocol progress | Jobs: 894/1240 | Checks: 2750 | Cached skips: 0 | Valid: {'http': 258, 'https': 5, 'socks4': 0, 'socks5': 0} | Authentication required: 4
+2026-12-17 12:13:31 | INFO | Protocol progress | Jobs: 900/1240 | Checks: 2770 | Cached skips: 0 | Valid: {'http': 258, 'https': 5, 'socks4': 0, 'socks5': 0} | Authentication required: 4
+2026-12-17 12:13:38 | INFO | Protocol progress | Jobs: 977/1240 | Checks: 3000 | Cached skips: 0 | Valid: {'http': 258, 'https': 5, 'socks4': 0, 'socks5': 0} | Authentication required: 4
+2026-12-17 12:13:39 | INFO | Protocol progress | Jobs: 1000/1240 | Checks: 3056 | Cached skips: 0 | Valid: {'http': 258, 'https': 5, 'socks4': 0, 'socks5': 0} | Authentication required: 4
+2026-12-17 12:13:45 | INFO | Protocol progress | Jobs: 1065/1240 | Checks: 3250 | Cached skips: 0 | Valid: {'http': 258, 'https': 6, 'socks4': 0, 'socks5': 0} | Authentication required: 4
+2026-12-17 12:13:47 | INFO | Protocol progress | Jobs: 1100/1240 | Checks: 3322 | Cached skips: 0 | Valid: {'http': 258, 'https': 6, 'socks4': 0, 'socks5': 0} | Authentication required: 4
+2026-12-17 12:14:00 | INFO | Protocol progress | Jobs: 1200/1240 | Checks: 3457 | Cached skips: 0 | Valid: {'http': 258, 'https': 6, 'socks4': 0, 'socks5': 0} | Authentication required: 4
+2026-12-17 12:14:31 | INFO | Protocol check completed | Endpoints: 1173 | Jobs: 1240 | Checks: 3466 | Cached skips: 0 | HTTP: 258 | HTTPS: 6 | SOCKS4: 0 | SOCKS5: 0 | Auth required: 4 | Cache marked failed: 0 | Cache preserved: 0 | Duration: 101.919s
+2026-12-17 12:14:31 | INFO | Protocol failures | HTTP | Stages: {'target_tls': 42, 'authentication_required': 3, 'http_response': 351, 'http_forward_response': 844, 'tcp_connect': 62}
+2026-12-17 12:14:31 | INFO | Protocol failures | HTTPS | Stages: {'proxy_tls_handshake': 678, 'connect_tunnel': 1006, 'tcp_connect': 44, 'authentication_required': 1}
+2026-12-17 12:14:31 | INFO | Protocol failures | SOCKS4 | Stages: {'proxy_handshake': 77, 'tcp_connect': 7}
+2026-12-17 12:14:31 | INFO | Protocol failures | SOCKS5 | Stages: {'proxy_handshake': 78, 'tcp_connect': 9}
+2026-12-17 12:14:31 | INFO | Stage 4 completed | Endpoints: 1173 | Jobs: 1240 | Checks: 3466 | HTTP: 258 | HTTPS: 6 | SOCKS4: 0 | SOCKS5: 0 | Concurrency: 150 | Duration: 101.919s
