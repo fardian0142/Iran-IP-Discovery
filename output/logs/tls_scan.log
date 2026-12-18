@@ -1,13 +1,15 @@
-2026-12-18 19:12:19 | INFO | Stage 3 started: TLS discovery
-2026-12-18 19:12:22 | INFO | TLS progress | Processed: 250/3942 | Actual checks: 399 | TLS endpoints: 54 | Failed: 196
-2026-12-18 19:12:23 | INFO | TLS progress | Processed: 500/3942 | Actual checks: 649 | TLS endpoints: 77 | Failed: 423
-2026-12-18 19:12:25 | INFO | TLS progress | Processed: 750/3942 | Actual checks: 899 | TLS endpoints: 89 | Failed: 661
-2026-12-18 19:12:27 | INFO | TLS progress | Processed: 1000/3942 | Actual checks: 1149 | TLS endpoints: 121 | Failed: 879
-2026-12-18 19:12:29 | INFO | TLS progress | Processed: 1250/3942 | Actual checks: 1399 | TLS endpoints: 134 | Failed: 1116
-2026-12-18 19:12:30 | INFO | TLS progress | Processed: 1500/3942 | Actual checks: 1649 | TLS endpoints: 166 | Failed: 1334
-2026-12-18 19:12:33 | INFO | TLS progress | Processed: 2000/3942 | Actual checks: 2149 | TLS endpoints: 232 | Failed: 1768
-2026-12-18 19:12:37 | INFO | TLS progress | Processed: 2500/3942 | Actual checks: 2649 | TLS endpoints: 300 | Failed: 2200
-2026-12-18 19:12:39 | INFO | TLS progress | Processed: 2750/3942 | Actual checks: 2899 | TLS endpoints: 332 | Failed: 2418
-2026-12-18 19:12:49 | INFO | TLS completed | Planned: 3942 | Processed: 3211 | Actual checks: 3211 | TLS endpoints: 368 | Failed: 2843 | Duration: 29.349s
-2026-12-18 19:12:49 | INFO | TLS-derived HTTPS candidates added: 32
-2026-12-18 19:12:49 | INFO | Stage 3 completed | Checks: 3211 | TLS endpoints: 368 | Concurrency: 150 | Duration: 29.352s
+2026-12-18 19:42:19 | INFO | Stage 3 started: TLS discovery
+2026-12-18 19:42:21 | INFO | TLS progress | Processed: 250/4122 | Actual checks: 399 | TLS endpoints: 45 | Failed: 205
+2026-12-18 19:42:24 | INFO | TLS progress | Processed: 500/4122 | Actual checks: 649 | TLS endpoints: 62 | Failed: 438
+2026-12-18 19:42:27 | INFO | TLS progress | Processed: 750/4122 | Actual checks: 899 | TLS endpoints: 87 | Failed: 663
+2026-12-18 19:42:30 | INFO | TLS progress | Processed: 1250/4122 | Actual checks: 1399 | TLS endpoints: 155 | Failed: 1095
+2026-12-18 19:42:32 | INFO | TLS progress | Processed: 1500/4122 | Actual checks: 1649 | TLS endpoints: 211 | Failed: 1289
+2026-12-18 19:42:35 | INFO | TLS progress | Processed: 2000/4122 | Actual checks: 2149 | TLS endpoints: 281 | Failed: 1719
+2026-12-18 19:42:37 | INFO | TLS progress | Processed: 2250/4122 | Actual checks: 2399 | TLS endpoints: 324 | Failed: 1926
+2026-12-18 19:42:39 | INFO | TLS progress | Processed: 2500/4122 | Actual checks: 2649 | TLS endpoints: 350 | Failed: 2150
+2026-12-18 19:42:41 | INFO | TLS progress | Processed: 2750/4122 | Actual checks: 2899 | TLS endpoints: 386 | Failed: 2364
+2026-12-18 19:42:43 | INFO | TLS progress | Processed: 3000/4122 | Actual checks: 3137 | TLS endpoints: 425 | Failed: 2575
+2026-12-18 19:42:51 | INFO | TLS progress | Processed: 3250/4122 | Actual checks: 3264 | TLS endpoints: 432 | Failed: 2818
+2026-12-18 19:42:51 | INFO | TLS completed | Planned: 4122 | Processed: 3264 | Actual checks: 3264 | TLS endpoints: 432 | Failed: 2832 | Duration: 31.742s
+2026-12-18 19:42:51 | INFO | TLS-derived HTTPS candidates added: 29
+2026-12-18 19:42:51 | INFO | Stage 3 completed | Checks: 3264 | TLS endpoints: 432 | Concurrency: 150 | Duration: 31.744s
