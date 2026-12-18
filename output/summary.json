@@ -55,58 +55,58 @@
   "overlap_or_containment_reduction": 16931760,
   "stage_times": {
     "source_backup_seconds": 0.0,
-    "parsing_seconds": 0.106,
-    "normalization_seconds": 0.075,
-    "batch_generation_seconds": 0.003,
+    "parsing_seconds": 0.122,
+    "normalization_seconds": 0.091,
+    "batch_generation_seconds": 0.004,
     "output_generation_seconds": 0.001
   },
-  "processing_elapsed_seconds": 0.185,
+  "processing_elapsed_seconds": 0.219,
   "proxy_scan": {
     "sampled_ips": 5000,
     "tcp": {
       "total_checks": 195000,
       "actual_checks": 195000,
-      "open_endpoints": 1459,
-      "candidate_endpoints": 1459,
+      "open_endpoints": 1282,
+      "candidate_endpoints": 1282,
       "protocol_candidates": {
-        "http": 735,
-        "https": 700,
-        "socks4": 42,
-        "socks5": 51
+        "http": 650,
+        "https": 626,
+        "socks4": 28,
+        "socks5": 36
       },
-      "elapsed_seconds": 658.373
+      "elapsed_seconds": 658.162
     },
     "tls": {
-      "total_checks": 3469,
-      "planned_checks": 4377,
-      "actual_checks": 3469,
-      "tls_open": 455,
+      "total_checks": 3039,
+      "planned_checks": 3846,
+      "actual_checks": 3039,
+      "tls_open": 405,
       "sni_hosts": {},
-      "elapsed_seconds": 31.886
+      "elapsed_seconds": 27.958
     },
     "protocol_check": {
-      "total_endpoints": 1459,
+      "total_endpoints": 1282,
       "total_targets": 3,
-      "total_jobs": 1528,
-      "total_checks": 4285,
-      "actual_checks": 4285,
+      "total_jobs": 1340,
+      "total_checks": 3747,
+      "actual_checks": 3747,
       "skipped_cached": 0,
       "protocols": {
-        "http": 305,
-        "https": 15,
-        "socks4": 0,
-        "socks5": 0
+        "http": 274,
+        "https": 13,
+        "socks4": 1,
+        "socks5": 1
       },
-      "elapsed_seconds": 117.517
+      "elapsed_seconds": 107.156
     },
     "stage_durations": {
-      "sampling": 0.031,
-      "tcp_scan": 658.402,
-      "tls_scan": 31.889,
-      "protocol_check": 117.518
+      "sampling": 0.036,
+      "tcp_scan": 658.194,
+      "tls_scan": 27.96,
+      "protocol_check": 107.157
     },
-    "sampling_elapsed_seconds": 0.031,
-    "total_elapsed_seconds": 808.093
+    "sampling_elapsed_seconds": 0.036,
+    "total_elapsed_seconds": 793.634
   },
   "source_urls": [
     "https://github.com/fardian0142/iran-network-asns/raw/refs/heads/main/iran_ipv4_cidrs.txt",
@@ -138,5 +138,5 @@
     "successful": 4,
     "failed": 0
   },
-  "elapsed_seconds": 809.742
+  "elapsed_seconds": 797.007
 }
